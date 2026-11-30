@@ -1,3 +1,4 @@
+import { catalogPath, catalogUrl, parseCatalog } from './activities.js'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { createHash } from 'node:crypto'
@@ -12,7 +13,7 @@ export type Host = keyof typeof hosts
 export function digest(data: string | Buffer) {
   return createHash('sha256').update(data).digest('hex')
 }
-export const instruction = '<!-- nexo:qa -->\nPara tareas de QA, consultá .nexo/config.yaml y el contexto relevante en .nexo/context/. Aplicá la skill de QA correspondiente al modo del proyecto. Si configuraste memoria, verificá mem_current_project en nexo-engram contra memory.project antes de cada sesión. Si falta autorización, hay sincronización externa o captura automática activa, o el ámbito difiere, seguí con los archivos locales. Buscá por proyecto y tema antes de guardar aprendizajes confirmados. Conservá solo referencias y decisiones breves, sin secretos, conversaciones ni volcados. Contrastá cada recuerdo con su fuente vigente.\n<!-- /nexo:qa -->\n'
+export const instruction = '<!-- nexo:qa -->\nPara tareas de QA, consultá .nexo/config.yaml y el contexto relevante en .nexo/context/. Consultá nexo activities para elegir la skill y la recomendación del proyecto. Si configuraste memoria, verificá mem_current_project en nexo-engram contra memory.project antes de cada sesión. Si falta autorización, hay sincronización externa o captura automática activa, o el ámbito difiere, seguí con los archivos locales. Buscá por proyecto y tema antes de guardar aprendizajes confirmados. Conservá solo referencias y decisiones breves, sin secretos, conversaciones ni volcados. Contrastá cada recuerdo con su fuente vigente.\n<!-- /nexo:qa -->\n'
 
 export async function localFile(root: string, name: string) {
   const parts = pathParts(name)
@@ -27,14 +28,16 @@ export async function localFile(root: string, name: string) {
 }
 
 export async function nativeFiles(assistants: Host[], mode: string) {
-  const files: Files = new Map()
+  const data = await readFile(catalogUrl)
+  const catalog = await parseCatalog(data.toString())
+  const files: Files = new Map([[catalogPath, data]])
+  const activities = catalog.activities.filter(a => a.skill && a.modes.includes(mode))
   for (const host of assistants) {
     if (!Object.hasOwn(hosts, host)) throw new Error('Revisá los asistentes en .nexo/config.yaml. Podés elegir Codex, Claude Code o ambos.')
     const { instructions, skills } = hosts[host]
     files.set(instructions, instruction)
-    const names = ['project-discovery', 'requirements-review', 'test-design', 'test-reporting']
-    if (mode !== 'libre') names.push('test-automation', 'automation-review', 'regression-analysis')
-    for (const name of names) {
+    for (const activity of activities) {
+      const name = activity.skill!
       files.set(skills + '/' + name + '/SKILL.md', await readFile(new URL('../skills/' + name + '/SKILL.md', import.meta.url)))
     }
   }
@@ -45,7 +48,7 @@ export async function planNative(root: string, assistants: Host[], mode: string,
   for (const [path, content] of await nativeFiles(assistants, mode)) {
     const existing = await localFile(root, path)
     if (existing && files.has(path)) throw new Error('Colisión en ' + path)
-    if (path.endsWith('/SKILL.md')) {
+    if (path !== 'AGENTS.md' && path !== 'CLAUDE.md') {
       if (hashes[path] && existing) continue
       files.set(path, content)
       hashes[path] = digest(content)

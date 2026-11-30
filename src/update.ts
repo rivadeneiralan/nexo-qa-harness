@@ -5,7 +5,7 @@ import { manifest, manifestName, readManifest, readProject, version } from './pr
 import { answer } from './ui.js'
 
 function managedPart(path: string, data: Buffer) {
-  if (path.endsWith('/SKILL.md')) return data
+  if (path !== 'AGENTS.md' && path !== 'CLAUDE.md') return data
   const match = /<!-- nexo:qa -->[\s\S]*?<!-- \/nexo:qa -->(?:\r?\n)?/g
   const blocks = [...data.toString().matchAll(match)]
   if (blocks.length === 1) return Buffer.from(blocks[0][0])

@@ -28,10 +28,10 @@ Para tareas especialmente complejas se pueden recomendar GPT-6.2 Astra / high u 
 ## Criterios de aceptación
 
 - [ ] Una modificación declarativa de modelo/esfuerzo actualiza la recomendación y los recursos nativos asociados sin cambiar skills, frameworks ni pruebas instaladas.
-- [ ] El catálogo cubre las actividades existentes, contempla Seed/Adopt/Libre y distingue tareas determinísticas de tareas con IA.
-- [ ] Se valida el esquema y las referencias a skills; modelos/esfuerzos no disponibles se explican y no provocan un cambio silencioso del modelo principal.
-- [ ] El usuario puede consultar la lista, la recomendación y su motivo por actividad; no se le obliga a elegir un modelo en Nexo.
-- [ ] Pruebas offline cubren ambos proveedores, actividades no aplicables, catálogo inválido, actualización y fallback; documentación indica que recomendaciones no verificadas son provisionales.
+- [x] El catálogo cubre las actividades existentes, contempla Seed/Adopt/Libre y distingue tareas determinísticas de tareas con IA.
+- [x] Se valida el esquema y las referencias a skills; modelos/esfuerzos no disponibles se explican y no provocan un cambio silencioso del modelo principal.
+- [x] El usuario puede consultar la lista, la recomendación y su motivo por actividad; no se le obliga a elegir un modelo en Nexo.
+- [x] Pruebas offline cubren ambos proveedores, actividades no aplicables, catálogo inválido, actualización y fallback; documentación indica que recomendaciones no verificadas son provisionales.
 
 ## Referencias
 
