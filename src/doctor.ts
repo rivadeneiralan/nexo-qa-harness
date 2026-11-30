@@ -1,3 +1,4 @@
+import { readRepos, repoReport } from './repos.js'
 import { memoryPlan } from './memory.js'
 import { checkSession, methodOf } from './jira.js'
 import { spawnSync } from 'node:child_process'
@@ -38,6 +39,10 @@ export async function doctor(version: string) {
         report.push('Engram ' + plan.version + (plan.files.size ? ': revisá los registros con nexo memory enable.' : ': registros locales presentes. Verificá mem_current_project en el asistente.'))
       } catch (err) { report.push('Memoria opcional: ' + (err as Error).message) }
     } else report.push('Memoria local deshabilitada.')
+    try {
+      const repos = await repoReport(await readRepos(root))
+      report.push(repos.length ? 'Repositorios del producto: ' + JSON.stringify(repos) : 'Sin repositorios del producto seleccionados.')
+    } catch (err) { report.push((err as Error).message) }
     if (integrations?.azure) report.push('Azure seleccionado. Acceso remoto sin comprobar.')
     try {
       const status = await inspectResources(root, project.config)

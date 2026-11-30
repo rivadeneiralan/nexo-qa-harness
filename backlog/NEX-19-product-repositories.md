@@ -13,8 +13,8 @@
 
 ## Criterios de aceptación
 
-- [ ] Seed, Adopt y Libre permiten configurar u omitir repositorios del producto con el mensaje acordado, sin confundirlos con el framework de QA.
-- [ ] A partir de una carpeta de prueba con varios repositorios Git se muestran las opciones y solo se conservan los seleccionados; repositorios adicionales de otras carpetas y rutas no disponibles se manejan de forma comprensible.
-- [ ] Se admiten ramas con nombres arbitrarios válidos, una o dos ramas y excepciones por repositorio, sin imponer `develop`, `main` o `qa`.
-- [ ] La selección se modifica desde `nexo repos` sin reinstalar; `doctor` informa configuración y referencias inexistentes. No se cambia el estado Git ni se versionan rutas personales.
-- [ ] Pruebas offline con repositorios temporales cubren detección, cancelación, duplicados, configuración de ramas, compatibilidad y preservación de archivos ajenos.
+- [x] Seed, Adopt y Libre permiten configurar u omitir repositorios del producto con el mensaje acordado, sin confundirlos con el framework de QA.
+- [x] A partir de una carpeta de prueba con varios repositorios Git se muestran las opciones y solo se conservan los seleccionados; repositorios adicionales de otras carpetas y rutas no disponibles se manejan de forma comprensible.
+- [x] Se admiten ramas con nombres arbitrarios válidos, una o dos ramas y excepciones por repositorio, sin imponer `develop`, `main` o `qa`.
+- [x] La selección se modifica desde `nexo repos` sin reinstalar; `doctor` informa configuración y referencias inexistentes. No se cambia el estado Git ni se versionan rutas personales.
+- [x] Pruebas offline con repositorios temporales cubren detección, cancelación, duplicados, configuración de ramas, compatibilidad y preservación de archivos ajenos.

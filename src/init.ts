@@ -1,3 +1,5 @@
+import { privatePlan } from './private.js'
+import { chooseRepos } from './repos.js'
 import { memoryPlan } from './memory.js'
 import { confirm, multiselect, select, text } from '@clack/prompts'
 import { stringify } from 'yaml'
@@ -69,6 +71,10 @@ export async function init(root = process.cwd()) {
       for (const [path, data] of plan.originals) originals.set(path, data)
       memory = plan.memory
     } catch (err) { console.log('Continuás sin Engram. ' + (err as Error).message) }
+  }
+  if (!previous) {
+    const selected = await chooseRepos(root)
+    if (selected.length) await privatePlan(root, 'repos', selected, files, originals)
   }
   await planNative(root, assistants, mode, files, originals, hashes)
   files.set(manifestName, manifest(hashes))

@@ -36,6 +36,7 @@ beforeEach(async () => {
   git('commit', '-qm', 'fixture')
   await saveSource({ repository: pathToFileURL(repo).href })
   vi.mocked(prompts.multiselect).mockResolvedValue(['codex'])
+  vi.mocked(prompts.text).mockResolvedValue('')
   vi.mocked(prompts.confirm).mockResolvedValue(true)
 })
 
