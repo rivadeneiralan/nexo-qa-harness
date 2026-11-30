@@ -1,0 +1,15 @@
+{
+  "suites": [{
+    "title": "catalogo.spec.ts",
+    "specs": [{
+      "id": "d62a31f1c5e38edb5008-9e5488d9d9f349a9ea5a",
+      "title": "encuentra el producto por nombre",
+      "file": "catalogo.spec.ts",
+      "tests": [{
+        "projectName": "",
+        "status": "expected",
+        "results": [{"status": "passed", "duration": 6, "retry": 0, "attachments": [], "errors": []}]
+      }]
+    }]
+  }]
+}
