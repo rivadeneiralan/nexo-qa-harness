@@ -15,6 +15,7 @@ test('update conserva framework, contexto y texto ajeno; conflictos y cancelaciÃ
   const path = (name: string) => join(root, name)
   vi.mocked(prompts.select).mockResolvedValue('adopt')
   vi.mocked(prompts.multiselect).mockResolvedValueOnce(['codex']).mockResolvedValueOnce([])
+  vi.mocked(prompts.text).mockResolvedValue('')
   vi.mocked(prompts.confirm).mockResolvedValue(true)
   try {
     await writeFile(path('pytest.ini'), '[pytest]')

@@ -1,3 +1,4 @@
+import { reposCommand } from './repos.js'
 import { delegation } from './agents.js'
 import { activitiesCommand } from './activities.js'
 import { workCommand } from './work.js'
@@ -19,6 +20,7 @@ const help = `Uso: nexo <comando>
   init       Preparar el proyecto
   memory enable|disable  Conectar o desconectar la memoria local
   jira configure  Elegir la instancia y el método de lectura de Jira
+  repos [configure]  Consultar o cambiar repositorios del producto y ramas de prueba
   doctor     Comprobar la instalación
   delegate ACTIVIDAD [IDENTIDAD]  Preparar el contexto para el agente nativo
   activities [actividad]  Consultar actividades y recomendaciones del proyecto
@@ -31,6 +33,7 @@ const help = `Uso: nexo <comando>
 
 export async function run(args: string[]) {
   const [command, ...extra] = args
+  if (command === 'repos') return reposCommand(extra)
   if (command === 'memory' && extra.length === 1) return memoryCommand(extra[0])
   if (command === 'jira' && extra.join(' ') === 'configure') {
     await editProject(async config => { config.integrations = { ...config.integrations, jira: await chooseJira() } })

@@ -32,3 +32,5 @@ Después de instalar una versión nueva, ejecutá `nexo update`. Nexo compara lo
 Ejecutá `npm ci`, `npm run typecheck`, `npm run build` y `npm test`. Para probar la ayuda desde el proyecto usá `node dist/cli.js --help`. Vitest usa directorios temporales, respuestas sintéticas y Git local. El estado de cada historia está en el [backlog](../backlog/INDEX.md) del repositorio de desarrollo.
 
 Para comparar recomendaciones con casos sintéticos, consultá el [procedimiento del benchmark](benchmark.md).
+
+En `nexo init` podés omitir la carpeta del producto. Para seleccionarla después, usá `nexo repos configure`. Indicá una carpeta con clones como hijos directos o el clon concreto. Podés agregar varias ubicaciones, seleccionar componentes y elegir una o dos ramas con excepciones por repositorio. `nexo repos` y `nexo doctor` consultan las referencias locales. La selección queda en `.nexo/local/`, excluida de Git. Confirmá por separado qué versión estás probando en el ambiente.
