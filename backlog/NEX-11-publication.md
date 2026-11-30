@@ -27,16 +27,22 @@
 
 ## Criterios de aceptación
 
-- [ ] El README comienza con el logo y una explicación breve y clara del propósito de Nexo.
-- [ ] Una persona que no conoce Nexo puede identificar qué opción elegir, instalarlo y comenzar a trabajar siguiendo el inicio rápido, sin leer el backlog ni la arquitectura.
+- [x] El README comienza con el logo y una explicación breve y clara del propósito de Nexo.
+- [x] Una persona que no conoce Nexo puede identificar qué opción elegir, instalarlo y comenzar a trabajar siguiendo el inicio rápido, sin leer el backlog ni la arquitectura.
 - [ ] El logo se renderiza en GitHub en los temas claro y oscuro, y los enlaces y comandos del README son válidos.
-- [ ] El detalle técnico sigue disponible en documentación enlazada; las capacidades y limitaciones se describen sin exagerar lo verificado.
-- [ ] Existe una copia recuperable de la implementación completa previa a la organización del historial.
-- [ ] El historial local contiene commits funcionales, coherentes y trazables, con Conventional Commits en inglés y fechas reales. Cada incremento cuenta con la validación que corresponda.
-- [ ] La rama final contiene el producto completo y pasa `npm ci`, `npm run typecheck`, `npm run build` y `npm test`; verificar también la instalación y el uso del paquete generado con `npm pack`.
-- [ ] Se revisaron los archivos que se van a publicar y no contienen dependencias instaladas, secretos ni información privada.
+- [x] El detalle técnico sigue disponible en documentación enlazada; las capacidades y limitaciones se describen sin exagerar lo verificado.
+- [x] Existe una copia recuperable de la implementación completa previa a la organización del historial.
+- [x] El historial local contiene commits funcionales, coherentes y trazables, con Conventional Commits en inglés y fechas reales. Cada incremento cuenta con la validación que corresponda.
+- [x] La rama final contiene el producto completo y pasa `npm ci`, `npm run typecheck`, `npm run build` y `npm test`; verificar también la instalación y el uso del paquete generado con `npm pack`.
+- [x] Se revisaron los archivos que se van a publicar y no contienen dependencias instaladas, secretos ni información privada.
 - [ ] El destino y la visibilidad del repositorio, la licencia y el push fueron autorizados. Una vez publicado, verificar el README y el historial remoto, y comprobar el inicio rápido desde un clon limpio.
 
 ## Verificación
 
-Pendiente. Registrar los comandos, resultados, commits y ramas reales, la autorización de publicación y los enlaces remotos únicamente cuando existan.
+Se recuperaron y compararon por contenido los 1.304 archivos del respaldo externo previo a Git. Antes de organizar el historial se cotejaron los 67 archivos originales de desarrollo con esa copia. Se revisaron las exclusiones y los archivos seleccionados para Git, incluidos los ejemplos sintéticos.
+
+El historial organiza trabajo ya implementado. Plan y reglas en 433389a, ejemplos en 7fc7a2c, skills y guías en 2324bee, CLI y pruebas en 6e5e598 e inicio rápido en 28d8e3f. Se agrupó el CLI con sus pruebas porque el punto de entrada depende de los comandos y recursos compartidos. Pasaron los ejemplos de Pytest y Playwright, la validación de las siete skills y la comprobación de los enlaces relativos. Se inspeccionó el PNG derivado del ASCII con fondo propio para ambos temas.
+
+En un clon local limpio de main en Windows pasaron npm ci --offline con caché precargada, npm run typecheck, npm run build y npm test (32 pruebas). Se ejecutaron npm pack e instalación global del tarball con prefijo temporal. El binario instalado devolvió 0.1.0 y leyó la historia de ejemplo.
+
+Alan autorizó el destino privado rivadeneiralan/nexo-qa-harness, las ramas main y develop y el push, sin archivo de licencia. Verificación remota pendiente.
