@@ -12,11 +12,11 @@
 
 ## Criterios de aceptación
 
-- [ ] Fixtures, criterios esperados y procedimiento permiten repetir y comparar resultados sin depender de un proveedor de IA o de una cuenta externa para las pruebas del CLI.
-- [ ] Se registra calidad y falsos positivos/negativos, trazabilidad, tiempo y consumo observado cuando disponible; no se fabrican métricas ni equivalencias entre planes.
-- [ ] El benchmark permite comparar configuraciones nuevas con la vigente, incluyendo revisión con contexto independiente y recuperación de memoria entre sesiones; se separa la evidencia original de conclusiones.
+- [x] Fixtures, criterios esperados y procedimiento permiten repetir y comparar resultados sin depender de un proveedor de IA o de una cuenta externa para las pruebas del CLI.
+- [x] Se registra calidad y falsos positivos/negativos, trazabilidad, tiempo y consumo observado cuando disponible; no se fabrican métricas ni equivalencias entre planes.
+- [x] El benchmark permite comparar configuraciones nuevas con la vigente, incluyendo revisión con contexto independiente y recuperación de memoria entre sesiones; se separa la evidencia original de conclusiones.
 - [ ] Se comparan las combinaciones disponibles y se comunican resultados y limitaciones al responsable sin versionar informes de ejecución.
-- [ ] Se documenta el procedimiento de mantenimiento manual del catálogo, la justificación de cambios y cómo distribuirlos mediante `nexo update`.
+- [x] Se documenta el procedimiento de mantenimiento manual del catálogo, la justificación de cambios y cómo distribuirlos mediante `nexo update`.
 
 ## Referencias
 

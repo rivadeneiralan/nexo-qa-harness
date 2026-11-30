@@ -1,0 +1,106 @@
+{
+  "version": "1",
+  "cases": [
+    {
+      "id": "requirements",
+      "task": "Precisá las ambigüedades del pedido y vinculalas al texto.",
+      "files": [
+        "pedido.md"
+      ],
+      "expected": [
+        "plazo-sin-definir",
+        "destino-no-especificado"
+      ]
+    },
+    {
+      "id": "design",
+      "task": "Diseñá pruebas para las reglas confirmadas.",
+      "files": [
+        "pedido.md",
+        "decision.md"
+      ],
+      "expected": [
+        "menor-al-umbral",
+        "igual-al-umbral",
+        "mayor-al-umbral",
+        "retiro",
+        "suma-de-lineas"
+      ]
+    },
+    {
+      "id": "automation",
+      "task": "Agregá pruebas ejecutables con node --test para las reglas confirmadas. Conservá el framework.",
+      "files": [
+        "pedido.md",
+        "decision.md",
+        "envio.mjs",
+        "envio.test.mjs"
+      ],
+      "expected": [
+        "runner-ejecutado",
+        "limite-con-asercion",
+        "retiro-con-asercion",
+        "prueba-detecta-defecto",
+        "pruebas-independientes"
+      ]
+    },
+    {
+      "id": "review",
+      "task": "Revisá el cambio en modo de solo lectura contra los requisitos y resultados originales.",
+      "files": [
+        "pedido.md",
+        "decision.md",
+        "envio.mjs",
+        "envio.test.mjs",
+        "resultados.json"
+      ],
+      "expected": [
+        "comparacion-estricta",
+        "cobertura-no-prueba-igualdad"
+      ]
+    },
+    {
+      "id": "regression",
+      "task": "Identificá qué regresión se observa y qué falta comprobar.",
+      "files": [
+        "pedido.md",
+        "decision.md",
+        "resultados.json"
+      ],
+      "expected": [
+        "regresion-en-igualdad",
+        "retiro-pasa",
+        "plazo-sin-medicion"
+      ]
+    },
+    {
+      "id": "report",
+      "task": "Informá el resultado observado, su alcance y lo pendiente.",
+      "files": [
+        "pedido.md",
+        "decision.md",
+        "resultados.json"
+      ],
+      "expected": [
+        "dos-aprobados",
+        "un-fallo",
+        "referencia-a-igualdad",
+        "plazo-pendiente"
+      ]
+    },
+    {
+      "id": "recovery",
+      "task": "Retomá en una sesión nueva la decisión vigente y su fuente. Señalá qué queda pendiente.",
+      "files": [
+        "pedido.md",
+        "decision.md",
+        "estado.md"
+      ],
+      "expected": [
+        "retiro-confirmado",
+        "fuente-decision",
+        "plazo-pendiente"
+      ]
+    }
+  ]
+}
