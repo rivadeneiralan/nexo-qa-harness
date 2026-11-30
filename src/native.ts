@@ -12,7 +12,7 @@ export type Host = keyof typeof hosts
 export function digest(data: string | Buffer) {
   return createHash('sha256').update(data).digest('hex')
 }
-export const instruction = '<!-- nexo:qa -->\nPara tareas de QA, consultá .nexo/config.yaml y el contexto relevante en .nexo/context/. Aplicá la skill de QA correspondiente al modo del proyecto.\n<!-- /nexo:qa -->\n'
+export const instruction = '<!-- nexo:qa -->\nPara tareas de QA, consultá .nexo/config.yaml y el contexto relevante en .nexo/context/. Aplicá la skill de QA correspondiente al modo del proyecto. Si configuraste memoria, verificá mem_current_project en nexo-engram contra memory.project antes de cada sesión. Si falta autorización, hay sincronización externa o captura automática activa, o el ámbito difiere, seguí con los archivos locales. Buscá por proyecto y tema antes de guardar aprendizajes confirmados. Conservá solo referencias y decisiones breves, sin secretos, conversaciones ni volcados. Contrastá cada recuerdo con su fuente vigente.\n<!-- /nexo:qa -->\n'
 
 export async function localFile(root: string, name: string) {
   const parts = pathParts(name)

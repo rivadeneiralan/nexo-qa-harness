@@ -8,3 +8,8 @@ Referencias oficiales de Codex. [Skills](https://developers.openai.com/codex/ski
 
 Referencias oficiales de Claude Code. [Skills](https://code.claude.com/docs/en/skills) · [Memoria](https://code.claude.com/docs/en/memory) · [Acceso](https://code.claude.com/docs/en/authentication) · [MCP](https://code.claude.com/docs/en/mcp). [Especificación de Agent Skills](https://agentskills.io/specification).
 
+## Memoria opcional
+
+Elegí Engram entre las integraciones de `nexo init` o ejecutá `nexo memory enable`. Instalá el binario oficial si decidís usarlo. Nexo registra el transporte stdio en la configuración del proyecto de los asistentes elegidos y conserva la identidad nativa de `.engram/config.json`. No instala plugins ni hooks de captura. Engram guarda los datos en su directorio local (por defecto `~/.engram`). Mantené desactivados Cloud, exportaciones, sincronización y hooks de captura del host para este flujo. [Instalación](https://github.com/Gentleman-Programming/engram/releases) · [Protocolo oficial](https://github.com/Gentleman-Programming/engram/blob/main/docs/AGENT-SETUP.md).
+
+Reiniciá el asistente, confiá en el proyecto si corresponde y autorizá el servidor `nexo-engram`. Comprobá su estado en `/mcp` y compará `mem_current_project` con `memory.project`. La compatibilidad requiere soporte del argumento `--project` y de las herramientas de proyecto. Si falta alguna o el ámbito es ambiguo, seguí con los archivos. Filtrá cada búsqueda por proyecto y relevancia. Guardá solo hechos confirmados, con su fuente. Para probar recuperación usá un aprendizaje sintético, abrí una sesión nueva y verificá que la búsqueda acotada a otro proyecto no lo devuelva. Con `nexo memory disable` y un reinicio desconectás el servidor y conservás los recuerdos.

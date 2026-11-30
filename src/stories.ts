@@ -5,9 +5,10 @@ import { readProject } from './project.js'
 import { answer } from './ui.js'
 
 export async function chooseIntegrations() {
-  const choices = answer(await multiselect({ message: '¿Qué fuentes de historias querés conectar? Siempre podés usar Markdown local.', required: false,
-    options: [{ value: 'jira', label: 'Jira Cloud' }, { value: 'azure', label: 'Azure DevOps' }] }))
-  const integrations: { local: true; jira?: Jira; azure?: { organization: string; project: string } } = { local: true }
+  const choices = answer(await multiselect({ message: '¿Qué integraciones querés usar? Siempre podés leer Markdown local.', required: false,
+    options: [{ value: 'jira', label: 'Jira Cloud' }, { value: 'azure', label: 'Azure DevOps' }, { value: 'engram', label: 'Memoria local con Engram' }] }))
+  const integrations: { local: true; engram?: true; jira?: Jira; azure?: { organization: string; project: string } } = { local: true }
+  if (choices.includes('engram')) integrations.engram = true
   if (choices.includes('jira')) integrations.jira = await chooseJira()
   if (choices.includes('azure')) {
     const organization = answer(await text({ message: '¿Cómo se llama tu organización en Azure DevOps?' }))
