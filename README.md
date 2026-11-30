@@ -9,7 +9,7 @@ Nexo prepara tu proyecto para revisar historias, diseñar casos y analizar resul
 Necesitás Node.js 24 o superior y npm. Desde una cuenta con acceso al repositorio, instalá la versión del proyecto:
 
 ```sh
-git clone https://github.com/rivadeneiralan/nexo-qa-harness.git
+git clone --branch develop https://github.com/rivadeneiralan/nexo-qa-harness.git
 cd nexo-qa-harness
 npm ci
 npm pack
@@ -35,6 +35,10 @@ Elegí tu asistente, revisá los archivos que propone el wizard y confirmá. Abr
 |---|---|
 | `nexo doctor` | Comprobar el modo, las herramientas y los archivos del proyecto. |
 | `nexo story local historia.md` | Leer la historia y sus criterios de aceptación desde Markdown. |
+| `nexo jira configure` | Elegir sitio y método de lectura de Jira. |
+| `nexo work start local historia.md` | Guardar la revisión local y obtener la identidad para retomarla. |
+| `nexo activities` | Ver las actividades disponibles y su recomendación por asistente. |
+| `nexo memory enable` | Conectar Engram al proyecto. |
 | `nexo results reporte.json` | Extraer resultados del reporte JSON de Playwright. |
 | `nexo update` | Revisar y aplicar actualizaciones de los recursos de Nexo. |
 

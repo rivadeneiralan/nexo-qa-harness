@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { markdownStory, remoteStory } from '../src/stories'
+import { markdownStory, remoteStory, storyFields } from '../src/stories'
 
 test('contrato de los tres orígenes con datos disponibles', () => {
   const description = 'Buscar productos'
@@ -23,4 +23,12 @@ test('Jira identifica criterios con nombre de campo confirmado por la instancia'
   const story = remoteStory('jira', { key: 'QA-8', names: { customfield_42: 'Criterios de aceptación' },
     fields: { customfield_42: 'Devuelve solo Mate' } })
   expect(story.criteria).toEqual(['Devuelve solo Mate'])
+})
+
+test('el snapshot conserva ADF y criterios originales sin copiar datos de cuenta ni comentarios', () => {
+  const description = { type: 'doc', content: [{ type: 'paragraph', content: [{ text: 'Compra' }] }] }
+  const fields = { description, customfield_42: 'Confirmar', assignee: { email: 'qa@example.invalid' }, comment: 'interno' }
+  expect(storyFields('jira', { names: { customfield_42: 'Acceptance Criteria' }, fields })).toEqual({
+    description, customfield_42: 'Confirmar'
+  })
 })
