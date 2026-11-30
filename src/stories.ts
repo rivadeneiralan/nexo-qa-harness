@@ -40,6 +40,20 @@ function richText(value: unknown): string | undefined {
   if (Array.isArray(content)) return content.map(richText).filter(Boolean).join(type === 'paragraph' ? '' : '\n') || undefined
 }
 
+function jiraCriteriaKey(names: unknown) {
+  return Object.entries(record(names)).find(([, name]) =>
+    typeof name === 'string' && /^(acceptance criteria|criterios de aceptación)$/i.test(name))?.[0] ?? 'Acceptance Criteria'
+}
+
+export function storyFields(origin: 'jira' | 'azure', raw: unknown) {
+  const data = record(raw)
+  const fields = record(data.fields)
+  const criteria = origin === 'jira' ? jiraCriteriaKey(data.names) : 'Microsoft.VSTS.Common.AcceptanceCriteria'
+  const keys = origin === 'jira' ? ['summary', 'description', 'updated', criteria] :
+    ['System.Title', 'System.Description', 'System.TeamProject', 'System.ChangedDate', criteria]
+  return Object.fromEntries(keys.filter(k => Object.hasOwn(fields, k)).map(k => [k, fields[k]]))
+}
+
 export function remoteStory(origin: 'jira' | 'azure', raw: unknown): Story {
   const data = record(raw)
   const status = Number(data.status ?? data.statusCode)
@@ -49,9 +63,7 @@ export function remoteStory(origin: 'jira' | 'azure', raw: unknown): Story {
   const fields = record(data.fields)
   const id = jira ? data.key : data.id
   if (typeof id !== 'string' && typeof id !== 'number') throw new Error('Respuesta sin identificador de historia.')
-  const namedCriteria = Object.entries(record(data.names)).find(([, name]) =>
-    typeof name === 'string' && /^(acceptance criteria|criterios de aceptación)$/i.test(name))
-  const criteria = richText(fields[jira ? namedCriteria?.[0] ?? 'Acceptance Criteria' : 'Microsoft.VSTS.Common.AcceptanceCriteria'])
+  const criteria = richText(fields[jira ? jiraCriteriaKey(data.names) : 'Microsoft.VSTS.Common.AcceptanceCriteria'])
   return { origin, id: String(id), title: richText(fields[jira ? 'summary' : 'System.Title']),
     description: richText(fields[jira ? 'description' : 'System.Description']),
     criteria: criteria ? [criteria] : undefined, url: richText(jira ? data.url ?? data.webUrl ?? data.self : data.url) }

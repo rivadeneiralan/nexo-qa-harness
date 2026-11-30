@@ -2,7 +2,7 @@ import { readJira } from './jira.js'
 import { digest, localFile } from './native.js'
 import { applyPlan, type Files } from './install.js'
 import { readProject } from './project.js'
-import { markdownStory, remoteStory, readInput, type Story } from './stories.js'
+import { markdownStory, remoteStory, readInput, storyFields, type Story } from './stories.js'
 
 const base = '.nexo/stories/'
 const contextFiles: Record<string, string[]> = {
@@ -28,13 +28,16 @@ export async function saveSnapshot(root: string, identity: string[], story: Stor
   const previous = history.at(-1)
   const existing = await localFile(root, path)
   if (existing && existing.toString() !== data) throw new Error('El snapshot local cambió. Revisá su integridad.')
-  if (previous?.snapshot === snapshot && existing) return { key, path, changed: [] }
   const files: Files = new Map(), originals: Files = new Map()
   const ignore = base + '.gitignore'
   const ignoreFile = await localFile(root, ignore)
   if (!ignoreFile?.toString().trimEnd().endsWith('\n*') && ignoreFile?.toString().trim() !== '*') {
     if (ignoreFile) originals.set(ignore, ignoreFile)
-    files.set(ignore, (ignoreFile ? ignoreFile.toString().trimEnd() + '\n' : '') + '*\n')
+    files.set(ignore, (ignoreFile ? ignoreFile.toString() + '\n' : '') + '*\n')
+  }
+  if (previous?.snapshot === snapshot && existing) {
+    await applyPlan(root, files, originals)
+    return { key, path, changed: [] }
   }
   if (!existing) files.set(path, data)
   let changed: string[] = []
@@ -63,7 +66,7 @@ export async function workContext(root: string, key: string, activity?: string) 
   const history = await localFile(root, dir + 'historial.json')
   if (!history) throw new Error('No encontramos esa historia en este proyecto.')
   const latest: Revision = JSON.parse(history.toString()).at(-1)
-  if (!hashPattern.test(latest.snapshot)) throw new Error('Revisá el historial de la historia.')
+  if (!latest || !hashPattern.test(latest.snapshot)) throw new Error('Revisá el historial de la historia.')
   const source = dir + 'revisiones/' + latest.snapshot + '.json'
   const data = await localFile(root, source)
   if (!data || digest(data) !== latest.snapshot) throw new Error('La revisión cambió. Contrastala con la fuente original.')
@@ -100,5 +103,6 @@ export async function workCommand(args: string[], root = process.cwd()) {
       !story.url || new URL(story.url).hostname !== 'dev.azure.com' ||
       decodeURIComponent(new URL(story.url).pathname.split('/')[1]) !== scope.organization))
     throw new Error('No pudimos verificar el proyecto de Azure.')
-  return JSON.stringify(await saveSnapshot(root, identity, story, raw, raw.rev ?? raw.fields?.updated), null, 2)
+  const original = storyFields(provider, raw)
+  return JSON.stringify(await saveSnapshot(root, identity, story, original, raw.rev ?? raw.fields?.updated ?? raw.fields?.['System.ChangedDate']), null, 2)
 }

@@ -69,6 +69,13 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       const project = parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8'))
       expect(project.mode).toBe(mode)
       if (mode === 'seed') {
+        const run = (...args: string[]) => JSON.parse(execFileSync(process.execPath, [cli, ...args], { cwd: root, encoding: 'utf8' }))
+        await writeFile(join(root, 'historia.md'), '# Buscar\n## Criterios de aceptación\n- Ignorar mayúsculas')
+        const story = run('work', 'start', 'local', 'historia.md')
+        const brief = run('delegate', 'automation-review', story.key)
+        expect(brief.references).toContain(story.path)
+        expect(run('work', 'resume', story.key).revision).toBe(brief.revision)
+        expect(run('activities', 'automation-review').activities[0].recommended.codex.model).toBeTruthy()
         expect(project.seed).toMatchObject({ id: 'pytest', repository: pathToFileURL(repo).href, ref: 'HEAD', commit })
         expect(result.output).toContain('Python con Pytest')
         expect(result.output).not.toContain('Equipo Lua')
