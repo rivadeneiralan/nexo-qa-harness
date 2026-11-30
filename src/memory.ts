@@ -36,11 +36,22 @@ export async function memoryPlan(root: string, hosts: Host[], current?: Memory, 
     let after
     if (host === 'codex') {
       const block = '[mcp_servers.nexo-engram]\ncommand = "engram"\nargs = ' + JSON.stringify(args(project)) + '\n'
-      if (before.includes(block)) after = disable ? before.replace(block, '') : before
+      const newline = before.includes('\r\n') ? '\r\n' : '\n'
+      const localBlock = (block + 'env = { ENGRAM_CLOUD_AUTOSYNC = "0" }\n').replaceAll('\n', newline)
+      const legacy = block.replaceAll('\n', newline)
+      const registered = before.includes(localBlock) ? localBlock : legacy
+      const start = before.indexOf(registered)
+      if (start >= 0) {
+        const tail = before.slice(start + registered.length)
+        const nextSetting = tail.split(/\r?\n/).map(line => line.trim()).find(line => line && !line.startsWith('#'))
+        if (!current || nextSetting && !nextSetting.startsWith('[') || tail.includes(server))
+          throw new Error('Revisá el registro MCP existente en ' + path)
+        after = before.slice(0, start) + (disable ? '' : localBlock) + tail
+      }
       else {
         if (before.includes(server) || /^\s*mcp_servers\s*=/m.test(before))
           throw new Error('Revisá el registro MCP existente en ' + path)
-        after = disable ? before : before + (before ? '\n' : '') + block
+        after = disable ? before : before + (before ? newline : '') + localBlock
       }
     } else {
       const doc = before ? readJson(before, path) : {}
@@ -48,8 +59,10 @@ export async function memoryPlan(root: string, hosts: Host[], current?: Memory, 
           doc.mcpServers !== undefined && (!doc.mcpServers || typeof doc.mcpServers !== 'object' || Array.isArray(doc.mcpServers)))
         throw new Error('Revisá el formato de ' + path)
       doc.mcpServers ??= {}
-      const entry = { command: 'engram', args: args(project) }
-      if (server in doc.mcpServers && JSON.stringify(doc.mcpServers[server]) !== JSON.stringify(entry))
+      const entry = { command: 'engram', args: args(project), env: { ENGRAM_CLOUD_AUTOSYNC: '0' } }
+      const registered = JSON.stringify(doc.mcpServers[server])
+      const legacy = { command: entry.command, args: entry.args }
+      if (server in doc.mcpServers && (!current || ![entry, legacy].some(value => registered === JSON.stringify(value))))
         throw new Error('Revisá el registro MCP existente en ' + path)
       if (disable) delete doc.mcpServers[server]
       else doc.mcpServers[server] = entry
