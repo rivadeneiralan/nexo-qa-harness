@@ -1,0 +1,11 @@
+node_modules/
+dist/
+*.tgz
+.env
+.env.*
+.npmrc
+__pycache__/
+.pytest_cache/
+test-results/
+playwright-report/
+

@@ -1,0 +1,74 @@
+# Arquitectura propuesta
+
+## Principios
+
+Local-first, sin procesos residentes, independiente del runner de pruebas y del proveedor de IA. Usar código determinístico para detección, lectura, validación, copia y normalización; IA para actividades cuyo valor dependa del razonamiento. No toda tarea necesita subagentes. Separar generación de pruebas de revisión independiente cuando aporte valor, usando únicamente capacidades nativas del asistente.
+
+## Componentes
+
+```text
+nexo-qa-harness/
+  src/
+    cli/          # comandos y Clack
+    config/       # configuración y validación
+    installer/    # preparación e instalación
+    discovery/    # detección de repositorios
+    seeds/        # catálogo y adquisición Git
+    adapters/     # asistentes e integraciones
+  skills/         # fuente única de procedimientos
+  tests/
+  backlog/
+  package.json
+```
+
+La estructura es orientativa: eliminar directorios o capas innecesarias. No introducir un contenedor DI, buses de eventos, un sistema de plugins genérico ni jerarquías de clases sin una necesidad probada. Usar funciones y datos simples. Los adaptadores son pequeños módulos para las diferencias reales de cada herramienta.
+
+## Proyecto inicializado
+
+```text
+project/
+  .nexo/
+    config.yaml
+    context/
+      project.md
+      testing.md
+    managed.json
+  # ubicación nativa de instrucciones y skills del asistente seleccionado
+  # framework existente/generado, cuando corresponda
+```
+
+El CLI conserva un único origen de las skills y materializa los recursos en las ubicaciones nativas vigentes de cada asistente. Verificar sus especificaciones oficiales antes de implementar los adaptadores. No usar symlinks como requisito para Windows. Los archivos existentes del usuario se conservan; si es necesario añadir instrucciones, utilizar una sección identificable o una integración no invasiva y prever conflictos.
+
+## Configuraciones
+
+- Global: archivo de configuración del usuario en una ubicación de datos de aplicación apropiada al sistema operativo; no almacenar credenciales de modelos ni tokens Git. La URL del repositorio de semillas se configura una vez, nunca se elige desde `init`.
+- Proyecto: modo, asistentes elegidos, framework detectado si existe, origen de semilla cuando aplique e integraciones. Solo datos no sensibles.
+- `managed.json`: versión del harness y huellas/identidad de recursos que gestiona Nexo; permite actualizar sin sobrescribir cambios ajenos. Mantener el formato mínimo que permita cumplir ese propósito.
+
+## Catálogo externo de seeds
+
+Un único repositorio Git configurado globalmente, con un nombre acordado y un catálogo en su raíz. Convención inicial propuesta (el esquema se valida):
+
+```yaml
+seeds:
+  - id: pytest
+    name: Python + Pytest
+    path: pytest
+  - id: playwright
+    name: TypeScript + Playwright
+    path: playwright
+```
+
+Cada directorio contiene un framework funcional y sus instrucciones. El catálogo no está incorporado al CLI. Las rutas referidas deben quedar dentro del contenido obtenido. El repositorio se obtiene por Git utilizando autenticación ya disponible. Registrar repositorio, referencia y commit efectivo; no sincronizar el framework con la semilla después de su creación. No ejecutar scripts arbitrarios de una semilla por el solo hecho de copiarla; explicar los comandos de preparación y dejar que el usuario decida cuándo ejecutarlos.
+
+## Modo de instalación
+
+Seed y Adopt convergen en discovery; Libre omite la detección de runner como requisito. Todos convergen en escritura de configuración y recursos nativos. Usar un plan de instalación comprobable previo a escribir, detener ante colisiones y respetar la cancelación del wizard.
+
+## Contratos comunes
+
+Definir tipos pequeños para configuración, entrada del catálogo, resultado de discovery, historia (id, título, descripción, criterios de aceptación, origen/URL y campos disponibles) y resultados de pruebas (identidad, estado, duración y evidencia/referencia si existe). No fabricar datos ausentes. El análisis de regresión consume archivos de reportes normalizados o un formato documentado, no necesita conocer el runner concreto.
+
+## Actualización y validación
+
+Versionar paquete y recursos; actualización explícita de archivos gestionados, no sincronización de pruebas. Detectar modificaciones locales y mostrar los conflictos en vez de sobrescribirlos. `doctor` no necesita leer o imprimir secretos. Tests unitarios e integraciones locales con directorios temporales, catálogo Git de prueba y fixtures sintéticas. No crear infraestructura de QA aparte para probar Nexo.
