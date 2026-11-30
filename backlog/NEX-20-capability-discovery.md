@@ -13,8 +13,8 @@
 
 ## Criterios de aceptación
 
-- [ ] Un repositorio de prueba que ya usa Playwright, Pytest u otra herramienta reconocible conserva y reutiliza sus capacidades, sin instalar soluciones equivalentes.
-- [ ] Un proyecto en Libre puede utilizar las capacidades nativas autorizadas sin requerir un framework de automatización.
-- [ ] Nexo identifica las capacidades disponibles, distingue las que necesitan comprobarse con el host y explica alternativas cuando faltan; no declara operativo un MCP solo porque existe su configuración.
-- [ ] El inventario se puede actualizar y consumir desde las skills sin inyectar configuraciones, manifests o logs completos en cada actividad.
-- [ ] Pruebas offline cubren herramientas presentes, ausentes, desconocidas y configuraciones existentes; no requieren servicios externos ni modifican los frameworks.
+- [x] Un repositorio de prueba que ya usa Playwright, Pytest u otra herramienta reconocible conserva y reutiliza sus capacidades, sin instalar soluciones equivalentes.
+- [x] Un proyecto en Libre puede utilizar las capacidades nativas autorizadas sin requerir un framework de automatización.
+- [x] Nexo identifica las capacidades disponibles, distingue las que necesitan comprobarse con el host y explica alternativas cuando faltan; no declara operativo un MCP solo porque existe su configuración.
+- [x] El inventario se puede actualizar y consumir desde las skills sin inyectar configuraciones, manifests o logs completos en cada actividad.
+- [x] Pruebas offline cubren herramientas presentes, ausentes, desconocidas y configuraciones existentes; no requieren servicios externos ni modifican los frameworks.

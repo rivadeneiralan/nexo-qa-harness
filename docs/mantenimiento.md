@@ -34,3 +34,5 @@ Ejecutá `npm ci`, `npm run typecheck`, `npm run build` y `npm test`. Para proba
 Para comparar recomendaciones con casos sintéticos, consultá el [procedimiento del benchmark](benchmark.md).
 
 En `nexo init` podés omitir la carpeta del producto. Para seleccionarla después, usá `nexo repos configure`. Indicá una carpeta con clones como hijos directos o el clon concreto. Podés agregar varias ubicaciones, seleccionar componentes y elegir una o dos ramas con excepciones por repositorio. `nexo repos` y `nexo doctor` consultan las referencias locales. La selección queda en `.nexo/local/`, excluida de Git. Confirmá por separado qué versión estás probando en el ambiente.
+
+`nexo capabilities refresh` actualiza el inventario privado del proyecto de QA. `nexo capabilities` lo consulta; `nexo capabilities repo ID` releva un componente seleccionado bajo demanda. Las señales nombran el manifest, dependencia, helper o comando. Verificá en el host la autorización y el funcionamiento del navegador y los conectores aunque ya exista su configuración.
