@@ -1,19 +1,14 @@
 import { readFile } from 'node:fs/promises'
 import { multiselect, text } from '@clack/prompts'
+import { chooseJira, readJira, type Jira } from './jira.js'
+import { readProject } from './project.js'
 import { answer } from './ui.js'
 
 export async function chooseIntegrations() {
   const choices = answer(await multiselect({ message: '¿Qué fuentes de historias querés conectar? Siempre podés usar Markdown local.', required: false,
     options: [{ value: 'jira', label: 'Jira Cloud' }, { value: 'azure', label: 'Azure DevOps' }] }))
-  const integrations: { local: true; jira?: { instance: string }; azure?: { organization: string; project: string } } = { local: true }
-  if (choices.includes('jira')) {
-    const raw = answer(await text({ message: '¿Cuál es el origen HTTPS de tu instancia de Jira?' }))
-    let url
-    try { url = new URL(raw) } catch { throw new Error('Ingresá el origen HTTPS de tu instancia de Jira.') }
-    if (url.protocol !== 'https:' || url.origin + '/' !== url.href || url.username || url.password)
-      throw new Error('Ingresá solo el origen HTTPS de Jira.')
-    integrations.jira = { instance: url.origin }
-  }
+  const integrations: { local: true; jira?: Jira; azure?: { organization: string; project: string } } = { local: true }
+  if (choices.includes('jira')) integrations.jira = await chooseJira()
   if (choices.includes('azure')) {
     const organization = answer(await text({ message: '¿Cómo se llama tu organización en Azure DevOps?' }))
     const project = answer(await text({ message: '¿Cómo se llama tu proyecto en Azure DevOps?' }))
@@ -58,7 +53,7 @@ export function remoteStory(origin: 'jira' | 'azure', raw: unknown): Story {
   const criteria = richText(fields[jira ? namedCriteria?.[0] ?? 'Acceptance Criteria' : 'Microsoft.VSTS.Common.AcceptanceCriteria'])
   return { origin, id: String(id), title: richText(fields[jira ? 'summary' : 'System.Title']),
     description: richText(fields[jira ? 'description' : 'System.Description']),
-    criteria: criteria ? [criteria] : undefined, url: richText(jira ? data.self : data.url) }
+    criteria: criteria ? [criteria] : undefined, url: richText(jira ? data.url ?? data.webUrl ?? data.self : data.url) }
 }
 
 export function markdownStory(origin: string, markdown: string): Story {
@@ -69,7 +64,12 @@ export function markdownStory(origin: string, markdown: string): Story {
 }
 
 export async function storyCommand(args: string[]) {
-  const [provider, file] = args
+  const [provider, file, reason] = args
+  if (provider === 'jira' && file && args.length <= 3) {
+    const jira = (await readProject(process.cwd()))?.config.integrations?.jira
+    if (!jira) throw new Error('Configurá Jira con nexo jira configure.')
+    return JSON.stringify(remoteStory('jira', readJira(jira, file, reason)), null, 2)
+  }
   if (provider === 'local' && args.length === 2)
     return JSON.stringify(markdownStory(file, await readFile(file, 'utf8')), null, 2)
   if ((provider !== 'jira' && provider !== 'azure') || args.length !== 1 || process.stdin.isTTY)
