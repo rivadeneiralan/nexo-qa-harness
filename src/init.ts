@@ -5,7 +5,7 @@ import { configName, manifestName, readManifest, manifest, readProject } from '.
 import { discover } from './discovery.js'
 import { chooseIntegrations } from './stories.js'
 import { planNative, type Host } from './native.js'
-import { readSource } from './config.js'
+import { chooseSource } from './config.js'
 import { applyPlan, checkPlan, statIfPresent, type Files } from './install.js'
 import { collectSeed } from './seeds.js'
 import { answer, workModes } from './ui.js'
@@ -31,10 +31,15 @@ export async function init(root = process.cwd()) {
   let executable = new Set<string>()
   let seed
   if (mode === 'seed') {
-    const source = await readSource()
-    if (!source) throw new Error('Primero configurá el catálogo de plantillas con nexo configure.')
-    const result = await collectSeed(source, async entries =>
-      answer(await select({ message: '¿Qué plantilla querés utilizar?', options: entries.map(e => ({ value: e.id, label: e.name })) })))
+    const source = await chooseSource()
+    const result = await collectSeed(source, async entries => answer(await select({
+      message: '¿Qué plantilla querés utilizar?',
+      options: entries.map(entry => ({
+        value: entry.id,
+        label: entry.name,
+        hint: [entry.technologies?.join(', '), entry.description].filter(Boolean).join(' · ')
+      }))
+    })))
     files = result.files
     executable = result.executable
     seed = result.seed

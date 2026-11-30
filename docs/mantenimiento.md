@@ -2,13 +2,26 @@
 
 ## Preparar las plantillas
 
-En el repositorio de desarrollo, copiá el contenido de `examples/nexo-qa-seeds/` a la raíz del repositorio independiente `nexo-qa-seeds`. Conservá `catalog.yaml`, `pytest/` y `playwright/` al mismo nivel. Probá cada ejemplo con el comando de su README antes de registrar los cambios en Git.
+Creá un repositorio Git con el nombre que prefieras y guardá `catalog.yaml` en la raíz. Si querés partir de los ejemplos, copiá el contenido de `examples/nexo-qa-seeds/` y probá cada plantilla con el comando de su README antes de registrar los cambios en Git.
 
-Para sumar una plantilla agregá su identificador único, nombre visible y ruta relativa al catálogo. Para probarlo localmente podés usar una URL `file://` de un repositorio Git del mismo nombre. Una vez instalada, la automatización pertenece al proyecto y tiene su propio ciclo de mantenimiento.
+Para sumar una plantilla, agregá su identificador único, nombre visible y ruta relativa. Podés incluir `technologies` como lista de textos y `description` como texto. Cada texto debe tener contenido. El selector muestra los datos que declaraste. Los catálogos que solo tienen los tres campos obligatorios siguen funcionando.
+
+```yaml
+seeds:
+  - id: api-pytest
+    name: Automatización de APIs
+    path: plantillas/api
+    technologies: [Python, Pytest, Requests]
+    description: Pruebas de servicios REST.
+```
 
 ## Configuración y actualizaciones
 
-`nexo configure` guarda la URL Git y la referencia en `%APPDATA%/nexo/config.json` en Windows y en `$XDG_CONFIG_HOME/nexo/config.json` o `~/.config/nexo/config.json` en Unix. Dejá la referencia vacía para usar la rama predeterminada. Git utiliza tu acceso habitual. Volvé a ejecutar el comando para cambiar la configuración.
+Usá `nexo configure` si querés guardar un catálogo predeterminado. Indicá una URL HTTPS, SSH (también se admite `git@servidor:equipo/catalogo.git`) o `file://` para un repositorio local. Git utiliza tu acceso habitual. Ingresá la URL sin credenciales ni parámetros. Podés indicar una rama, un tag o un commit. Dejá la referencia vacía para usar la rama predeterminada.
+
+El predeterminado se guarda en `%APPDATA%/nexo/config.json` en Windows y en `$XDG_CONFIG_HOME/nexo/config.json` o `~/.config/nexo/config.json` en Unix. Para cambiarlo, volvé a ejecutar `nexo configure`. Al elegir una plantilla en `nexo init`, podés aceptar ese catálogo o indicar uno solo para el proyecto. Si todavía no guardaste uno, el asistente te pide directamente la URL y la referencia.
+
+En `.nexo/config.yaml`, `seed` registra la plantilla, sus metadatos declarados, el repositorio, la referencia y el commit instalado. En `discovery` podés consultar los indicios observados en los archivos. Nexo te muestra los archivos y pide confirmación antes de copiarlos. La ejecución y el mantenimiento del framework quedan a cargo del proyecto.
 
 La configuración del proyecto está en `.nexo/config.yaml` y las notas del equipo en `.nexo/context/`. Si empezaste con QA funcional, podés repetir `nexo init` y elegir **Integrar un framework existente** para incorporar automatización conservando tus notas.
 

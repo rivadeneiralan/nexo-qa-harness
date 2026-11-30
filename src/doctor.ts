@@ -15,7 +15,7 @@ export async function doctor(version: string) {
     report.push(`${tool}: ${found ? 'disponible' : 'ausente'}${required ? ' (requerido por el proyecto)' : ''}`)
   }
   try {
-    report.push((await readSource()) ? 'El catálogo de plantillas está configurado.' : 'Todavía no configuraste el catálogo. Solo lo necesitás para utilizar una plantilla de automatización.')
+    report.push((await readSource()) ? 'El catálogo predeterminado está configurado.' : 'Sin catálogo predeterminado. Podés indicar uno al elegir una plantilla.')
   } catch { report.push('La configuración del catálogo es inválida. Revisala con nexo configure.') }
   if (project) {
     const { mode, integrations } = project.config
