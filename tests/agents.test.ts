@@ -1,0 +1,46 @@
+import { expect, test } from 'vitest'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { parse } from 'yaml'
+import { nativeFiles, digest } from '../src/native'
+import { inspectResources } from '../src/update'
+import { manifest } from '../src/project'
+import { applyPlan } from '../src/install'
+import { saveSnapshot } from '../src/work'
+import { agentFile, delegation } from '../src/agents'
+import { parseCatalog, catalogUrl } from '../src/activities'
+test('genera perfiles independientes y actualiza solo recursos gestionados', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nexo-agent-'))
+  const config = { mode: 'adopt', assistants: ['codex', 'claude'] as ('codex' | 'claude')[] }
+  try {
+    const files = await nativeFiles(config.assistants, config.mode)
+    const agent = '.codex/agents/nexo-automation-review.toml'
+    const reviewer = files.get('.claude/agents/nexo-automation-review.md')!.toString()
+    expect(parse(reviewer.split('---')[1]).tools).toEqual(['Read', 'Grep', 'Glob'])
+    const policy = await parseCatalog(await readFile(catalogUrl, 'utf8'))
+    const review = policy.activities.find(a => a.id === 'automation-review')!
+    const profile = structuredClone(policy.profiles[review.profile])
+    profile.codex.model = 'candidate'
+    expect(agentFile('codex', review, profile, 'procedimiento').body).toContain('model = "candidate"')
+    expect(files.has('.codex/agents/nexo-read-story.toml')).toBe(false)
+    const hashes = Object.fromEntries([...files].map(([p, data]) => [p, digest(data)]))
+    hashes[agent] = digest('anterior')
+    files.set(agent, 'anterior')
+    files.set('.nexo/managed.json', manifest(hashes))
+    files.set('.nexo/config.yaml', JSON.stringify(config))
+    await applyPlan(root, files)
+    const story = await saveSnapshot(root, ['local', 'demo.md'], { origin: 'demo.md' }, 'fuente original')
+    const packet = JSON.parse(await delegation(['automation-review', story.key], root))
+    expect(packet.references).toContain(story.path)
+    expect(packet).not.toHaveProperty('history')
+    await expect(delegation(['read-story'], root)).rejects.toThrow('herramienta')
+    const plan = await inspectResources(root, config)
+    expect(plan.conflicts).toEqual([])
+    await applyPlan(root, plan.files, plan.originals)
+    expect(await readFile(join(root, agent), 'utf8')).toContain('model_reasoning_effort')
+    expect(await readFile(join(root, story.path), 'utf8')).toContain('fuente original')
+    await writeFile(join(root, agent), 'cambio propio')
+    expect((await inspectResources(root, config)).conflicts.join()).toContain(agent)
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
