@@ -1,38 +1,39 @@
+![Nexo, by alanRivadeneira](docs/nexo.png)
+
 # Nexo QA Harness
 
-CLI local para preparar proyectos de QA con Codex y Claude Code. Requiere Node.js 24 o superior y npm. Para utilizar una plantilla de automatización, también necesitás Git con acceso al repositorio corporativo.
+Nexo prepara tu proyecto para revisar historias, diseñar casos y analizar resultados con Codex o Claude Code. El equipo comparte los procedimientos de QA y conserva su framework. Abrís tu asistente con la sesión de siempre, sin contratar otro servicio de IA ni configurar una API key adicional.
 
-## Desarrollo local
+## Inicio rápido
 
-Ejecutá `npm ci`, `npm run typecheck`, `npm test` y `npm run build`. Probá la entrada con `node dist/cli.js --help`. Para instalar la copia local ejecutá `npm install -g .` después de compilar. Para distribuirla ejecutá `npm pack` e instalá el archivo generado con npm.
+Necesitás Node.js 24 o superior y npm. Desde una cuenta con acceso al repositorio, instalá la versión del proyecto:
 
-## Preparar un proyecto
+```sh
+git clone https://github.com/rivadeneiralan/nexo-qa-harness.git
+cd nexo-qa-harness
+npm ci
+npm pack
+npm install -g ./nexo-qa-harness-0.1.0.tgz
+nexo --version
+```
 
-1. Si vas a utilizar una plantilla de automatización, ejecutá `nexo configure` una vez. Ingresá la URL HTTPS o SSH del repositorio corporativo **nexo-qa-seeds** y la referencia Git. Una referencia vacía selecciona la rama predeterminada remota. Git usa el acceso del usuario. Volvé a ejecutar el comando para cambiar la fuente.
-2. Desde la raíz del proyecto, ejecutá `nexo init`. Cuando Nexo pregunte **¿Cómo querés trabajar en este proyecto?**, elegí una opción.
+Abrí una terminal en la raíz del proyecto donde hacés QA. Si vas a usar una plantilla del catálogo, ejecutá primero `nexo configure` e indicá el repositorio Git de plantillas de tu equipo. Luego ejecutá `nexo init` y elegí cómo querés trabajar.
 
-   - **Utilizar una plantilla de automatización**. Elegí un framework del catálogo para comenzar a trabajar.
-   - **Integrar un framework existente**. Incorporá Nexo respetando la estructura y las tecnologías de tu proyecto. Nexo reconoce indicios de Pytest y Playwright y te permite describir otro framework.
-   - **Trabajar con QA funcional**. Utilizá las capacidades de Nexo sin necesidad de contar con un framework de automatización.
+| Opción | Cuándo elegirla |
+|---|---|
+| **Utilizar una plantilla de automatización** | Elegí un framework del catálogo para comenzar a trabajar. |
+| **Integrar un framework existente** | Incorporá Nexo respetando la estructura y las tecnologías de tu proyecto. |
+| **Trabajar con QA funcional** | Utilizá las capacidades de Nexo sin necesidad de contar con un framework de automatización. |
 
-   Después elegí uno o ambos asistentes y las fuentes de historias.
-3. Revisá la lista de archivos y confirmá. El asistente podrá consultar `.nexo/config.yaml` y las notas en `.nexo/context/`. Si elegiste una plantilla, leé sus instrucciones y ejecutá sus comandos de preparación cuando corresponda.
-4. Ejecutá `nexo doctor` y abrí el asistente desde el proyecto con tu cuenta. Si empezaste con QA funcional y querés incorporar automatización, repetí `nexo init` y elegí **Integrar un framework existente**. El contexto personalizado se conserva.
+Elegí tu asistente, revisá los archivos que propone el wizard y confirmá. Abrí Codex o Claude Code en esa misma carpeta. Por ejemplo, si la historia dice que la búsqueda debe ser «rápida», pedile al asistente: «Revisá la historia. ¿Qué criterio necesito aclarar antes de diseñar una prueba de rendimiento?». Podés probarlo con la [historia de ejemplo](examples/qa/historia.md).
 
-La configuración global está en `%APPDATA%/nexo/config.json` en Windows y en `$XDG_CONFIG_HOME/nexo/config.json` o `~/.config/nexo/config.json` en Unix. Podés integrar un framework existente o trabajar con QA funcional sin configurar el catálogo.
+## Comandos de uso diario
 
-## Preparar el catálogo corporativo
+| Comando | Para qué sirve |
+|---|---|
+| `nexo doctor` | Comprobar el modo, las herramientas y los archivos del proyecto. |
+| `nexo story local historia.md` | Leer la historia y sus criterios de aceptación desde Markdown. |
+| `nexo results reporte.json` | Extraer resultados del reporte JSON de Playwright. |
+| `nexo update` | Revisar y aplicar actualizaciones de los recursos de Nexo. |
 
-Copiá el contenido de `examples/nexo-qa-seeds/` desde el repositorio de desarrollo a la raíz de tu repositorio independiente `nexo-qa-seeds`. Deben quedar `catalog.yaml`, `pytest/` y `playwright/` al mismo nivel. Verificá cada prueba siguiendo el README de su carpeta y registrá el cambio en Git según las convenciones del equipo. Agregá nuevas entradas con un ID único, nombre visible y ruta relativa. Para probar antes de publicar podés configurar una URL `file://` de un repositorio Git local con el mismo nombre. El paquete solo consulta el catálogo configurado.
-
-## Uso y mantenimiento
-
-- **Historias.** `nexo story local historia.md` devuelve la historia normalizada. Jira y Azure usan conectores de lectura en la sesión del asistente. El procedimiento de conexión y validación está en [Historias](docs/historias.md).
-- **Skills.** En todos los modos se instalan discovery, revisión de requisitos, diseño y reporte. Si utilizás una plantilla de automatización o integrás un framework existente, también se instalan las skills de automatización, revisión y regresión. El comando `nexo results reporte.json` lee el JSON de Playwright. Hay un ejemplo trazable desde la historia hasta el reporte en `examples/qa/` del repositorio de desarrollo.
-- **Diagnóstico.** `nexo doctor` muestra las herramientas en el PATH, el modo, los archivos y su estado. La validación dentro de una sesión se describe en [Asistentes](docs/asistentes.md).
-- **Actualización.** Instalá la nueva versión del paquete y ejecutá `nexo update` en el proyecto. El plan compara los recursos con las huellas de `.nexo/managed.json`. Si hay una modificación local o un recurso ausente, informa el conflicto antes de escribir. Para resolverlo conservá una copia de tu edición, comparala con la versión instalada originalmente y decidí cómo reconciliarla. Reintentá cuando el recurso coincida con su versión registrada. El framework y el contexto del equipo quedan fuera del manifiesto.
-
-## Verificación
-
-Vitest usa proyectos temporales, Git local y fixtures sintéticas. Las pruebas del CLI se ejecutan sin conexión después de instalar las dependencias. La evidencia por historia figura en [el backlog](backlog/INDEX.md) del repositorio de desarrollo. Las pruebas de aceptación en sesiones de Codex y Claude Code y la lectura de tickets corporativos se registran por separado.
-
+El CLI y la instalación del paquete se probaron en Windows y Linux. La validación de las skills en una sesión real y la lectura de tickets de Jira o Azure DevOps dependen del acceso del equipo. Consultá las guías de [asistentes](docs/asistentes.md), [historias e integraciones](docs/historias.md) y [mantenimiento y catálogo](docs/mantenimiento.md).
