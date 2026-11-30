@@ -1,4 +1,4 @@
-version: 1
+version: 2
 date: '2026-11-30'
 status: provisional
 sources:
@@ -63,3 +63,10 @@ activities:
     profile: light
     skill: test-reporting
     reason: Resume resultados trazables y pendientes.
+
+  - id: functional-audit
+    name: Auditar el impacto funcional de una historia
+    modes: [seed, adopt, libre]
+    profile: detailed
+    skill: functional-audit
+    reason: Contrasta requisitos, cambios y contratos entre componentes seleccionados.
