@@ -60,9 +60,9 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       if (mode === 'seed') steps.push(['¿Qué catálogo', '\r'], ['¿Qué plantilla', '\r'])
       if (mode === 'adopt') steps.push(['¿Qué framework utilizás?', 'Demo\r'])
       if (mode === 'libre') {
-        steps.push(['¿Qué fuentes de historias', ' \x1b[B \r'], ['origen HTTPS', 'https://example.invalid\r'],
+        steps.push(['¿Qué integraciones', ' \x1b[B \r'], ['origen HTTPS', 'https://example.invalid\r'],
           ['¿Cómo querés leer Jira?', '\r'], ['tu organización en Azure DevOps', 'demo\r'], ['tu proyecto en Azure DevOps', 'QA\r'])
-      } else steps.push(['¿Qué fuentes de historias', '\r'])
+      } else steps.push(['¿Qué integraciones', '\r'])
       steps.push(['¿Querés aplicar estos cambios?', 'y\r'])
       const result = await terminal(root, user, 'init', steps)
       expect(result.code, result.output).toBe(0)
@@ -106,7 +106,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       const steps: Step[] = [['¿Cómo querés trabajar', '\r'], ['¿Con qué asistentes', ' \r']]
       if (hasDefault) steps.push(['¿Qué catálogo', '\x1b[B\r'])
       steps.push(['URL Git', pathToFileURL(alternate).href + '\r'], ['rama, tag', 'v1\r'],
-        ['¿Qué plantilla', '\r'], ['¿Qué fuentes de historias', '\r'], ['¿Querés aplicar estos cambios?', 'y\r'])
+        ['¿Qué plantilla', '\r'], ['¿Qué integraciones', '\r'], ['¿Querés aplicar estos cambios?', 'y\r'])
       const result = await terminal(root, configDir, 'init', steps)
       expect(result.code, result.output).toBe(0)
       expect(result.output).toContain('Equipo Lua')

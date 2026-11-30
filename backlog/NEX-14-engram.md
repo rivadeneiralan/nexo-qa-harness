@@ -13,11 +13,11 @@
 
 ## Criterios de aceptación
 
-- [ ] Con Engram disponible, el usuario puede habilitar y verificar la integración con cada asistente soportado; las configuraciones previas se conservan.
-- [ ] Con Engram ausente, deshabilitado, incompatible o con MCP no autorizado, Nexo mantiene sus capacidades de QA y explica la situación.
+- [x] Con Engram disponible, el usuario puede habilitar y verificar la integración con cada asistente soportado; las configuraciones previas se conservan.
+- [x] Con Engram ausente, deshabilitado, incompatible o con MCP no autorizado, Nexo mantiene sus capacidades de QA y explica la situación.
 - [ ] En una prueba autorizada se guarda un aprendizaje sintético, se recupera desde una sesión nueva y se comprueba que no aparece al consultar otro proyecto. No se comparte información fuera del proyecto.
-- [ ] El ciclo de instalación/actualización respeta recursos existentes, cancelación y datos de memoria. No incorpora una base de datos propia ni activa sincronización externa.
-- [ ] Pruebas offline cubren detección, configuración, preservación, errores y ausencia del ejecutable. La integración real se verifica por host y versión cuando haya acceso.
+- [x] El ciclo de instalación/actualización respeta recursos existentes, cancelación y datos de memoria. No incorpora una base de datos propia ni activa sincronización externa.
+- [x] Pruebas offline cubren detección, configuración, preservación, errores y ausencia del ejecutable. La integración real se verifica por host y versión cuando haya acceso.
 
 ## Referencias
 

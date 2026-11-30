@@ -1,3 +1,4 @@
+import { memoryCommand } from './memory.js'
 import { chooseJira } from './jira.js'
 import { editProject, version } from './project.js'
 import { update } from './update.js'
@@ -13,6 +14,7 @@ export { version }
 const help = `Uso: nexo <comando>
   configure  Configurar el catálogo predeterminado de plantillas
   init       Preparar el proyecto
+  memory enable|disable  Conectar o desconectar la memoria local
   jira configure  Elegir la instancia y el método de lectura de Jira
   doctor     Comprobar la instalación
   story      Leer Markdown o normalizar una respuesta de Jira/Azure
@@ -23,6 +25,7 @@ const help = `Uso: nexo <comando>
 
 export async function run(args: string[]) {
   const [command, ...extra] = args
+  if (command === 'memory' && extra.length === 1) return memoryCommand(extra[0])
   if (command === 'jira' && extra.join(' ') === 'configure') {
     await editProject(async config => { config.integrations = { ...config.integrations, jira: await chooseJira() } })
     return 'Guardamos la configuración de Jira.'

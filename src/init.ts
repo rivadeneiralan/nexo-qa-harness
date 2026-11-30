@@ -1,3 +1,4 @@
+import { memoryPlan } from './memory.js'
 import { confirm, multiselect, select, text } from '@clack/prompts'
 import { stringify } from 'yaml'
 import { join } from 'node:path'
@@ -58,9 +59,20 @@ export async function init(root = process.cwd()) {
     if (!previous || !await statIfPresent(join(root, path))) files.set(path, body)
   }
   const integrations = previous?.integrations ?? await chooseIntegrations()
+  let memory = previous?.memory
+  if (integrations.engram) {
+    delete integrations.engram
+    try {
+      const plan = await memoryPlan(root, assistants)
+      for (const path of plan.files.keys()) if (files.has(path)) throw new Error('Colisión en ' + path)
+      for (const [path, content] of plan.files) files.set(path, content)
+      for (const [path, data] of plan.originals) originals.set(path, data)
+      memory = plan.memory
+    } catch (err) { console.log('Continuás sin Engram. ' + (err as Error).message) }
+  }
   await planNative(root, assistants, mode, files, originals, hashes)
   files.set(manifestName, manifest(hashes))
-  files.set(configName, stringify({ ...previous, mode, assistants, seed, discovery, integrations }))
+  files.set(configName, stringify({ ...previous, mode, assistants, seed, discovery, integrations, memory }))
   await checkPlan(root, files, originals)
   console.log([...files.keys()].join('\n'))
   if (!answer(await confirm({ message: '¿Querés aplicar estos cambios?', initialValue: false }))) throw new Error('Operación cancelada.')
