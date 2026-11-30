@@ -10,6 +10,10 @@ export function engramVersion() {
   const p = spawnSync('engram', ['version'], { encoding: 'utf8', windowsHide: true, timeout: 3000 })
   const version = /^engram v?(\d+\.\d+\.\d+(?:[-+][\w.-]+)?)$/im.exec(p.stdout?.trim() || '')?.[1]
   if (!version || p.status !== 0) throw new Error('Para usar memoria, instalá Engram desde ' + installGuide + ' y ejecutá nexo memory enable.')
+  const help = spawnSync('engram', ['help'], { encoding: 'utf8', windowsHide: true, timeout: 3000 })
+  const usage = /^\s*mcp\s+([^\r\n]+)/m.exec(help.stdout || '')?.[1] ?? ''
+  if (help.status !== 0 || !usage.includes('--tools') || !usage.includes('--project'))
+    throw new Error('Engram ' + version + ' no anuncia MCP con alcance por proyecto. Revisá la versión o continuá sin memoria.')
   return version
 }
 
@@ -21,7 +25,7 @@ function readJson(text: string, path: string) {
 function args(project: string) { return ['mcp', '--project=' + project, '--tools=agent'] }
 
 export async function memoryPlan(root: string, hosts: Host[], current?: Memory, disable = false) {
-  if (!disable) engramVersion()
+  const version = disable ? undefined : engramVersion()
   const files: Files = new Map(), originals: Files = new Map()
   const identity = '.engram/config.json'
   const existing = await localFile(root, identity)
@@ -73,7 +77,7 @@ export async function memoryPlan(root: string, hosts: Host[], current?: Memory, 
       if (raw) originals.set(path, raw)
     }
   }
-  return { files, originals, memory: { project } }
+  return { files, originals, version, memory: { project } }
 }
 
 export async function memoryCommand(action: string, root = process.cwd()) {

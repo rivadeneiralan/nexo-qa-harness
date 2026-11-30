@@ -7,7 +7,7 @@ import { memoryPlan } from '../src/memory'
 import { applyPlan } from '../src/install'
 vi.mock('node:child_process', { spy: true })
 test('conserva otros servidores al activar y desactivar ambos hosts', async () => {
-  vi.mocked(spawnSync).mockReturnValue({ status: 0, stdout: 'engram 1.2.3' } as ReturnType<typeof spawnSync>)
+  vi.mocked(spawnSync).mockReturnValue({ status: 0, stdout: 'engram 3.7.2\n  mcp [--tools=PROFILE] [--project NAME]' } as ReturnType<typeof spawnSync>)
   const root = await mkdtemp(join(tmpdir(), 'nexo-mem-'))
   try {
     const path = join(root, '.mcp.json')
@@ -34,4 +34,9 @@ test('conserva otros servidores al activar y desactivar ambos hosts', async () =
 test('explica cómo continuar si Engram no responde con una versión', async () => {
   vi.mocked(spawnSync).mockReturnValue({ status: null } as ReturnType<typeof spawnSync>)
   await expect(memoryPlan('.', ['claude'])).rejects.toThrow('instalá Engram')
+})
+
+test('un binario sin alcance por proyecto deja la integración deshabilitada', async () => {
+  vi.mocked(spawnSync).mockReturnValue({ status: 0, stdout: 'engram 1.0.0' } as ReturnType<typeof spawnSync>)
+  await expect(memoryPlan('.', ['codex'])).rejects.toThrow('alcance por proyecto')
 })
