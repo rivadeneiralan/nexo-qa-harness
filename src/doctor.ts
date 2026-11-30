@@ -1,4 +1,4 @@
-import { engramVersion, memoryPlan } from './memory.js'
+import { memoryPlan } from './memory.js'
 import { checkSession, methodOf } from './jira.js'
 import { spawnSync } from 'node:child_process'
 import { readSource } from './config.js'
@@ -34,9 +34,8 @@ export async function doctor(version: string) {
     }
     if (project.config.memory) {
       try {
-        const version = engramVersion()
         const plan = await memoryPlan(root, project.config.assistants, project.config.memory)
-        report.push('Engram ' + version + (plan.files.size ? ': revisá los registros con nexo memory enable.' : ': registros locales presentes. Verificá mem_current_project en el asistente.'))
+        report.push('Engram ' + plan.version + (plan.files.size ? ': revisá los registros con nexo memory enable.' : ': registros locales presentes. Verificá mem_current_project en el asistente.'))
       } catch (err) { report.push('Memoria opcional: ' + (err as Error).message) }
     } else report.push('Memoria local deshabilitada.')
     if (integrations?.azure) report.push('Azure seleccionado. Acceso remoto sin comprobar.')
