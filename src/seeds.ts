@@ -1,0 +1,68 @@
+import { execFileSync } from 'node:child_process'
+import { lstat, mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { parse } from 'yaml'
+import { type SeedSource, validateSource } from './config.js'
+import { type Files, pathParts } from './install.js'
+
+interface Entry { id: string; name: string; path: string }
+
+function git(args: string[], cwd: string) {
+  try {
+    return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1' } }).trim()
+  } catch { throw new Error('Git no pudo obtener la plantilla. Revisá el acceso al repositorio y la referencia que elegiste en nexo configure.') }
+}
+
+async function regularFile(path: string) {
+  if (!(await lstat(path)).isFile()) throw new Error('La plantilla contiene una entrada que no es un archivo regular. Revisá su contenido.')
+  return readFile(path)
+}
+
+export async function collectSeed(source: SeedSource, choose: (entries: Entry[]) => Promise<string>) {
+  validateSource(source)
+  const temp = await mkdtemp(join(tmpdir(), 'nexo-seed-'))
+  try {
+    git(['clone', '--no-checkout', '--', source.repository, '.'], temp)
+    let ref = source.ref || 'HEAD'
+    if (source.ref && git(['branch', '-r', '--list', 'origin/' + ref], temp))
+      ref = 'refs/remotes/origin/' + ref
+    git(['checkout', '--detach', ref], temp)
+    const commit = git(['rev-parse', 'HEAD'], temp)
+    const catalog = parse((await regularFile(join(temp, 'catalog.yaml'))).toString())
+    const entries: Entry[] = catalog?.seeds
+    if (!Array.isArray(entries) || !entries.length) throw new Error('El catálogo no tiene plantillas. Revisá catalog.yaml en el repositorio configurado.')
+    const ids = new Set<string>()
+    for (const entry of entries) {
+      if (!entry || ![entry.id, entry.name, entry.path].every(v => typeof v === 'string' && v.trim()) || ids.has(entry.id))
+        throw new Error('Revisá las entradas de catalog.yaml. Cada plantilla necesita un id único, un nombre y una ruta.')
+      ids.add(entry.id)
+      let dir = temp
+      for (const part of pathParts(entry.path)) {
+        dir = join(dir, part)
+        if (!(await lstat(dir)).isDirectory()) throw new Error('La ruta de la plantilla debe apuntar a un directorio. Revisá catalog.yaml.')
+      }
+    }
+    const selected = await choose(entries)
+    const entry = entries.find(e => e.id === selected)
+    if (!entry) throw new Error('La plantilla elegida no figura en el catálogo.')
+    const files: Files = new Map()
+    const executable = new Set<string>()
+    async function collect(dir: string, prefix: string) {
+      for (const item of await readdir(dir, { withFileTypes: true })) {
+        const name = prefix + item.name
+        pathParts(name)
+        if (/^(\.nexo|\.agents|\.claude|\.codex)(\/|$)/i.test(name)) throw new Error('La plantilla contiene una ruta reservada. Revisá su contenido.')
+        if (item.isDirectory()) await collect(join(dir, item.name), name + '/')
+        else {
+          const path = join(dir, item.name)
+          files.set(name, await regularFile(path))
+          if ((await lstat(path)).mode & 0o111) executable.add(name)
+        }
+      }
+    }
+    await collect(join(temp, entry.path), '')
+    return { files, executable, seed: { id: entry.id, ...source, ref: source.ref || 'HEAD', commit } }
+  } finally { await rm(temp, { recursive: true, force: true }) }
+}

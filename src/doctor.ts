@@ -1,0 +1,35 @@
+import { spawnSync } from 'node:child_process'
+import { readSource } from './config.js'
+import { localFile } from './native.js'
+import { readProject } from './project.js'
+import { inspectResources } from './update.js'
+import { workModes } from './ui.js'
+
+export async function doctor(version: string) {
+  const root = process.cwd()
+  const report = [`Nexo ${version} · Node ${process.version} · requiere Node 24+`]
+  const project = await readProject(root)
+  for (const tool of ['git', 'codex', 'claude']) {
+    const found = spawnSync(process.platform === 'win32' ? 'where.exe' : 'which', [tool], { stdio: 'ignore' }).status === 0
+    const required = tool === 'git' ? project?.config.mode === 'seed' : project?.config.assistants.includes(tool)
+    report.push(`${tool}: ${found ? 'disponible' : 'ausente'}${required ? ' (requerido por el proyecto)' : ''}`)
+  }
+  try {
+    report.push((await readSource()) ? 'El catálogo de plantillas está configurado.' : 'Todavía no configuraste el catálogo. Solo lo necesitás para utilizar una plantilla de automatización.')
+  } catch { report.push('La configuración del catálogo es inválida. Revisala con nexo configure.') }
+  if (project) {
+    const { mode, integrations } = project.config
+    report.push('Modo: ' + workModes.find(option => option.value === mode)?.label)
+    for (const name of ['.nexo/context/project.md', '.nexo/context/testing.md'])
+      report.push(name + (await localFile(root, name) ? ' disponible' : ' ausente'))
+    if (integrations?.jira) report.push('Jira seleccionado. Acceso remoto sin comprobar.')
+    if (integrations?.azure) report.push('Azure seleccionado. Acceso remoto sin comprobar.')
+    try {
+      const status = await inspectResources(root, project.config)
+      report.push('Versión de los recursos: ' + status.installedVersion, ...status.report,
+        ...status.conflicts.map(name => 'Conflicto: ' + name))
+    } catch { report.push('Recursos incompatibles. Revisá .nexo/managed.json y las rutas nativas.') }
+  } else report.push('Todavía no inicializaste Nexo en este proyecto. Ejecutá nexo init para comenzar.')
+  report.push('Autenticación de asistentes sin comprobar.')
+  return report.join('\n')
+}
