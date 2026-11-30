@@ -1,0 +1,64 @@
+import { confirm, multiselect, select, text } from '@clack/prompts'
+import { stringify } from 'yaml'
+import { join } from 'node:path'
+import { configName, manifestName, readManifest, manifest, readProject } from './project.js'
+import { discover } from './discovery.js'
+import { chooseIntegrations } from './stories.js'
+import { planNative, type Host } from './native.js'
+import { readSource } from './config.js'
+import { applyPlan, checkPlan, statIfPresent, type Files } from './install.js'
+import { collectSeed } from './seeds.js'
+import { answer, workModes } from './ui.js'
+
+export async function init(root = process.cwd()) {
+  const originals: Files = new Map()
+  const project = await readProject(root)
+  const previous = project?.config
+  let hashes: Record<string, string> = {}
+  if (project) {
+    if (previous.mode !== 'libre') return 'Ya inicializaste Nexo en este proyecto.'
+    originals.set(configName, project.raw)
+    const installed = await readManifest(root)
+    originals.set(manifestName, installed.raw)
+    hashes = installed.resources
+  }
+  const mode = answer(await select({ message: '¿Cómo querés trabajar en este proyecto?', options: workModes }))
+  if (previous && mode !== 'adopt') return 'Ya configuraste este proyecto para trabajar con QA funcional. Si querés incorporar automatización, elegí «Integrar un framework existente».'
+  const assistants: Host[] = previous?.assistants ?? answer(await multiselect<Host>({ message: '¿Con qué asistentes vas a trabajar?', required: true, options: [
+    { value: 'codex', label: 'Codex' }, { value: 'claude', label: 'Claude Code' }
+  ] }))
+  let files: Files = new Map()
+  let executable = new Set<string>()
+  let seed
+  if (mode === 'seed') {
+    const source = await readSource()
+    if (!source) throw new Error('Primero configurá el catálogo de plantillas con nexo configure.')
+    const result = await collectSeed(source, async entries =>
+      answer(await select({ message: '¿Qué plantilla querés utilizar?', options: entries.map(e => ({ value: e.id, label: e.name })) })))
+    files = result.files
+    executable = result.executable
+    seed = result.seed
+  }
+  const discovery = mode === 'libre' ? undefined : await discover(root, files)
+  if (mode === 'adopt' && discovery && !discovery.framework)
+    discovery.framework = answer(await text({ message: '¿Qué framework utilizás? (opcional)', defaultValue: '' })) || undefined
+  const context = {
+    'project.md': '# Proyecto\n\nDocumentá alcance, fuentes y preguntas abiertas.\n',
+    'testing.md': discovery
+      ? '# Pruebas\n\nIndicios observados: ' + (discovery.evidence.join(', ') || 'ninguno') + '\nFramework: ' + (discovery.framework || 'desconocido') + '\nComandos y convenciones pendientes de verificar.\n'
+      : '# QA funcional\n\nRevisá historias, diseñá casos y documentá resultados observados.\n'
+  }
+  for (const [name, body] of Object.entries(context)) {
+    const path = '.nexo/context/' + name
+    if (!previous || !await statIfPresent(join(root, path))) files.set(path, body)
+  }
+  const integrations = previous?.integrations ?? await chooseIntegrations()
+  await planNative(root, assistants, mode, files, originals, hashes)
+  files.set(manifestName, manifest(hashes))
+  files.set(configName, stringify({ ...previous, mode, assistants, seed, discovery, integrations }))
+  await checkPlan(root, files, originals)
+  console.log([...files.keys()].join('\n'))
+  if (!answer(await confirm({ message: '¿Querés aplicar estos cambios?', initialValue: false }))) throw new Error('Operación cancelada.')
+  await applyPlan(root, files, originals, executable)
+  return 'Nexo ya está configurado en este proyecto.'
+}

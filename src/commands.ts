@@ -1,0 +1,40 @@
+import { version } from './project.js'
+import { update } from './update.js'
+import { configure } from './config.js'
+import { doctor } from './doctor.js'
+import { init } from './init.js'
+import { storyCommand } from './stories.js'
+import { resultsCommand } from './results.js'
+import { helpLogo } from './logo.js'
+
+export { version }
+
+const help = `Uso: nexo <comando>
+  configure  Configurar el catálogo de plantillas de automatización
+  init       Preparar el proyecto
+  doctor     Comprobar la instalación
+  story      Leer Markdown o normalizar una respuesta de Jira/Azure
+  results    Normalizar un reporte JSON de Playwright
+  update     Actualizar los recursos gestionados
+  --help     Mostrar esta ayuda
+  --version  Mostrar la versión`
+
+export async function run(args: string[]) {
+  const [command, ...extra] = args
+  if (command === 'story') return storyCommand(extra)
+  if (command === 'results' && extra.length === 1) return resultsCommand(extra[0])
+  if (extra.length) throw new Error('Argumentos inesperados. Consultá nexo --help.')
+  switch (command) {
+    case undefined:
+    case '--help': {
+      const logo = helpLogo()
+      return logo ? logo + '\n\n' + help : help
+    }
+    case '--version': return version
+    case 'configure': return configure()
+    case 'doctor': return doctor(version)
+    case 'init': return init()
+    case 'update': return update()
+    default: throw new Error('Comando desconocido. Consultá nexo --help.')
+  }
+}
