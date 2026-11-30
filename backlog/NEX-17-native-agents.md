@@ -13,11 +13,11 @@
 
 ## Criterios de aceptación
 
-- [ ] `nexo init` y `nexo update` instalan/actualizan agentes nativos coherentes con el catálogo para cada host elegido y preservan recursos ajenos y artefactos de historias.
+- [x] `nexo init` y `nexo update` instalan/actualizan agentes nativos coherentes con el catálogo para cada host elegido y preservan recursos ajenos y artefactos de historias.
 - [ ] En una sesión real se solicita una actividad y se observa el subagente nativo, con modelo y esfuerzo recomendados o alternativa explícita, sin cambiar la configuración principal. Informar los límites de la cuenta cuando corresponda.
-- [ ] Una prueba de contexto con información sintética irrelevante en el principal verifica qué datos recibe el subagente, y el revisor utiliza el material original sin depender del resumen del implementador. Si no es posible comprobar ausencia de herencia, no declarar contexto limpio verificado.
-- [ ] El acceso nativo respeta las autorizaciones vigentes y el flujo de solo lectura del revisor; tareas determinísticas no requieren otro agente. Las acciones de escritura sobre pruebas existentes siguen requiriendo autorización.
-- [ ] Sin Engram o sin capacidades de subagente, las skills siguen disponibles con limitaciones transparentes y sin simular delegación.
-- [ ] Pruebas offline validan generación, actualización, colisiones, configuración y aislamiento lógico de los insumos suministrados. Verificación real independiente para Codex y Claude Code cuando haya acceso.
+- [x] Una prueba de contexto con información sintética irrelevante en el principal verifica qué datos recibe el subagente, y el revisor utiliza el material original sin depender del resumen del implementador. Si no es posible comprobar ausencia de herencia, no declarar contexto limpio verificado.
+- [x] El acceso nativo respeta las autorizaciones vigentes y el flujo de solo lectura del revisor; tareas determinísticas no requieren otro agente. Las acciones de escritura sobre pruebas existentes siguen requiriendo autorización.
+- [x] Sin Engram o sin capacidades de subagente, las skills siguen disponibles con limitaciones transparentes y sin simular delegación.
+- [x] Pruebas offline validan generación, actualización, colisiones, configuración y aislamiento lógico de los insumos suministrados. Verificación real independiente para Codex y Claude Code cuando haya acceso.
 
 Verificar especificaciones nativas actuales antes de implementar, incluyendo transferencia de contexto y opciones disponibles según versión y cuenta.

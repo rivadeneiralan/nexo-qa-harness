@@ -87,7 +87,7 @@ test.each(['pytest', 'playwright', 'nueva'])('Seed copia solo %s y registra el c
   }
   expect(config.discovery).toEqual(await discover(root, new Map()))
   const expected = await readdir(join(repo, id))
-  expect((await readdir(root)).sort()).toEqual([...expected, '.nexo', '.agents', 'AGENTS.md'].sort())
+  expect((await readdir(root)).sort()).toEqual([...expected, '.nexo', '.agents', '.codex', 'AGENTS.md'].sort())
 })
 
 test('colisión y cancelación conservan el destino', async () => {

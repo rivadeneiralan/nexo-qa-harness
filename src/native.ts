@@ -1,3 +1,4 @@
+import { agentFile } from './agents.js'
 import { catalogPath, catalogUrl, parseCatalog } from './activities.js'
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -13,7 +14,7 @@ export type Host = keyof typeof hosts
 export function digest(data: string | Buffer) {
   return createHash('sha256').update(data).digest('hex')
 }
-export const instruction = '<!-- nexo:qa -->\nPara tareas de QA, consultá .nexo/config.yaml y el contexto relevante en .nexo/context/. Consultá nexo activities para elegir la skill y la recomendación del proyecto. Si configuraste memoria, verificá mem_current_project en nexo-engram contra memory.project antes de cada sesión. Si falta autorización, hay sincronización externa o captura automática activa, o el ámbito difiere, seguí con los archivos locales. Buscá por proyecto y tema antes de guardar aprendizajes confirmados. Conservá solo referencias y decisiones breves, sin secretos, conversaciones ni volcados. Contrastá cada recuerdo con su fuente vigente.\n<!-- /nexo:qa -->\n'
+export const instruction = '<!-- nexo:qa -->\nPara tareas de QA, consultá .nexo/config.yaml y el contexto relevante en .nexo/context/. Consultá nexo activities para elegir la skill. Para delegar, prepará nexo delegate ACTIVIDAD [IDENTIDAD] y convocá al agente nativo indicado en una sesión nueva sin fork. Pasale solo ese contexto, el objetivo y las restricciones. Verificá las referencias originales y conservá las decisiones en la historia. Si no podés comprobar contexto independiente, permisos o perfil, informalo y ofrecé una sesión separada. Para revisión en Codex, si necesitás garantizar solo lectura, iniciá una sesión separada con permisos de solo lectura. Si configuraste memoria, verificá mem_current_project en nexo-engram contra memory.project antes de cada sesión. Si falta autorización, hay sincronización externa o captura automática activa, o el ámbito difiere, seguí con los archivos locales. Buscá por proyecto y tema antes de guardar aprendizajes confirmados. Conservá solo referencias y decisiones breves, sin secretos, conversaciones ni volcados. Contrastá cada recuerdo con su fuente vigente.\n<!-- /nexo:qa -->\n'
 
 export async function localFile(root: string, name: string) {
   const parts = pathParts(name)
@@ -38,7 +39,10 @@ export async function nativeFiles(assistants: Host[], mode: string) {
     files.set(instructions, instruction)
     for (const activity of activities) {
       const name = activity.skill!
-      files.set(skills + '/' + name + '/SKILL.md', await readFile(new URL('../skills/' + name + '/SKILL.md', import.meta.url)))
+      const skillPath = skills + '/' + name + '/SKILL.md'
+      const agent = agentFile(host, activity, catalog.profiles[activity.profile], skillPath)
+      files.set(agent.path, agent.body)
+      files.set(skillPath, await readFile(new URL('../skills/' + name + '/SKILL.md', import.meta.url)))
     }
   }
   return files
