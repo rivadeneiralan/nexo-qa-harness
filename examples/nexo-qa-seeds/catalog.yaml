@@ -1,0 +1,7 @@
+seeds:
+  - id: pytest
+    name: Python con Pytest
+    path: pytest
+  - id: playwright
+    name: TypeScript con Playwright
+    path: playwright
