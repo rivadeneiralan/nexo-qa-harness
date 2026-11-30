@@ -3,7 +3,7 @@ import { parse } from 'yaml'
 import { nativeFiles } from '../src/native'
 import { playwrightResults, resultsCommand } from '../src/results'
 
-test.each([['libre', 4], ['seed', 7], ['adopt', 7]] as const)('catálogo nativo en %s', async (mode, count) => {
+test.each([['libre', 5], ['seed', 8], ['adopt', 8]] as const)('catálogo nativo en %s', async (mode, count) => {
   const files = await nativeFiles(['codex'], mode)
   const skills = [...files].filter(([name]) => name.endsWith('/SKILL.md'))
   expect(skills).toHaveLength(count)

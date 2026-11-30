@@ -6,6 +6,7 @@ import { markdownStory, remoteStory, readInput, storyFields, type Story } from '
 
 const base = '.nexo/stories/'
 const contextFiles: Record<string, string[]> = {
+  'functional-audit': ['aclaraciones', 'reglas', 'cambios', 'casos'],
   'requirements-review': ['aclaraciones', 'reglas'],
   'test-design': ['aclaraciones', 'reglas', 'casos'],
   'test-automation': ['casos', 'cambios', 'reglas'],

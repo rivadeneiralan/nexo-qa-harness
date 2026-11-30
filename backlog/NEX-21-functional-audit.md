@@ -14,8 +14,8 @@
 
 ## Criterios de aceptación
 
-- [ ] Al solicitar una historia, se recuperan los requisitos y se identifica el cambio a revisar; las asociaciones ambiguas o referencias no disponibles se informan sin asumirlas.
-- [ ] Una fixture con varios repositorios y un cambio funcional conocido permite identificar afectados y distinguir afectaciones potenciales de cambios comprobados, citando archivos y referencias Git relevantes.
-- [ ] Los escenarios se vinculan a requisitos, cambios o riesgos funcionales y no declaran PASS/FAIL sin ejecución. Las dudas de negocio siguen visibles.
-- [ ] La actividad funciona en los tres modos, con repositorios configurados o con alcance limitado explícito, sin modificar repositorios del producto ni requerir Engram.
-- [ ] El catálogo, el contexto por historia y la delegación nativa contemplan auditoría e impacto funcional; se preservan los flujos anteriores. Pruebas offline con ejemplos sintéticos.
+- [x] Al solicitar una historia, se recuperan los requisitos y se identifica el cambio a revisar; las asociaciones ambiguas o referencias no disponibles se informan sin asumirlas.
+- [x] Una fixture con varios repositorios y un cambio funcional conocido permite identificar afectados y distinguir afectaciones potenciales de cambios comprobados, citando archivos y referencias Git relevantes.
+- [x] Los escenarios se vinculan a requisitos, cambios o riesgos funcionales y no declaran PASS/FAIL sin ejecución. Las dudas de negocio siguen visibles.
+- [x] La actividad funciona en los tres modos, con repositorios configurados o con alcance limitado explícito, sin modificar repositorios del producto ni requerir Engram.
+- [x] El catálogo, el contexto por historia y la delegación nativa contemplan auditoría e impacto funcional; se preservan los flujos anteriores. Pruebas offline con ejemplos sintéticos.
