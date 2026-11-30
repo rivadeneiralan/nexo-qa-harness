@@ -1,3 +1,4 @@
+import { activitiesCommand } from './activities.js'
 import { workCommand } from './work.js'
 import { memoryCommand } from './memory.js'
 import { chooseJira } from './jira.js'
@@ -18,6 +19,7 @@ const help = `Uso: nexo <comando>
   memory enable|disable  Conectar o desconectar la memoria local
   jira configure  Elegir la instancia y el método de lectura de Jira
   doctor     Comprobar la instalación
+  activities [actividad]  Consultar actividades y recomendaciones del proyecto
   work       Iniciar o retomar una historia y consultar su contexto
   story      Leer Markdown o normalizar una respuesta de Jira/Azure
   results    Normalizar un reporte JSON de Playwright
@@ -32,6 +34,7 @@ export async function run(args: string[]) {
     await editProject(async config => { config.integrations = { ...config.integrations, jira: await chooseJira() } })
     return 'Guardamos la configuración de Jira.'
   }
+  if (command === 'activities' && extra.length <= 1) return activitiesCommand(extra[0])
   if (command === 'work') return workCommand(extra)
   if (command === 'story') return storyCommand(extra)
   if (command === 'results' && extra.length === 1) return resultsCommand(extra[0])

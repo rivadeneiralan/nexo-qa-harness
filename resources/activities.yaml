@@ -1,0 +1,65 @@
+version: 1
+date: '2026-11-30'
+status: provisional
+sources:
+  - https://learn.chatgpt.com/docs/agent-configuration/subagents
+  - https://code.claude.com/docs/en/model-config
+  - https://code.claude.com/docs/en/sub-agents
+profiles:
+  light:
+    codex: {model: gpt-6-luna, effort: high, fallback: host}
+    claude: {model: haiku, effort: medium, fallback: host}
+  standard:
+    codex: {model: gpt-6.2-sol, effort: medium, fallback: host}
+    claude: {model: sonnet, effort: medium, fallback: host}
+  detailed:
+    codex: {model: gpt-6.2-sol, effort: high, fallback: host}
+    claude: {model: sonnet, effort: high, fallback: host}
+activities:
+  - id: read-story
+    name: Leer una historia
+    modes: [seed, adopt, libre]
+    profile: deterministic
+    reason: La lectura y la normalización usan herramientas.
+  - id: project-discovery
+    name: Relevar el proyecto
+    modes: [seed, adopt, libre]
+    profile: light
+    skill: project-discovery
+    reason: Releva indicios y contrasta archivos del proyecto.
+  - id: requirements-review
+    name: Revisar requisitos
+    modes: [seed, adopt, libre]
+    profile: standard
+    skill: requirements-review
+    reason: Identifica ambigüedades y criterios comprobables.
+  - id: test-design
+    name: Diseñar casos de prueba
+    modes: [seed, adopt, libre]
+    profile: detailed
+    skill: test-design
+    reason: Relaciona criterios, casos límite y resultados esperados.
+  - id: test-automation
+    name: Implementar automatización
+    modes: [seed, adopt]
+    profile: detailed
+    skill: test-automation
+    reason: Integra casos aprobados con las convenciones del framework.
+  - id: automation-review
+    name: Revisar código y cobertura
+    modes: [seed, adopt]
+    profile: detailed
+    skill: automation-review
+    reason: Contrasta cambios y evidencia original en una revisión independiente.
+  - id: regression-analysis
+    name: Analizar regresiones
+    modes: [seed, adopt]
+    profile: standard
+    skill: regression-analysis
+    reason: Contrasta resultados del runner con los cambios.
+  - id: test-reporting
+    name: Generar un informe
+    modes: [seed, adopt, libre]
+    profile: light
+    skill: test-reporting
+    reason: Resume resultados trazables y pendientes.
