@@ -1,3 +1,4 @@
+import { checkSession, methodOf } from './jira.js'
 import { spawnSync } from 'node:child_process'
 import { readSource } from './config.js'
 import { localFile } from './native.js'
@@ -22,7 +23,14 @@ export async function doctor(version: string) {
     report.push('Modo: ' + workModes.find(option => option.value === mode)?.label)
     for (const name of ['.nexo/context/project.md', '.nexo/context/testing.md'])
       report.push(name + (await localFile(root, name) ? ' disponible' : ' ausente'))
-    if (integrations?.jira) report.push('Jira seleccionado. Acceso remoto sin comprobar.')
+    if (integrations?.jira) {
+      try {
+        const method = methodOf(integrations.jira)
+        report.push('Jira: ' + method)
+        if (method !== 'acli') report.push('MCP: verificá el sitio y el consentimiento en tu asistente.')
+        if (method !== 'mcp') { checkSession(integrations.jira); report.push('ACLI: cuenta OAuth y sitio verificados.') }
+      } catch (err) { report.push((err as Error).message) }
+    }
     if (integrations?.azure) report.push('Azure seleccionado. Acceso remoto sin comprobar.')
     try {
       const status = await inspectResources(root, project.config)

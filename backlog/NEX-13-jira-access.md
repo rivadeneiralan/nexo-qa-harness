@@ -14,12 +14,12 @@
 
 ## Criterios de aceptación
 
-- [ ] Los tres métodos definidos se pueden seleccionar y diagnosticar; ACLI funciona sin MCP.
-- [ ] El acceso se limita a la instancia configurada y se utiliza la autenticación oficial existente, sin secretos ni datos de tickets en logs del harness.
-- [ ] Los mismos campos disponibles se normalizan con MCP y ACLI; campos ausentes se conservan como tales. Se documentan formatos reales y diferencias.
-- [ ] Pruebas con fixtures y procesos simulados cubren ejecutable ausente, sesión ausente, sitio incorrecto, permisos, ticket no visible, respuesta inválida, timeout y fallback permitido/no permitido, sin red ni credenciales.
-- [ ] Se mantiene la lectura local y no se rompen integraciones existentes; documentación de configuración y diagnóstico actualizada.
-- [ ] Se intenta validar ambos métodos con una historia autorizada de una instancia de prueba. Si falta acceso, ejecutable o consentimiento, informar la limitación sin declarar validación real.
+- [x] Los tres métodos definidos se pueden seleccionar y diagnosticar; ACLI funciona sin MCP.
+- [x] El acceso se limita a la instancia configurada y se utiliza la autenticación oficial existente, sin secretos ni datos de tickets en logs del harness.
+- [x] Los mismos campos disponibles se normalizan con MCP y ACLI; campos ausentes se conservan como tales. Se documentan formatos reales y diferencias.
+- [x] Pruebas con fixtures y procesos simulados cubren ejecutable ausente, sesión ausente, sitio incorrecto, permisos, ticket no visible, respuesta inválida, timeout y fallback permitido/no permitido, sin red ni credenciales.
+- [x] Se mantiene la lectura local y no se rompen integraciones existentes; documentación de configuración y diagnóstico actualizada.
+- [x] Se intenta validar ambos métodos con una historia autorizada de una instancia de prueba. Si falta acceso, ejecutable o consentimiento, informar la limitación sin declarar validación real.
 
 ## Referencias
 

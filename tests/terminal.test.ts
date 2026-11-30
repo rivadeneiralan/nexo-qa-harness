@@ -61,7 +61,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       if (mode === 'adopt') steps.push(['¿Qué framework utilizás?', 'Demo\r'])
       if (mode === 'libre') {
         steps.push(['¿Qué fuentes de historias', ' \x1b[B \r'], ['origen HTTPS', 'https://example.invalid\r'],
-          ['tu organización en Azure DevOps', 'demo\r'], ['tu proyecto en Azure DevOps', 'QA\r'])
+          ['¿Cómo querés leer Jira?', '\r'], ['tu organización en Azure DevOps', 'demo\r'], ['tu proyecto en Azure DevOps', 'QA\r'])
       } else steps.push(['¿Qué fuentes de historias', '\r'])
       steps.push(['¿Querés aplicar estos cambios?', 'y\r'])
       const result = await terminal(root, user, 'init', steps)
@@ -77,7 +77,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
         expect(result.output).not.toContain('URL Git')
       }
       if (mode === 'libre') expect(project.integrations).toEqual({
-        local: true, jira: { instance: 'https://example.invalid' }, azure: { organization: 'demo', project: 'QA' }
+        local: true, jira: { instance: 'https://example.invalid', method: 'mcp' }, azure: { organization: 'demo', project: 'QA' }
       })
       expect((await terminal(root, user, 'doctor')).output).toContain('Modo: ' + ['Utilizar una plantilla de automatización', 'Integrar un framework existente', 'Trabajar con QA funcional'][index])
       expect((await terminal(root, user, 'update')).output).toContain('al día')
