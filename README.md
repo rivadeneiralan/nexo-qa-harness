@@ -17,13 +17,15 @@ npm install -g ./nexo-qa-harness-0.1.0.tgz
 nexo --version
 ```
 
-Abrí una terminal en la raíz del proyecto donde hacés QA. Si vas a usar una plantilla del catálogo, ejecutá primero `nexo configure` e indicá el repositorio Git de plantillas de tu equipo. Luego ejecutá `nexo init` y elegí cómo querés trabajar.
+Abrí una terminal en la raíz del proyecto donde hacés QA, ejecutá `nexo init` y elegí cómo querés trabajar.
 
 | Opción | Cuándo elegirla |
 |---|---|
 | **Utilizar una plantilla de automatización** | Elegí un framework del catálogo para comenzar a trabajar. |
 | **Integrar un framework existente** | Incorporá Nexo respetando la estructura y las tecnologías de tu proyecto. |
 | **Trabajar con QA funcional** | Utilizá las capacidades de Nexo sin necesidad de contar con un framework de automatización. |
+
+Si elegís una plantilla, indicá el repositorio Git del equipo y la referencia que querés usar. Si ya guardaste un catálogo con `nexo configure`, podés usarlo o indicar otro solo para este proyecto. El selector muestra las tecnologías y la descripción que haya declarado el equipo.
 
 Elegí tu asistente, revisá los archivos que propone el wizard y confirmá. Abrí Codex o Claude Code en esa misma carpeta. Por ejemplo, si la historia dice que la búsqueda debe ser «rápida», pedile al asistente: «Revisá la historia. ¿Qué criterio necesito aclarar antes de diseñar una prueba de rendimiento?». Podés probarlo con la [historia de ejemplo](examples/qa/historia.md).
 

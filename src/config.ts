@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
-import { text } from '@clack/prompts'
+import { select, text } from '@clack/prompts'
 import { answer } from './ui.js'
 
 export interface SeedSource { repository: string; ref?: string }
@@ -17,14 +17,14 @@ export function validateSource(input: unknown): SeedSource {
     throw new Error('Indicá el repositorio del catálogo de plantillas.')
   const repository = input.repository.trim()
   // Git admite SSH tanto con URL como con sintaxis scp.
-  const scp = /^git@[\w.-]+:[\w./-]+\/nexo-qa-seeds(?:\.git)?$/.test(repository)
+  const scp = /^git@[\w.-]+:\/?[\w.-]+(?:\/[\w.-]+)*\/?$/.test(repository)
   if (!scp) {
     let url: URL
     try { url = new URL(repository) } catch { throw new Error('Ingresá una URL Git válida.') }
-    if (!['https:', 'ssh:', 'file:'].includes(url.protocol) || url.password || url.search || url.hash ||
+    if (!/^(https|ssh|file):\/\//i.test(repository) || url.password || url.search || url.hash ||
       (url.username && !(url.protocol === 'ssh:' && url.username === 'git')) ||
-      !/\/nexo-qa-seeds(?:\.git)?\/?$/.test(url.pathname) || /[\s\\]/.test(repository))
-      throw new Error('Ingresá una URL de nexo-qa-seeds sin credenciales ni parámetros.')
+      (url.protocol !== 'file:' && !url.hostname) || !/\/[^/]+\/?$/.test(url.pathname) || /[\s\\]/.test(repository))
+      throw new Error('Ingresá la URL Git del repositorio sin credenciales ni parámetros.')
   }
   const ref = 'ref' in input ? input.ref : undefined
   if (ref !== undefined && (typeof ref !== 'string' || !ref || ref.startsWith('-') ||
@@ -54,9 +54,25 @@ export async function saveSource(input: SeedSource, file = configPath()) {
   } finally { await rm(tmp, { force: true }) }
 }
 
-export async function configure() {
-  const repository = answer(await text({ message: '¿Cuál es la URL Git de nexo-qa-seeds?' }))
+async function promptSource() {
+  const repository = answer(await text({ message: '¿Cuál es la URL Git del catálogo de plantillas?' }))
   const ref = answer(await text({ message: '¿Qué rama, tag o commit querés usar? Dejalo vacío para usar la rama predeterminada.', defaultValue: '' }))
-  await saveSource({ repository, ref: ref || undefined })
+  return validateSource({ repository, ref: ref || undefined })
+}
+
+export async function chooseSource() {
+  const source = await readSource()
+  if (source) {
+    const choice = answer(await select({ message: '¿Qué catálogo querés usar?', options: [
+      { value: 'default', label: 'Usar el predeterminado', hint: [source.repository, source.ref].filter(Boolean).join(' · ') },
+      { value: 'project', label: 'Indicar otro para este proyecto' }
+    ] }))
+    if (choice === 'default') return source
+  }
+  return promptSource()
+}
+
+export async function configure() {
+  await saveSource(await promptSource())
   return 'Guardamos la configuración global de Nexo.'
 }

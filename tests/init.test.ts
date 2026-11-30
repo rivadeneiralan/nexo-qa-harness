@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { parse } from 'yaml'
 import * as prompts from '@clack/prompts'
-import { saveSource } from '../src/config'
+import { readSource, saveSource } from '../src/config'
 import { init } from '../src/init'
 import { discover } from '../src/discovery'
 
@@ -14,6 +14,10 @@ vi.mock('@clack/prompts', { spy: true })
 let temp: string, repo: string, root: string
 function git(...args: string[]) {
   return execFileSync('git', ['-c', 'core.autocrlf=false', '-c', 'user.name=Nexo', '-c', 'user.email=test@example.invalid', ...args], { cwd: repo, encoding: 'utf8' }).trim()
+}
+
+function useDefaultCatalog() {
+  return vi.mocked(prompts.select).mockResolvedValueOnce('seed').mockResolvedValueOnce('default')
 }
 
 beforeEach(async () => {
@@ -41,36 +45,69 @@ afterEach(async () => {
   await rm(temp, { recursive: true, force: true })
 })
 
+test.each([
+  ['technologies', 'Python'], ['technologies', ['Python', ' ']], ['technologies', [2]],
+  ['description', '  '], ['description', null], ['description', ['texto']]
+])('valida %s en todo el catálogo antes de elegir', async (field, value) => {
+  const catalog = join(repo, 'catalog.yaml')
+  const invalid = { id: 'invalida', name: 'Inválida', path: 'nueva', [String(field)]: value }
+  await writeFile(catalog, (await readFile(catalog, 'utf8')) + '  - ' + JSON.stringify(invalid) + '\n')
+  git('commit', '-qam', 'metadatos inválidos')
+  const select = useDefaultCatalog()
+  await expect(init(root)).rejects.toThrow(String(field) + ' de invalida')
+  expect(select).toHaveBeenCalledTimes(2)
+  expect(await readdir(root)).toEqual([])
+})
+
+test('cancelar el cambio de catálogo conserva el proyecto y el predeterminado', async () => {
+  const original = await readSource()
+  vi.mocked(prompts.select).mockResolvedValueOnce('seed').mockResolvedValueOnce(prompts.CANCEL_SYMBOL)
+  await expect(init(root)).rejects.toThrow('cancelada')
+  vi.mocked(prompts.select).mockResolvedValueOnce('seed').mockResolvedValueOnce('project')
+  vi.mocked(prompts.text).mockResolvedValueOnce('https://example.org/otro').mockResolvedValueOnce(prompts.CANCEL_SYMBOL)
+  await expect(init(root)).rejects.toThrow('cancelada')
+  expect(await readSource()).toEqual(original)
+  expect(await readdir(root)).toEqual([])
+})
+
 test.each(['pytest', 'playwright', 'nueva'])('Seed copia solo %s y registra el commit', async id => {
-  vi.mocked(prompts.select).mockResolvedValueOnce('seed').mockImplementationOnce(async options => {
+  useDefaultCatalog().mockImplementationOnce(async options => {
     expect(options.options.map(o => o.value)).toContain(id)
+    const option = options.options.find(o => o.value === id)
+    if (id === 'nueva') expect(option?.hint).toBeFalsy()
+    if (id === 'pytest') expect(option?.hint).toContain('Python, Pytest · Pruebas de ejemplo')
     return id
   })
   await init(root)
   const config = parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8'))
   expect(config.seed).toMatchObject({ id, commit: git('rev-parse', 'HEAD') })
+  if (id === 'nueva') {
+    expect(config.seed).not.toHaveProperty('technologies')
+    expect(config.seed).not.toHaveProperty('description')
+  }
   expect(config.discovery).toEqual(await discover(root, new Map()))
   const expected = await readdir(join(repo, id))
   expect((await readdir(root)).sort()).toEqual([...expected, '.nexo', '.agents', 'AGENTS.md'].sort())
 })
 
 test('colisión y cancelación conservan el destino', async () => {
-  vi.mocked(prompts.select).mockResolvedValueOnce('seed').mockResolvedValueOnce('nueva')
+  useDefaultCatalog().mockResolvedValueOnce('nueva')
   vi.mocked(prompts.confirm).mockResolvedValueOnce(false)
   await expect(init(root)).rejects.toThrow('cancelada')
   expect(await readdir(root)).toEqual([])
   await writeFile(join(root, 'nuevo.txt'), 'original')
-  vi.mocked(prompts.select).mockResolvedValueOnce('seed').mockResolvedValueOnce('nueva')
+  useDefaultCatalog().mockResolvedValueOnce('nueva')
   await expect(init(root)).rejects.toThrow('Colisión')
   expect(await readFile(join(root, 'nuevo.txt'), 'utf8')).toBe('original')
   expect(await readdir(root)).toEqual(['nuevo.txt'])
 })
 
 test('catálogo inválido y fuente inaccesible conservan el destino', async () => {
-  vi.mocked(prompts.select).mockResolvedValue('seed')
+  useDefaultCatalog()
   await writeFile(join(repo, 'catalog.yaml'), 'seeds: [{id: x, name: X, path: ../otro}]')
   git('commit', '-qam', 'catálogo inválido')
   await expect(init(root)).rejects.toThrow('Ruta')
+  useDefaultCatalog()
   await rm(repo, { recursive: true })
   await expect(init(root)).rejects.toThrow('Git')
   expect(await readdir(root)).toEqual([])
@@ -81,7 +118,7 @@ test('Seed preserva las instrucciones existentes si la semilla trae el mismo arc
   git('add', '.')
   git('commit', '-qm', 'instrucciones de semilla')
   await writeFile(join(root, 'AGENTS.md'), 'regla del equipo')
-  vi.mocked(prompts.select).mockResolvedValueOnce('seed').mockResolvedValueOnce('nueva')
+  useDefaultCatalog().mockResolvedValueOnce('nueva')
   await expect(init(root)).rejects.toThrow('Colisión')
   expect(await readFile(join(root, 'AGENTS.md'), 'utf8')).toBe('regla del equipo')
   expect(await readdir(root)).toEqual(['AGENTS.md'])
@@ -95,7 +132,7 @@ test.each(['rama', 'tag', 'commit'])('Seed materializa el contenido de la refere
   git('commit', '-qam', 'siguiente')
   const ref = tipo === 'rama' ? 'base' : tipo === 'tag' ? 'v1' : commit
   await saveSource({ repository: pathToFileURL(repo).href, ref })
-  vi.mocked(prompts.select).mockResolvedValueOnce('seed').mockResolvedValueOnce('nueva')
+  useDefaultCatalog().mockResolvedValueOnce('nueva')
   await init(root)
   expect(await readFile(join(root, 'nuevo.txt'), 'utf8')).toBe('contenido')
   expect(parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8')).seed).toMatchObject({ ref, commit })

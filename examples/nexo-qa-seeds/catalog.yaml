@@ -2,6 +2,10 @@ seeds:
   - id: pytest
     name: Python con Pytest
     path: pytest
+    technologies: [Python, Pytest]
+    description: Pruebas de ejemplo para ejecutar con pytest.
   - id: playwright
     name: TypeScript con Playwright
     path: playwright
+    technologies: [TypeScript, Playwright]
+    description: Pruebas de ejemplo para ejecutar con Playwright.

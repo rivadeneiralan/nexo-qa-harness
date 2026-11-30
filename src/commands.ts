@@ -10,7 +10,7 @@ import { helpLogo } from './logo.js'
 export { version }
 
 const help = `Uso: nexo <comando>
-  configure  Configurar el catálogo de plantillas de automatización
+  configure  Configurar el catálogo predeterminado de plantillas
   init       Preparar el proyecto
   doctor     Comprobar la instalación
   story      Leer Markdown o normalizar una respuesta de Jira/Azure
