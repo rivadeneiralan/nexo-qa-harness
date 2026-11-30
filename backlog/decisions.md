@@ -22,6 +22,11 @@ Confirmadas durante la planificación (30/11/2026):
 | D-16 | Un catálogo declarativo y versionado relaciona actividades, modelos y esfuerzo recomendados por proveedor. Alan actualiza manualmente el catálogo y `nexo update` distribuye sus cambios. No detectar ni adoptar automáticamente nuevos modelos. |
 | D-17 | El modelo y esfuerzo recomendados se aplican al subagente nativo especializado con contexto acotado e independiente cuando esté disponible. El agente principal conserva su configuración y conversación; no duplicar el selector nativo ni crear un runtime de LLM. Operaciones determinísticas sin razonamiento adicional. Si no se verifica el aislamiento o la selección efectiva, informarlo. |
 | D-18 | Evaluar calidad, consumo y tiempo con un benchmark reproducible de QA. Las recomendaciones iniciales son provisionales; los cambios son manuales, respaldados por evidencia, sin escalamiento automático ilimitado. |
+| D-19 | Nexo puede consultar repositorios del producto (backend, frontend, BFF, microservicios, etc.) seleccionados por el QA, independientemente del repositorio de automatización. Discovery local acotado, configuración de rutas privada y acceso dentro de los permisos vigentes. |
+| D-20 | El QA indica primera y segunda rama de prueba (segunda opcional), con excepciones por repositorio. No imponer nombres de ramas ni equiparar una rama Git con la versión desplegada de un ambiente. |
+| D-21 | Priorizar las capacidades del framework, herramientas y asistente existentes. Las utilidades adicionales son opcionales, se habilitan bajo demanda cuando aportan una capacidad faltante y no duplican frameworks instalados. |
+| D-22 | Estandarizar auditoría funcional de historias, análisis de impacto entre repositorios, diseño de escenarios, preparación de datos y ejecución funcional; automatizar los casos seleccionados por el QA. Hallazgos de análisis y resultados observados se mantienen separados. No modificar repositorios del producto ni tickets al auditar. |
+| D-23 | Los ambientes, las conexiones de datos y los casos de ejecución se limitan a recursos de prueba autorizados. La futura fuente corporativa de reglas y dependencias será complementaria; su implementación y actualización vía CI quedan pendientes de aprobación del equipo. |
 
 ## Decisiones técnicas propuestas
 

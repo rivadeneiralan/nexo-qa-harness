@@ -19,6 +19,8 @@ CLI multiplataforma llamado `nexo`. TypeScript, Node.js y wizard interactivo con
 7. Abre Codex o Claude Code normalmente, con su propia cuenta autenticada. El asistente utiliza las instrucciones y skills instaladas en el proyecto.
 8. `nexo doctor` informa el estado de configuración, archivos, herramientas y requisitos relevantes. `nexo update` actualiza exclusivamente los recursos gestionados por Nexo.
 
+En la siguiente etapa, `nexo init` también permitirá seleccionar los repositorios clonados del producto y las ramas de prueba habituales. Desde el asistente el QA podrá solicitar la auditoría funcional de una historia y continuar con diseño, preparación de datos, ejecución y automatización de los casos seleccionados, reutilizando el framework y las herramientas disponibles.
+
 ## MVP
 
 - CLI, configuración global, diagnóstico e inicialización interactiva.
@@ -41,6 +43,16 @@ Motor/orquestador propio de LLM, llamadas directas a APIs de modelos, servidor p
 - Mantener un catálogo versionado de actividades y recomendaciones de modelo/esfuerzo por asistente, actualizado manualmente por Alan.
 - Aplicar las recomendaciones a subagentes nativos especializados con contexto acotado e independiente cuando sea compatible, sin cambiar la configuración principal del usuario ni duplicar su selector.
 - Evaluar la calidad, consumo, tiempo y recuperación de contexto con casos de QA reproducibles. No afirmar ahorros hasta medirlos; preservar un flujo funcional sin Engram ni subagentes.
+
+## Flujo de QA transversal (NEX-19 a NEX-23)
+
+- Descubrir los repositorios del producto clonados en las carpetas elegidas por el QA y permitir seleccionar cuáles consultar. Configurar primera y segunda rama de prueba (segunda opcional) sin imponer nombres.
+- Identificar y reutilizar capacidades del framework y del asistente antes de recomendar una utilidad complementaria.
+- Auditar cambios funcionales asociados a una historia y posibles impactos entre los repositorios seleccionados, sin modificar el código del producto ni asumir la versión desplegada.
+- Continuar con escenarios, preparación de datos autorizada, ejecución funcional y automatización de casos seleccionados. Distinguir hallazgos del análisis de resultados observados de pruebas.
+- Ofrecer utilidades adicionales bajo demanda: matrices, datos sintéticos y capacidades de testing web/mobile que falten en el proyecto. No instalar herramientas redundantes.
+
+Esta etapa prepara la incorporación futura de conocimiento funcional compartido, pero funciona usando únicamente fuentes locales e integraciones autorizadas. La base corporativa y su actualización por CI no forman parte del alcance actual.
 
 ## Definición de éxito
 

@@ -30,5 +30,10 @@ Las historias contienen alcance y criterios de aceptación. El índice registra 
 | NEX-16 | [Catálogo de actividades y recomendaciones de ejecución](NEX-16-execution-policy.md) | 05, 07, 15 | Verificada offline |
 | NEX-17 | [Ejecución nativa con subagentes y contexto acotado](NEX-17-native-agents.md) | 14, 15, 16 | Probada delegación en esta sesión de Codex. Carga autenticada en CLI y Claude pendiente |
 | NEX-18 | [Evaluación reproducible de calidad y consumo](NEX-18-benchmark.md) | 15, 16, 17 | Evaluador verificado offline. Comparación con consumo autorizado pendiente |
+| NEX-19 | [Repositorios del producto y ramas de prueba](NEX-19-product-repositories.md) | 02, 04, 08, 10 | Pendiente |
+| NEX-20 | [Discovery y reutilización de capacidades existentes](NEX-20-capability-discovery.md) | 04, 05, 19 | Pendiente |
+| NEX-21 | [Auditoría funcional de historias y análisis de impacto](NEX-21-functional-audit.md) | 13, 15, 16, 17, 19, 20 | Pendiente |
+| NEX-22 | [Preparación de datos y validación funcional asistida](NEX-22-functional-validation.md) | 07, 15, 17, 20, 21 | Pendiente |
+| NEX-23 | [Utilidades complementarias de QA bajo demanda](NEX-23-optional-utilities.md) | 08, 16, 20, 22 | Pendiente |
 
 Cada historia incluye criterios de aceptación. Implementar y verificar incrementalmente; no crear infraestructura extra para completar una historia.
