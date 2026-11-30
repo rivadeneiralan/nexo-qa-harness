@@ -23,5 +23,6 @@ La evidencia de verificación figura al pie de cada historia.
 | NEX-09 | [Identidad visual de la CLI](NEX-09-logo.md) | 08 | Verificada en Windows |
 | NEX-10 | [Tono y mensajes de Nexo](NEX-10-voice.md) | 09 | Verificada en Windows y Linux |
 | NEX-11 | [Preparar Nexo para GitHub](NEX-11-publication.md) | 01-10 | Publicada; revisión visual en GitHub pendiente |
+| NEX-12 | [Catálogo flexible de plantillas](NEX-12-flexible-seeds.md) | 02, 03, 04, 08, 10 | Pendiente |
 
 Cada historia incluye criterios de aceptación. Implementar y verificar incrementalmente; no crear infraestructura extra para completar una historia.

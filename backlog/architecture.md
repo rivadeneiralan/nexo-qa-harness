@@ -41,25 +41,29 @@ El CLI conserva un único origen de las skills y materializa los recursos en las
 
 ## Configuraciones
 
-- Global: archivo de configuración del usuario en una ubicación de datos de aplicación apropiada al sistema operativo; no almacenar credenciales de modelos ni tokens Git. La URL del repositorio de semillas se configura una vez, nunca se elige desde `init`.
+- Global: archivo de configuración del usuario en una ubicación de datos de aplicación apropiada al sistema operativo; no almacenar credenciales de modelos ni tokens Git. `nexo configure` define el repositorio de plantillas predeterminado; `init` permite utilizarlo o indicar otro origen solo para el proyecto en modo Seed.
 - Proyecto: modo, asistentes elegidos, framework detectado si existe, origen de semilla cuando aplique e integraciones. Solo datos no sensibles.
 - `managed.json`: versión del harness y huellas/identidad de recursos que gestiona Nexo; permite actualizar sin sobrescribir cambios ajenos. Mantener el formato mínimo que permita cumplir ese propósito.
 
 ## Catálogo externo de seeds
 
-Un único repositorio Git configurado globalmente, con un nombre acordado y un catálogo en su raíz. Convención inicial propuesta (el esquema se valida):
+Un único repositorio Git efectivo por inicialización, con un catálogo en su raíz, sin exigir un nombre de repositorio concreto. Convención del catálogo (el esquema se valida):
 
 ```yaml
 seeds:
   - id: pytest
     name: Python + Pytest
     path: pytest
+    technologies: [Python, Pytest]
+    description: Framework para pruebas de servicios
   - id: playwright
     name: TypeScript + Playwright
     path: playwright
 ```
 
 Cada directorio contiene un framework funcional y sus instrucciones. El catálogo no está incorporado al CLI. Las rutas referidas deben quedar dentro del contenido obtenido. El repositorio se obtiene por Git utilizando autenticación ya disponible. Registrar repositorio, referencia y commit efectivo; no sincronizar el framework con la semilla después de su creación. No ejecutar scripts arbitrarios de una semilla por el solo hecho de copiarla; explicar los comandos de preparación y dejar que el usuario decida cuándo ejecutarlos.
+
+`technologies` y `description` son opcionales. Mostrar y conservar estos metadatos declarados cuando existan, diferenciándolos del discovery determinístico de archivos. Los catálogos previos siguen siendo válidos.
 
 ## Modo de instalación
 

@@ -1,5 +1,7 @@
 # NEX-03 — Inicialización y modo Seed
 
+> Historia original verificada. NEX-12 amplía el origen del catálogo y sus metadatos según las decisiones D-05 y D-12 vigentes.
+
 **Como** QA de un nuevo proyecto, **quiero** seleccionar un framework del catálogo corporativo **para** arrancar desde una base mantenida por mi equipo.
 
 ## Flujo

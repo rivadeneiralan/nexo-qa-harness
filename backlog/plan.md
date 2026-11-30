@@ -10,9 +10,9 @@ CLI multiplataforma llamado `nexo`. TypeScript, Node.js y wizard interactivo con
 
 ## Experiencia prevista
 
-1. El responsable configura Nexo una sola vez, incluyendo la fuente corporativa de semillas (`nexo configure`).
+1. El responsable puede configurar un catálogo predeterminado de plantillas (`nexo configure`).
 2. En la raíz de un proyecto ejecuta `nexo init`. Selecciona Seed, Adopt o Libre y el asistente con el que trabaja.
-3. **Seed:** consulta exclusivamente el catálogo del repositorio configurado; selecciona una semilla, materializa el framework y ejecuta discovery.
+3. **Seed:** utiliza el catálogo predeterminado o uno indicado para ese proyecto; presenta las plantillas con sus tecnologías y descripción disponibles, materializa la elegida y ejecuta discovery.
 4. **Adopt:** detecta el framework existente y genera contexto de sus convenciones, sin reemplazarlo.
 5. **Libre:** instala capacidades de QA funcional sin instalar ni requerir un framework de automatización.
 6. El usuario configura las integraciones de historias que necesita. Acceso con autenticación delegada/OAuth cuando corresponda; opción de trabajar con archivos locales.
