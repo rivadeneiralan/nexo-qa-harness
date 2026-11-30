@@ -29,4 +29,4 @@ Después de instalar una versión nueva, ejecutá `nexo update`. Nexo compara lo
 
 ## Desarrollo local
 
-Ejecutá `npm ci`, `npm run typecheck`, `npm run build` y `npm test`. Para probar la ayuda desde el proyecto usá `node dist/cli.js --help`. Vitest usa directorios temporales, respuestas sintéticas y Git local. La evidencia de cada historia está en el [backlog](../backlog/INDEX.md) del repositorio de desarrollo.
+Ejecutá `npm ci`, `npm run typecheck`, `npm run build` y `npm test`. Para probar la ayuda desde el proyecto usá `node dist/cli.js --help`. Vitest usa directorios temporales, respuestas sintéticas y Git local. El estado de cada historia está en el [backlog](../backlog/INDEX.md) del repositorio de desarrollo.

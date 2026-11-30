@@ -13,9 +13,15 @@ Confirmadas durante la planificación (30/11/2026):
 | D-07 | Adopt respeta el framework existente; Libre trabaja sin framework. Seed y Adopt comparten discovery. |
 | D-08 | Codex y Claude Code exclusivamente mediante sesiones autenticadas nativas. Sin API keys de modelos, sin llamadas directas de Nexo a LLM, sin copiar tokens ni implementar un runtime propio. |
 | D-09 | MVP de historias: Jira, Azure DevOps y archivos locales; OAuth/autenticación delegada cuando corresponda. |
-| D-10 | Sin servidor permanente propio, DB, dashboards, telemetría central ni memoria vectorial. |
+| D-10 | Sin servidor permanente propio, base de datos propia, dashboards, telemetría central ni memoria vectorial. Engram opcional según D-14. |
 | D-11 | Skills como fuente común, contexto bajo demanda, adaptadores pequeños y automatización determinística cuando no haga falta IA. |
 | D-12 | El catálogo puede declarar tecnologías y descripción opcionales por plantilla. Nexo muestra y conserva esos metadatos sin imponer una lista de tecnologías y mantiene compatibilidad con catálogos existentes. |
+| D-13 | Jira Cloud: MCP oficial o ACLI oficial, elegibles por proyecto. ACLI puede utilizarse sin MCP cuando esté autorizado; fallback únicamente por indisponibilidad técnica y dentro de los permisos del usuario. Solo lectura. |
+| D-14 | Engram es una integración opcional de memoria local para ambos asistentes. Reutilizar su almacenamiento y protocolo oficiales; no crear base de datos ni servicio de memoria propio. Sin sincronización externa por defecto. |
+| D-15 | Separar memoria del proyecto, artefactos de trabajo por historia y contexto por actividad. Preservar requisitos, decisiones y evidencias originales fuera de la memoria resumida. La memoria corporativa compartida es una evolución futura pendiente de aprobación, no parte de esta etapa. |
+| D-16 | Un catálogo declarativo y versionado relaciona actividades, modelos y esfuerzo recomendados por proveedor. Alan actualiza manualmente el catálogo y `nexo update` distribuye sus cambios. No detectar ni adoptar automáticamente nuevos modelos. |
+| D-17 | El modelo y esfuerzo recomendados se aplican al subagente nativo especializado con contexto acotado e independiente cuando esté disponible. El agente principal conserva su configuración y conversación; no duplicar el selector nativo ni crear un runtime de LLM. Operaciones determinísticas sin razonamiento adicional. Si no se verifica el aislamiento o la selección efectiva, informarlo. |
+| D-18 | Evaluar calidad, consumo y tiempo con un benchmark reproducible de QA. Las recomendaciones iniciales son provisionales; los cambios son manuales, respaldados por evidencia, sin escalamiento automático ilimitado. |
 
 ## Decisiones técnicas propuestas
 

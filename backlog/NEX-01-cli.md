@@ -16,7 +16,3 @@
 - [x] `nexo --help` y `--version` funcionan desde el binario empaquetado localmente.
 - [x] Comando desconocido y cancelación se manejan explícitamente; no se altera un proyecto.
 - [x] No se crean clases base, plugins o servidores sin una necesidad concreta.
-
-## Verificación
-
-Windows, Node 24.13.0. Pasaron npm run build, npm run typecheck y npm test (2 pruebas). npm pack e instalación offline del tarball en un temporal. nexo --help mostró los comandos y nexo --version devolvió 0.1.0.

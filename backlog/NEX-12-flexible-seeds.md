@@ -39,15 +39,4 @@ seeds:
 - [x] Los metadatos opcionales inválidos producen un error comprensible antes de instalar. La cancelación, los conflictos, las rutas inválidas y los fallos Git no dejan una instalación parcial.
 - [x] Se copia únicamente la plantilla seleccionada y se registra su repositorio, referencia y commit real. No se modifican plantillas instaladas previamente ni se ejecutan scripts automáticamente.
 - [x] Se actualizan los ejemplos y la documentación. Las pruebas unitarias, de integración y del wizard cubren el nuevo flujo y las regresiones.
-- [x] Pasan `npm ci`, `npm run typecheck`, `npm run build` y `npm test`. El paquete de `npm pack` funciona en un proyecto temporal; registrar los sistemas operativos realmente comprobados y cualquier limitación.
-
-## Verificación
-
-Verificada en Windows con Node.js 24.13.0, npm 11.8.0 y Git 2.52.0.windows.1.
-
-- `npm ci --cache "$env:TEMP/nexo-npm-cache" --no-audit --no-fund` instaló las dependencias del lockfile. `npm run typecheck` y `npm run build` finalizaron con código 0.
-- `npm test` pasó las 51 pruebas de los 9 archivos. Las pruebas de integración comprobaron la lectura de entradas antiguas, los metadatos inválidos en una entrada sin seleccionar, la resolución de rama, tag y commit, y la conservación del destino ante cancelación, colisión, ruta inválida o fallo Git.
-- El wizard se ejecutó con dos repositorios Git locales. En `catalogo-equipo` ofreció el catálogo de ejemplo e instaló Pytest desde `HEAD`. En `catalogo-cliente` mostró «Equipo Lua», «Lua, Busted» y «Pruebas de dominio». Instaló el contenido del tag `v1` aun cuando la rama ya tenía otro commit. El origen, la referencia y el hash guardados coincidieron con Git. La declaración de tecnologías quedó separada de los indicios de discovery.
-- El mismo recorrido probó la elección por proyecto con y sin predeterminado. Comprobó el contenido del archivo global en el primer caso y su ausencia en el segundo. Los otros dos modos completaron el wizard sin preguntas de catálogo. Repetir `init` y ejecutar `update` conservó una edición local de la plantilla. El script `postinstall` de prueba no se ejecutó.
-- `npm pack --pack-destination <temporal>` generó `nexo-qa-harness-0.1.0.tgz` con 29 archivos, incluido el CLI y sin un catálogo incorporado. Desde ese directorio, `npm install --prefix install --offline --cache "$env:TEMP/nexo-npm-cache" --no-audit --no-fund ./nexo-qa-harness-0.1.0.tgz` instaló el paquete. El ejecutable instalado respondió a `--help` y `--version` (0.1.0). Con `NEXO_TEST_CLI` apuntando al CLI instalado, `npm test -- terminal.test.ts` volvió a pasar el recorrido con los dos repositorios.
-- La verificación de esta historia se ejecutó en Windows. Docker no pudo conectar con el daemon y WSL devolvió «Acceso denegado». Las pruebas de catálogos usaron Git local.
+- [x] Pasan `npm ci`, `npm run typecheck`, `npm run build` y `npm test`. El paquete de `npm pack` funciona en un proyecto temporal.

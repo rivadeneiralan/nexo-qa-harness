@@ -25,7 +25,3 @@
 - https://code.claude.com/docs/
 - https://agentskills.io/specification
 - Referencia conceptual: https://github.com/upex-galaxy/agentic-qa-boilerplate
-
-## Verificación
-
-Documentación oficial consultada y procedimiento manual en docs/asistentes.md. Pasaron npm run typecheck, npm run build y npm test (15 pruebas). Instalación nativa individual y conjunta; reconocimiento en sesiones reales pendiente.

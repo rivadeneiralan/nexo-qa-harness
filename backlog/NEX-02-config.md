@@ -16,7 +16,3 @@
 - [x] Configuración inválida/cancelada no corrompe la anterior.
 - [x] `doctor` no lee/expone tokens ni requiere acceso al modelo.
 - [x] Pruebas con directorio de configuración aislado y valores simulados.
-
-## Verificación
-
-Pasaron npm run build, npm run typecheck y npm test (6 pruebas). node dist/cli.js doctor informó herramientas y configuración ausente. Pruebas aisladas de reutilización desde dos proyectos y preservación tras cancelación y valores inválidos. La integración con init se comprueba en NEX-03.

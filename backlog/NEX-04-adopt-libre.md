@@ -22,7 +22,3 @@
 - [x] Libre funciona en un directorio sin código ni automatización; no consulta semillas.
 - [x] Repetir una instalación detecta el estado existente y no borra contexto personalizado.
 - [x] Tests locales comparan archivos relevantes antes/después e impiden cambios no previstos.
-
-## Verificación
-
-Pasaron npm run typecheck, npm run build y npm test (14 pruebas). Comparación byte a byte de ambas semillas en Adopt, Libre en directorio vacío, reinstalación y transición con contexto personalizado y framework declarado.

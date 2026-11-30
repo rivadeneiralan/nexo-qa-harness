@@ -1,5 +1,7 @@
 # NEX-06 — Integraciones de historias
 
+> NEX-13 amplía la integración de Jira con ACLI y validación de ambos métodos de lectura. Las pruebas offline no implican validación real de los asistentes.
+
 **Como** QA, **quiero** leer historias de Jira, Azure DevOps o archivos locales **para** trabajar con criterios de aceptación reales sin copiar y pegar manualmente.
 
 ## Alcance
@@ -18,7 +20,3 @@
 - [ ] Validación real contra Jira/Azure cuando el responsable aporte la cuenta y permisos; si no hay acceso, reportar pendiente de validación, no darlo por aprobado.
 - [x] No almacenar credenciales en `.nexo`, repositorio ni logs.
 - [x] Se puede usar Nexo sin integración remota.
-
-## Verificación
-
-npm run typecheck, npm run build y npm test pasaron (18 pruebas). Contrato común comprobado con fixtures locales, acceso denegado y ticket inexistente. OAuth y lectura asistida documentados en docs/historias.md. Sin ticket ni acceso corporativo suministrados.

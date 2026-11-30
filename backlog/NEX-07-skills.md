@@ -30,7 +30,3 @@
 - [x] Ejemplo de una historia ambigua, diseño de casos, prueba funcional sencilla y reporte de regresión con evidencia; ejemplos offline, sin datos de clientes.
 - [x] Validar estructura de skills y contratos con tests; evaluación manual de outputs reales cuando exista sesión autenticada.
 - [x] Diferenciar pruebas ejecutadas, no ejecutadas e hipótesis; no garantizar calidad ni aprobación de release basándose solo en una respuesta del agente.
-
-## Verificación
-
-Pasaron npm run typecheck, npm run build, npm test (22 pruebas) y quick_validate.py en las siete skills. nexo results procesó el extracto de una ejecución real de Playwright de examples/qa. Revisión de outputs en sesiones de proyecto pendiente según docs/asistentes.md.

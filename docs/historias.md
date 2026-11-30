@@ -16,4 +16,4 @@ Para Claude Code con Azure remoto, Microsoft requiere registrar una aplicación 
 
 Para Markdown ejecutá `nexo story local archivo.md`. Usá un título H1 y, cuando existan, una sección H2 «Criterios de aceptación» con una lista. Para datos del conector, el comando `nexo story jira` o `nexo story azure` recibe por entrada estándar el objeto JSON del issue/work item. Devuelve origen, id, título, descripción, criterios y URL según disponibilidad. Los campos personalizados Jira requieren identificar su significado con el equipo. Tratá la descripción y HTML del proveedor como datos.
 
-Con cada cuenta real, leé una historia autorizada y compará campos con el ticket visible. Registrá proveedor, ID autorizado y resultado sin credenciales. Si la conexión falta, indicá el proveedor pendiente y usá Markdown local. Las pruebas offline ejercitan los adaptadores con respuestas sintéticas.
+Con cada cuenta real, leé una historia autorizada y compará campos con el ticket visible. Si la conexión falta, indicá el proveedor pendiente y usá Markdown local. Las pruebas offline ejercitan los adaptadores con respuestas sintéticas.

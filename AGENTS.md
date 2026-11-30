@@ -9,4 +9,4 @@ Leé primero `backlog/plan.md`, `backlog/architecture.md` y `backlog/decisions.m
 - Preservá archivos, convenciones y decisiones del repositorio que adopta Nexo. No modifiques código de las pruebas sin autorización.
 - Priorizá pruebas verificables, errores comprensibles y ejecución local. No agregues servidores, bases de datos, dashboards, servicios en segundo plano ni infraestructura ajena al alcance.
 - No inventes requisitos, proveedores, credenciales o decisiones de negocio. Si una decisión pendiente impide avanzar, consultá al responsable; seguí con trabajo independiente.
-- Actualizá el estado de las historias cuando estén verificadas. Registrá los comandos de validación ejecutados y las limitaciones reales. No declares aprobaciones no obtenidas.
+- Ejecutá las pruebas necesarias y actualizá los criterios de aceptación y el estado de cada historia en `backlog/INDEX.md`. Informá las limitaciones reales de forma breve, sin generar informes, capturas, logs ni archivos de evidencia de implementación en el repositorio. No declares aprobaciones no obtenidas.

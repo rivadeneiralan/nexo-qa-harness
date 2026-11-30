@@ -2,7 +2,7 @@
 
 ## Principios
 
-Local-first, sin procesos residentes, independiente del runner de pruebas y del proveedor de IA. Usar código determinístico para detección, lectura, validación, copia y normalización; IA para actividades cuyo valor dependa del razonamiento. No toda tarea necesita subagentes. Separar generación de pruebas de revisión independiente cuando aporte valor, usando únicamente capacidades nativas del asistente.
+Local-first, sin procesos residentes propios de Nexo, independiente del runner de pruebas y del proveedor de IA. Usar código determinístico para detección, lectura, validación, copia y normalización; IA para actividades cuyo valor dependa del razonamiento. No toda tarea necesita subagentes. Separar generación de pruebas de revisión independiente cuando aporte valor, usando únicamente capacidades nativas del asistente.
 
 ## Componentes
 
@@ -76,3 +76,12 @@ Definir tipos pequeños para configuración, entrada del catálogo, resultado de
 ## Actualización y validación
 
 Versionar paquete y recursos; actualización explícita de archivos gestionados, no sincronización de pruebas. Detectar modificaciones locales y mostrar los conflictos en vez de sobrescribirlos. `doctor` no necesita leer o imprimir secretos. Tests unitarios e integraciones locales con directorios temporales, catálogo Git de prueba y fixtures sintéticas. No crear infraestructura de QA aparte para probar Nexo.
+
+## Memoria y ejecución especializada (evolución NEX-13 a NEX-18)
+
+- Jira: reutilizar MCP nativo y ACLI oficial con sesión autorizada, una instancia explícita por proyecto y contrato de historia común. La selección de transporte no cambia permisos; el fallback no se usa para eludir restricciones.
+- Memoria: integración opcional con Engram, gestionada mediante sus capacidades oficiales, local por defecto. No administrar su SQLite directamente. Separar memoria recuperable del proyecto de los artefactos originales de cada historia. `.nexo/stories/` es una ubicación propuesta para esos artefactos privados, identificados sin colisiones por origen y proyecto. No incluir los artefactos de trabajo en las actualizaciones de recursos gestionados.
+- Contexto: proporcionar a cada actividad las fuentes, decisiones confirmadas y referencias necesarias; no inyectar toda la memoria ni todo el historial. El conocimiento funcional se consume por referencias con origen y ámbito, dejando abierta una futura fuente externa sin implementar infraestructura ni abstraer innecesariamente.
+- Política: un catálogo versionado contiene actividades, modelo y esfuerzo por asistente, alternativas compatibles y justificación. Alan mantiene las recomendaciones manualmente. El CLI distribuye los recursos nativos derivados del catálogo; no modifica la configuración principal global del asistente ni añade otro selector de modelos.
+- Ejecución: el agente principal conserva su conversación, modelo y esfuerzo. Las actividades especializadas delegables usan subagentes nativos nuevos con contexto acotado e independiente; no se considera limpio un fork del historial. Informar configuración recomendada y efectiva cuando sea observable. Verificar capacidades reales por versión y host, y degradar de forma explícita si no hay soporte.
+- Evidencia: el resultado del subagente referencia requisitos y evidencias originales; revisión independiente no equivale a aprobación automática. Benchmark local reproducible, con entradas y criterios esperados sintéticos, calidad, tiempos y consumo observado; no depender de IA para ejecutar la suite normal del CLI.

@@ -20,8 +20,4 @@
 - [x] Los flujos automatizados, CI y stdout redirigido no incluyen el logo. `--version`, `story`, `results` y el resto de comandos conservan sus salidas y contratos.
 - [x] El recurso está disponible al instalar el tarball generado con `npm pack`, sin depender de la carpeta de desarrollo.
 - [x] Hay pruebas determinísticas del renderizado, las condiciones de presentación y la conservación del ASCII; verificar además la presentación visible en una terminal.
-- [x] Pasan `npm run typecheck`, `npm run build` y `npm test`. Registrar resultados y plataformas realmente verificadas.
-
-## Verificación
-
-Windows, Node 24.13.0. Pasaron npm run typecheck, npm run build y npm test (32 pruebas). Instalación del tarball de npm pack en un directorio temporal. El SHA-256 del recurso instalado coincidió con el original. Se inspeccionaron nexo y nexo --help desde la terminal del paquete instalado a 150 columnas, en RGB y en texto plano. Las pruebas compararon el ASCII completo, los colores por carácter, el reinicio de estilos y la omisión en CI y con flujos redirigidos.
+- [x] Pasan `npm run typecheck`, `npm run build` y `npm test` en las plataformas verificadas.

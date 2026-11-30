@@ -32,7 +32,15 @@ CLI multiplataforma llamado `nexo`. TypeScript, Node.js y wizard interactivo con
 
 ## Fuera del alcance
 
-Motor/orquestador propio de LLM, llamadas directas a APIs de modelos, servidor permanente, base de datos, memoria vectorial, dashboard, SaaS, telemetría centralizada, arquitectura obligatoria de automatización, gestión autónoma de releases o cambios de tickets, reestructuración automática de repositorios y pruebas de seguridad ofensivas.
+Motor/orquestador propio de LLM, llamadas directas a APIs de modelos, servidor permanente propio, base de datos propia, memoria vectorial, dashboard, SaaS, telemetría centralizada, arquitectura obligatoria de automatización, gestión autónoma de releases o cambios de tickets, reestructuración automática de repositorios y pruebas de seguridad ofensivas. Integrar Engram opcionalmente no implica desarrollar infraestructura de memoria de Nexo. La memoria funcional corporativa compartida y actualización de reglas desde CI quedan fuera de esta etapa hasta aprobación del equipo.
+
+## Evolución posterior a la publicación inicial (NEX-13 a NEX-18)
+
+- Completar la lectura de Jira utilizando MCP y ACLI oficiales.
+- Ofrecer memoria persistente opcional con Engram, conservando trabajo y evidencias originales en archivos locales por historia.
+- Mantener un catálogo versionado de actividades y recomendaciones de modelo/esfuerzo por asistente, actualizado manualmente por Alan.
+- Aplicar las recomendaciones a subagentes nativos especializados con contexto acotado e independiente cuando sea compatible, sin cambiar la configuración principal del usuario ni duplicar su selector.
+- Evaluar la calidad, consumo, tiempo y recuperación de contexto con casos de QA reproducibles. No afirmar ahorros hasta medirlos; preservar un flujo funcional sin Engram ni subagentes.
 
 ## Definición de éxito
 

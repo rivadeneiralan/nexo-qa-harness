@@ -51,7 +51,3 @@ Los ejemplos son referencias de tono. Ajustarlos al contexto real del comando y 
 - [x] No se modificó la lógica ni los contratos de salida, incluyendo JSON, rutas, nombres de comandos y códigos de retorno.
 - [x] Se verificaron los flujos interactivos y las pruebas existentes. Ajustar únicamente las expectativas textuales de las pruebas propias de Nexo cuando corresponda, sin reducir la cobertura.
 - [x] Pasan `npm run typecheck`, `npm run build` y `npm test`.
-
-## Verificación
-
-Pasaron npm run typecheck, npm run build y npm test en Windows con Node 24.13.0 y en Linux con Node 24.22.3 (32 pruebas en 9 archivos por plataforma). Se recorrieron las tres opciones en una terminal Windows de 150 columnas y se inspeccionaron la pregunta, las etiquetas y la descripción de cada selección. Ctrl+C devolvió 130. La prueba de terminal completó los tres flujos, comprobó los identificadores escritos en .nexo/config.yaml y las denominaciones visibles en nexo doctor. Las pruebas de story y results conservaron los contratos estructurados.

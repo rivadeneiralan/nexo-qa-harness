@@ -26,7 +26,3 @@
 - [x] No ejecuta scripts de una semilla automáticamente ni impone una arquitectura adicional.
 - [x] Registra el commit efectivo, no solo una referencia mutable.
 - [x] Ambas semillas de referencia tienen una prueba de ejemplo ejecutable y documentación breve; el CLI funciona con el catálogo externo, no con estas copias como origen alternativo.
-
-## Verificación
-
-npm run typecheck, npm run build y npm test pasaron (11 pruebas). Git temporal con tres semillas, colisión, cancelación, ruta inválida y fuente inaccesible. python -m pytest y npm test de la semilla Playwright pasaron una prueba cada uno. Discovery y recursos nativos se integran en las historias siguientes.
