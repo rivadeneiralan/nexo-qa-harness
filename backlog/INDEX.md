@@ -26,7 +26,7 @@ Las historias contienen alcance y criterios de aceptación. El índice registra 
 | NEX-12 | [Catálogo flexible de plantillas](NEX-12-flexible-seeds.md) | 02, 03, 04, 08, 10 | Verificada en Windows |
 | NEX-13 | [Jira mediante MCP y ACLI](NEX-13-jira-access.md) | 02, 05, 06, 07 | Verificada offline. Sin ACLI local ni ticket de prueba autorizado |
 | NEX-14 | [Memoria local opcional con Engram](NEX-14-engram.md) | 05, 08 | Verificada offline. Recuperación entre sesiones pendiente en ambos hosts |
-| NEX-15 | [Memoria de trabajo y contexto por historia](NEX-15-story-context.md) | 07, 13, 14 | Pendiente |
+| NEX-15 | [Memoria de trabajo y contexto por historia](NEX-15-story-context.md) | 07, 13, 14 | Verificada offline. Recuperación comprobada desde el CLI |
 | NEX-16 | [Catálogo de actividades y recomendaciones de ejecución](NEX-16-execution-policy.md) | 05, 07, 15 | Pendiente |
 | NEX-17 | [Ejecución nativa con subagentes y contexto acotado](NEX-17-native-agents.md) | 14, 15, 16 | Pendiente |
 | NEX-18 | [Evaluación reproducible de calidad y consumo](NEX-18-benchmark.md) | 15, 16, 17 | Pendiente |

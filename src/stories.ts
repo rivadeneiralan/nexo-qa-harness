@@ -75,9 +75,14 @@ export async function storyCommand(args: string[]) {
     return JSON.stringify(markdownStory(file, await readFile(file, 'utf8')), null, 2)
   if ((provider !== 'jira' && provider !== 'azure') || args.length !== 1 || process.stdin.isTTY)
     throw new Error('Uso: nexo story local <archivo.md> o nexo story jira|azure con JSON por entrada estándar.')
+  return JSON.stringify(remoteStory(provider, await readInput()), null, 2)
+}
+
+export async function readInput() {
+  if (process.stdin.isTTY) throw new Error('Ingresá el objeto JSON por entrada estándar.')
   const chunks = []
   for await (const chunk of process.stdin) chunks.push(chunk)
   let raw
   try { raw = JSON.parse(Buffer.concat(chunks).toString()) } catch { throw new Error('No pudimos leer la respuesta JSON. Revisá el formato y volvé a intentarlo.') }
-  return JSON.stringify(remoteStory(provider, raw), null, 2)
+  return raw
 }

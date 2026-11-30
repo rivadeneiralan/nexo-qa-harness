@@ -13,11 +13,11 @@
 
 ## Criterios de aceptación
 
-- [ ] Dos historias sintéticas de diferentes orígenes/proyectos o con el mismo ID no comparten artefactos por error; la recuperación es específica de la identidad solicitada.
-- [ ] Se puede retomar una historia en una sesión nueva, con Engram o sin Engram, conservando los datos relevantes y referencias verificables.
-- [ ] Una actualización de la historia no invalida silenciosamente la trazabilidad de las pruebas anteriores; se identifican los cambios y pendientes.
-- [ ] Cada actividad carga solo el contexto requerido y puede recuperar evidencia adicional bajo demanda. Una revisión independiente puede comprobar la evidencia original.
-- [ ] Las actualizaciones de Nexo preservan artefactos, notas y evidencias; las pruebas offline cubren persistencia, ausencia de datos, aislamiento, recuperación y rutas inválidas.
-- [ ] Documentar cómo empezar y retomar una historia, dónde se guardan los datos y cómo evitar compartir información privada. Comprobar sesiones reales cuando estén disponibles; no simular aislamiento ni recuperación.
+- [x] Dos historias sintéticas de diferentes orígenes/proyectos o con el mismo ID no comparten artefactos por error; la recuperación es específica de la identidad solicitada.
+- [x] Se puede retomar una historia en una sesión nueva, con Engram o sin Engram, conservando los datos relevantes y referencias verificables.
+- [x] Una actualización de la historia no invalida silenciosamente la trazabilidad de las pruebas anteriores; se identifican los cambios y pendientes.
+- [x] Cada actividad carga solo el contexto requerido y puede recuperar evidencia adicional bajo demanda. Una revisión independiente puede comprobar la evidencia original.
+- [x] Las actualizaciones de Nexo preservan artefactos, notas y evidencias; las pruebas offline cubren persistencia, ausencia de datos, aislamiento, recuperación y rutas inválidas.
+- [x] Documentar cómo empezar y retomar una historia, dónde se guardan los datos y cómo evitar compartir información privada. Comprobar sesiones reales cuando estén disponibles; no simular aislamiento ni recuperación.
 
 La separación de contexto no garantiza por sí sola aislamiento del historial del modelo; la ejecución nativa se verifica en NEX-17.

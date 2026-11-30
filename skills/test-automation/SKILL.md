@@ -9,3 +9,4 @@ Presentá un plan corto con caso, archivo y aserción observable. En el entorno 
 
 Entregá cobertura por criterio, archivos modificados, comando, estado y evidencia. Marcá los casos pendientes y el motivo.
 
+Para trabajar sobre una historia, pedí `nexo work context IDENTIDAD test-automation`. Usá el snapshot y las referencias de esa actividad. Registrá resultados con la revisión utilizada y consultá evidencia adicional solo cuando sea necesaria.
