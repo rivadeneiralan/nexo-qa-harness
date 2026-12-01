@@ -83,18 +83,19 @@ export function namePackage(files: Files, name: string) {
   } catch { /* Conservá los manifests que no reconozcamos. */ }
 }
 
-export function gettingStarted(root: string, files: Files, assistants: string[]) {
+export function gettingStarted(root: string, assistants: string[], template?: Files) {
   const windows = process.platform === 'win32'
   const quoted = "'" + root.replaceAll("'", windows ? "''" : "'\\''") + "'"
   const steps = [(windows ? 'Set-Location -LiteralPath ' : 'cd ') + quoted]
-  if (files.has('package-lock.json')) {
+  if (template?.has('package-lock.json')) {
     steps.push('npm ci')
     let testScript
-    try { testScript = JSON.parse(String(files.get('package.json'))).scripts?.test } catch { /* El catálogo puede usar otro formato. */ }
+    try { testScript = JSON.parse(String(template.get('package.json'))).scripts?.test } catch { /* El catálogo puede usar otro formato. */ }
     steps.push(typeof testScript === 'string' ? 'npm test' : 'Consultá los scripts del framework con npm run.')
   }
-  else if (files.has('pytest.ini') && files.has('requirements.txt')) steps.push('python -m pip install -r requirements.txt', 'python -m pytest')
-  else steps.push('Consultá las instrucciones de instalación y ejecución de la plantilla.')
-  steps.push('Abrí tu asistente desde el proyecto con ' + assistants.join(' o ') + '.')
+  else if (template?.has('pytest.ini') && template.has('requirements.txt')) steps.push('python -m pip install -r requirements.txt', 'python -m pytest')
+  else if (template) steps.push('Consultá las instrucciones de instalación y ejecución de la plantilla.')
+  steps.push('Abrí tu asistente desde esa carpeta con el comando ' + assistants.join(' o ') + '.',
+    'Para empezar, pedile «Ayudame a revisar una historia y a diseñar sus casos de prueba».')
   return steps.join('\n')
 }

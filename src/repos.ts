@@ -1,7 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { readdir, realpath } from 'node:fs/promises'
 import { wslShare, repoFolder } from './wsl.js'
-import { basename, isAbsolute, join } from 'node:path'
+import { basename, dirname, isAbsolute, join } from 'node:path'
 import { multiselect, text } from '@clack/prompts'
 import { answer } from './ui.js'
 import { digest, localFile } from './native.js'
@@ -58,24 +58,29 @@ export async function verifyRepo(repo: Repo) {
 
 export async function discoverRepos(folder: string) {
   const root = await realFolder(folder).catch(() => { throw new Error(wslShare(folder) ? 'No pudimos abrir la carpeta de WSL. Revisá el nombre con wsl -l -q y probá abrir la ruta en el Explorador.' : 'No pudimos abrir la carpeta indicada. Revisá la ruta y el acceso.') })
+  if (dirname(root) === root) throw new Error('Elegí la carpeta que agrupa tus repositorios dentro de la unidad.')
   const paths = [root]
-  if (!await statIfPresent(join(root, '.git'))) {
-    const dirs = await readdir(root, { withFileTypes: true })
-    paths.push(...dirs.filter(d => d.isDirectory() && !d.isSymbolicLink()).map(d => join(root, d.name)))
-  }
   const repos: Repo[] = []
-  for (const path of paths) {
+  while (paths.length) {
+    const path = paths.pop()!
     try {
-      if (!await statIfPresent(join(path, '.git'))) continue
-      const repo = { path, id: repoId(path), branches: [] }
-      await verifyRepo(repo)
-      repos.push(repo)
+      const entries = await readdir(path, { withFileTypes: true })
+      if (entries.some(entry => entry.name === '.git')) {
+        const repo = { path, id: repoId(path), branches: [] }
+        await verifyRepo(repo)
+        repos.push(repo)
+        if (path !== root) continue
+      }
+      for (const entry of entries) {
+        if (entry.isDirectory() && !entry.isSymbolicLink() && !['.git', 'node_modules', '.venv'].includes(entry.name))
+          paths.push(join(path, entry.name))
+      }
     } catch (err) {
       if (path === root) throw err
       console.log('No pudimos consultar ' + path + '. ' + (err as Error).message)
     }
   }
-  return repos
+  return repos.sort((a, b) => a.path.localeCompare(b.path))
 }
 
 function branchName(name: string) {
@@ -119,6 +124,21 @@ export async function repoReport(repos: Repo[]) {
   return rows
 }
 
+export function summarizeRepos(rows: Awaited<ReturnType<typeof repoReport>>) {
+  if (!rows.length) return 'Sin repositorios del producto seleccionados.'
+  const lines = ['Repositorios del producto seleccionados: ' + rows.length + '. Detalle en nexo repos.']
+  for (const row of rows) {
+    if ('error' in row) {
+      lines.push(row.path + ' — ' + row.error)
+      continue
+    }
+    for (const branch of row.branches) {
+      if ('error' in branch) lines.push(row.path + ' — ' + branch.error)
+    }
+  }
+  return lines.join('\n')
+}
+
 async function askBranches(defaults: string[] = []) {
   const first = answer(await text({ message: '¿Cuál es la primera rama que utilizás para realizar pruebas?',
     placeholder: 'develop, dev, integration…', initialValue: defaults[0], validate: v => branchName(v ?? '') ? undefined : 'Indicá una rama válida.' }))
@@ -132,7 +152,7 @@ export async function chooseRepos(root: string, existing: Repo[] = []) {
   const candidates = new Map(existing.map(r => [repoId(r.path), r]))
   let first = true
   while (true) {
-    const folder = answer(await text({ message: first ? '¿Dónde tenés clonados los repositorios del producto que validás?' :
+    const folder = answer(await text({ message: first ? '¿Dónde tenés clonados los repositorios del producto que validás? Podés indicar la carpeta que agrupa front y back.' :
       '¿Querés agregar otra carpeta o repositorio? Dejalo vacío para elegir.',
       placeholder: process.platform === 'win32' ? 'C:/Users/Alan/Desktop/repositorios o \\\\wsl.localhost\\Ubuntu\\home\\alan\\repositorios' : '/home/alan/repositorios',
       defaultValue: '' }))
@@ -140,7 +160,7 @@ export async function chooseRepos(root: string, existing: Repo[] = []) {
     let found
     try { found = await discoverRepos(repoFolder(root, folder)) }
     catch (err) { console.log((err as Error).message); continue }
-    if (!found.length) console.log('Elegí el clon o la carpeta que lo contiene directamente. También podés dejar la ruta vacía para seguir.')
+    if (!found.length) console.log('No encontramos clones en esa carpeta ni en sus subcarpetas. Probá con otra ruta o dejala vacía para seguir.')
     for (const repo of found) if (!candidates.has(repoId(repo.path))) candidates.set(repoId(repo.path), repo)
     first = false
   }
@@ -162,7 +182,7 @@ export async function chooseRepos(root: string, existing: Repo[] = []) {
     const branches = exceptions.includes(id) ? await askBranches(repo.branches.length ? repo.branches : common) : common
     selected.push({ ...repo, branches })
   }
-  console.log(JSON.stringify(await repoReport(selected), null, 2))
+  console.log(summarizeRepos(await repoReport(selected)))
   return selected
 }
 

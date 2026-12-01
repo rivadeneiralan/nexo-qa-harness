@@ -51,6 +51,8 @@ nexo work start jira QA-123 --acli
 
 Nexo comprueba el sitio y sesión OAuth antes de consultar. En el modo combinado, ACLI se usa únicamente ante indisponibilidad técnica del MCP, no para sortear errores de acceso o permisos.
 
+Si elegiste MCP con ACLI como alternativa, podés empezar por MCP desde tu asistente. Nexo verifica la sesión de ACLI cuando usás esa alternativa. Si elegiste solo ACLI, `nexo doctor` comprueba la sesión y el sitio activo.
+
 ### Azure DevOps
 
 Configurá la organización y proyecto en `nexo init`. Conectá el servidor oficial mediante el mecanismo compatible con tu asistente y tenant:

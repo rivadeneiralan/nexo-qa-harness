@@ -62,7 +62,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       if (mode === 'adopt') steps.push(['¿Qué framework utilizás?', 'Demo\r'])
       if (mode === 'libre') {
         steps.push(['¿Qué integraciones', ' \x1b[B \r'], ['URL del tablero de Jira', 'https://example.invalid/jira/software/projects/QA/boards/4?view=planning\r'],
-          ['¿Cómo querés leer Jira?', '\r'], ['tu organización en Azure DevOps', 'demo\r'], ['tu proyecto en Azure DevOps', 'QA\r'])
+          ['¿Cómo querés leer Jira?', '\x1b[B\x1b[B\r'], ['tu organización en Azure DevOps', 'demo\r'], ['tu proyecto en Azure DevOps', 'QA\r'])
       } else steps.push(['¿Qué integraciones', '\r'])
       if (mode === 'adopt') {
         git(repo, 'branch', 'validacion/equipo')
@@ -73,6 +73,15 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       steps.push(['¿Querés aplicar estos cambios?', 'y\r'])
       const result = await terminal(start, user, 'init', steps)
       expect(result.code, result.output).toBe(0)
+      const preview = result.output.split('¿Querés aplicar estos cambios?')[0].split('.nexo/config.yaml').at(-1)
+      expect(preview).toContain('en un solo paso')
+      expect(preview).toContain(root)
+      expect(preview).toContain('sin copiar ni enviar su código')
+      expect(preview).toContain('Después abrís Codex con tu sesión habitual')
+      const nextSteps = result.output.split('Nexo ya está configurado en este proyecto.')[1]
+      expect(nextSteps).toContain(root)
+      expect(nextSteps).toContain('comando codex')
+      expect(nextSteps).toContain('Ayudame a revisar una historia')
       const project = parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8'))
       expect(project.mode).toBe(mode)
       if (mode === 'seed') {
@@ -102,9 +111,16 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
         expect(work.key).toMatch(/^[a-f0-9]{64}$/)
       }
       if (mode === 'libre') expect(project.integrations).toEqual({
-        local: true, jira: { instance: 'https://example.invalid', method: 'mcp' }, azure: { organization: 'demo', project: 'QA' }
+        local: true, jira: { instance: 'https://example.invalid', method: 'mcp-acli' }, azure: { organization: 'demo', project: 'QA' }
       })
-      expect((await terminal(root, user, 'doctor')).output).toContain('Modo: ' + ['Utilizar una plantilla de automatización', 'Integrar un framework existente', 'Trabajar con QA funcional'][index])
+      const diagnosis = await terminal(root, user, 'doctor')
+      expect(diagnosis.code, diagnosis.output).toBe(0)
+      expect(diagnosis.output).toContain('Modo: ' + ['Utilizar una plantilla de automatización', 'Integrar un framework existente', 'Trabajar con QA funcional'][index])
+      if (mode === 'libre') {
+        expect(diagnosis.output).toContain('Jira por MCP')
+        expect(diagnosis.output).toContain('ACLI se verifica solo si')
+        expect(diagnosis.output).not.toMatch(/auth login|Instalá ACLI|cuenta OAuth y sitio verificados/)
+      }
       expect((await terminal(root, user, 'update')).output).toContain('al día')
     }
     const alternate = join(temp, 'catalogo-cliente')
@@ -159,7 +175,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
 test('onboarding y validación funcional con dos componentes y una revisión reproducible', async () => {
   const temp = await mkdtemp(join(tmpdir(), 'nexo-piloto-'))
   const root = join(temp, 'qa'), products = join(temp, 'producto'), profile = join(temp, 'perfil')
-  const api = join(products, 'api'), web = join(products, 'web')
+  const api = join(products, 'back', 'servicios', 'api'), web = join(products, 'front', 'web')
   try {
     for (const dir of [root, api, web]) await mkdir(dir, { recursive: true })
     for (const path of [api, web]) {
@@ -181,6 +197,8 @@ test('onboarding y validación funcional con dos componentes y una revisión rep
       ['¿Cuál es la segunda rama', '\r'], ['¿Qué repositorios usan otras ramas', '\r'], ['¿Querés aplicar', 'y\r']
     ])
     expect(init.code, init.output).toBe(0)
+    expect(init.output).toContain('Repositorios del producto seleccionados: 2')
+    expect(init.output).toContain('comando codex o claude')
     const invoke = (args: string[], data?: object) => JSON.parse(execFileSync(process.execPath, [cli, ...args], {
       cwd: root, encoding: 'utf8', input: data && JSON.stringify(data)
     }))

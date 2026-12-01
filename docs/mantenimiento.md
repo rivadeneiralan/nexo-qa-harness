@@ -26,7 +26,7 @@ Si comenzaste en QA funcional y luego incorporaste un framework, repetí `nexo i
 
 ## Repositorios del producto y ramas
 
-Durante el wizard, indicá dónde tenés clonados los repositorios de backend, frontend, BFF y microservicios. Seleccioná los componentes que querés que Nexo consulte. Podés pegar la ruta de un clon o la carpeta que contiene los clones como hijos directos.
+Durante el wizard, podés indicar un clon o una carpeta que agrupe varios. Por ejemplo, si tenés `/github/front/checkout` y `/github/back/pagos`, ingresá `/github`. Nexo busca clones en las subcarpetas y te deja elegir cuáles consultar. Las ramas que indiques se comprueban en cada clon seleccionado.
 
 | Desde dónde ejecutás Nexo | Ejemplo de carpeta |
 |---|---|

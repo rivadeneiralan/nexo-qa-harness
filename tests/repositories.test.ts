@@ -23,6 +23,7 @@ test('selecciona clones, deduplica rutas y conserva la rama y los archivos', asy
     git(root, 'init', '-q')
     const found = await discoverRepos(products)
     expect(found).toHaveLength(3)
+    expect((await discoverRepos(root)).map(repo => repo.path).sort()).toEqual([root, ...found.map(repo => repo.path)].sort())
     const ids = found.slice(0, 2).map(r => r.id)
     for (const v of [join(root, 'inexistente'), products, found[0].path, '', 'equipo/uno', '', 'otra', 'ausente'])
       vi.mocked(prompts.text).mockResolvedValueOnce(v)
