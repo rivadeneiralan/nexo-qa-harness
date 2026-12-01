@@ -1,3 +1,4 @@
+import { utilitiesReport } from './utilities.js'
 import { readRepos, repoReport } from './repos.js'
 import { memoryPlan } from './memory.js'
 import { checkSession, methodOf } from './jira.js'
@@ -43,6 +44,9 @@ export async function doctor(version: string) {
       const repos = await repoReport(await readRepos(root))
       report.push(repos.length ? 'Repositorios del producto: ' + JSON.stringify(repos) : 'Sin repositorios del producto seleccionados.')
     } catch (err) { report.push((err as Error).message) }
+    try {
+      for (const u of await utilitiesReport(root)) report.push(u.id + ': ' + u.status)
+    } catch { report.push('Revisá la selección local de utilidades.') }
     if (integrations?.azure) report.push('Azure seleccionado. Acceso remoto sin comprobar.')
     try {
       const status = await inspectResources(root, project.config)

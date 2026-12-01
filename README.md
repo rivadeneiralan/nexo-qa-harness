@@ -43,3 +43,5 @@ Elegí tu asistente, revisá los archivos que propone el wizard y confirmá. Abr
 | `nexo update` | Revisar y aplicar actualizaciones de los recursos de Nexo. |
 
 El CLI y la instalación del paquete se probaron en Windows y Linux. La validación de las skills en una sesión real y la lectura de tickets de Jira o Azure DevOps dependen del acceso del equipo. Consultá las guías de [asistentes](docs/asistentes.md), [historias e integraciones](docs/historias.md) y [mantenimiento y catálogo](docs/mantenimiento.md).
+
+Para evaluar una capacidad que falte en el proyecto, consultá las [utilidades opcionales](docs/utilidades.md).
