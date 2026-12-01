@@ -8,7 +8,8 @@ import { configName, manifest, manifestName, readManifest, readProject } from '.
 import { digest, hosts, localFile, nativeFiles, planNative, type Host } from './native.js'
 import { managedPart } from './update.js'
 import { privacyPlan, privatePlan } from './private.js'
-import { chooseRepos, readRepos } from './repos.js'
+import { wizardInventory } from './repo-inventory.js'
+import { readRepos } from './repos.js'
 import { chooseIntegrations } from './stories.js'
 import { memoryPlan } from './memory.js'
 import { enabledUtilities, utilities } from './utilities.js'
@@ -81,7 +82,7 @@ export async function setup(root = process.cwd()) {
     } else delete config.memory
     if (config.integrations) delete config.integrations.engram
   }
-  if (sections.includes('repos')) await privatePlan(root, 'repos', await chooseRepos(root, repos), files, originals)
+  if (sections.includes('repos')) await wizardInventory(root,files,originals)
   if (sections.includes('utilities')) {
     const ids = answer(await multiselect({
       message: '¿Qué utilidades querés habilitar?', required: false, initialValues: enabled,

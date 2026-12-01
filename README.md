@@ -33,7 +33,7 @@ nexo init
 | **Integrar un framework existente** | Ya tenés pruebas automatizadas y querés conservarlas. |
 | **Trabajar con QA funcional** | Querés auditar, diseñar y validar pruebas sin un framework. |
 
-El wizard te guía para elegir el asistente, las integraciones, los repositorios del producto y sus ramas de prueba. Si elegís una plantilla, también te permite indicar el nombre y destino del nuevo proyecto.
+El wizard te guía para elegir el asistente y las integraciones. Si ya tenés clones del producto, indicá las carpetas que los contienen. Nexo arma el inventario y, durante la primera auditoría, te pide confirmar qué rama se valida primero y si hay una segunda etapa. Si elegís una plantilla, también te permite indicar el nombre y destino del nuevo proyecto.
 
 ```mermaid
 flowchart TD

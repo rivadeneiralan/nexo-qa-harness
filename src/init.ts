@@ -1,6 +1,6 @@
 import { bootstrapSummary } from './capabilities.js'
 import { privatePlan, privacyPlan } from './private.js'
-import { chooseRepos } from './repos.js'
+import { wizardInventory } from './repo-inventory.js'
 import { memoryPlan, prepareEngram } from './memory.js'
 import { confirm, multiselect, select, text } from '@clack/prompts'
 import { stringify } from 'yaml'
@@ -86,8 +86,7 @@ export async function init(root = process.cwd()) {
     if (integrations.engram) console.log('Engram quedó pendiente. Cuando esté disponible, ejecutá nexo memory enable.')
   }
   if (!previous) {
-    const selected = await chooseRepos(root)
-    if (selected.length) await privatePlan(root, 'repos', selected, files, originals)
+    await wizardInventory(root, files, originals)
   }
   await privacyPlan(root, files, originals)
   await planNative(root, assistants, mode, files, originals, hashes)

@@ -32,7 +32,7 @@ Compartí las convenciones confirmadas en `.nexo/context/` y los procedimientos 
 
 ## Repositorios del producto y ramas
 
-Durante el wizard, podés indicar un clon o una carpeta que agrupe varios. Por ejemplo, si tenés `/github/front/checkout` y `/github/back/pagos`, ingresá `/github`. Nexo busca clones en las subcarpetas y te deja elegir cuáles consultar. Las ramas que indiques se comprueban en cada clon seleccionado.
+Durante el wizard, podés indicar un clon o una carpeta que agrupe varios. Por ejemplo, si tenés `/github/front/checkout` y `/github/back/pagos`, ingresá `/github`. Nexo indexa los clones bajo esas raíces. El resumen muestra las referencias remotas frecuentes, las excepciones y los avisos de discovery. La historia determina qué componentes conviene consultar.
 
 | Desde dónde ejecutás Nexo | Ejemplo de carpeta |
 |---|---|
@@ -42,7 +42,7 @@ Durante el wizard, podés indicar un clon o una carpeta que agrupe varios. Por e
 
 En Windows, usá `wsl -l -q` para consultar el nombre de tu distribución y abrí la ruta en el Explorador para comprobar el acceso. Nexo usa el Git de esa distribución para consultar sus clones. También podés ejecutar Nexo desde Ubuntu con Node y Git instalados allí. Si tus clones están en `/home/alan/repositorios`, indicá esa carpeta completa.
 
-Indicá la primera rama de prueba (por ejemplo `dev`) y, si corresponde, una segunda (por ejemplo `qa_branch`). Podés definir excepciones por repositorio. Nexo consulta las referencias locales, sin cambiar las ramas. La rama analizada no garantiza qué versión está desplegada.
+En la primera auditoría acordá con el asistente la referencia remota de validación inicial, la siguiente si corresponde y las excepciones por componente. Para avanzar de etapa confirmá los commits desplegados y autorizá el avance. Cada etapa conserva sus resultados.
 
 Para configurar o consultar los repositorios después:
 
@@ -52,7 +52,11 @@ nexo repos
 nexo doctor
 ```
 
-La selección queda en `.nexo/local/`, excluido de Git.
+Las raíces, rutas y asociaciones de tu máquina quedan en `.nexo/local/`. Para agregar una raíz podés usar `nexo repos add RUTA`. El comando muestra un plan. Para guardarlo repetí la operación con `--apply CONFIRMACIÓN`. Al volver a agregar una raíz se actualiza el inventario.
+
+El asistente usa `nexo repos configure --stdin` para proponer `roots`, `order` (una o dos referencias completas), `exceptions` (ID del clon y su orden), `exclude` o `include` (listas de IDs). `nexo repos map` muestra componentes, relaciones y asociaciones. Si tu equipo permite compartirlo, la propuesta confirmada con `share: true` guarda el mapa en `.nexo/context/components.json`. En otro equipo, agregá sus raíces y consultá el mapa para resolver las copias ambiguas.
+
+Para actualizar referencias, revisá el alcance con `nexo repos fetch ID` y confirmá el plan con `--apply`. Usá `--all` cuando quieras sincronizar todos los clones habilitados. El fetch conserva la rama, el índice y los archivos de trabajo.
 
 Para actualizar los indicios de herramientas:
 

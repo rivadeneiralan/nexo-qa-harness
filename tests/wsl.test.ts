@@ -6,6 +6,12 @@ import { gitRead } from '../src/repos'
 vi.mock('node:child_process', { spy: true })
 const share = String.raw`\\wsl.localhost\Ubuntu\home\alan\repos con espacios`
 
+test('expande el directorio personal en rutas Windows y Linux', () => {
+  expect(repoFolder('/tmp/qa', '~/github', 'linux', 'Ubuntu', '/home/alan')).toBe('/home/alan/github')
+  expect(repoFolder('/tmp/qa', '~', 'linux', 'Ubuntu', '/home/alan')).toBe('/home/alan')
+  expect(repoFolder('C:/qa', '~/github', 'win32', undefined, 'C:/Users/Alan')).toBe('C:\\Users\\Alan\\github')
+})
+
 test('resuelve rutas pegadas desde Windows y desde la misma distribución', () => {
   expect(wslShare(share)).toEqual({ distro: 'Ubuntu', path: '/home/alan/repos con espacios' })
   expect(wslShare('//wsl$/Ubuntu/home/alan')).toEqual({ distro: 'Ubuntu', path: '/home/alan' })

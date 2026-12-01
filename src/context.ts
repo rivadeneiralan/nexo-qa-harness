@@ -1,6 +1,8 @@
 import { cacheName, changedSources, refreshInventory } from './capabilities.js'
 import { readRepos, verifyRepo } from './repos.js'
 import { digest, localFile } from './native.js'
+import { loadInventory } from './repo-inventory.js'
+import { associations, readMap, validationOrder } from './component-map.js'
 import { writePrivate } from './private.js'
 
 export const projectNotes = ['.nexo/context/project.md', '.nexo/context/testing.md']
@@ -61,7 +63,21 @@ export async function auditDiscovery(root: string, key?: string) {
       for (const path of changedSources(old, files)) changed.push({ scope, path })
     }
   }
-  return { status: !previous ? 'inicial' : changed.length ? 'revisión parcial' : 'vigente',
+  const inventory = await loadInventory(root)
+  let product
+  if (inventory) {
+    const active = inventory.clones.filter(clone => !clone.excluded && !clone.absent)
+    const { map, bindings } = await readMap(root)
+    const links = associations(map, active, bindings)
+    const components = new Map(links.map(link => [link.repo, map.components.find(item => item.id === link.component)]))
+    product = {
+      available: active.length,
+      pendingOrder: active.filter(clone => !validationOrder(clone, map, components.get(clone.id)).length).map(clone => clone.id),
+      pendingMap: active.filter(clone => !components.has(clone.id)).map(clone => clone.id),
+      pendingBindings: links.filter(link => !link.repo).map(link => link.component),
+    }
+  }
+  return { product, status: !previous ? 'inicial' : changed.length ? 'revisión parcial' : 'vigente',
     changed, unavailable, inventory: '.nexo/local/capabilities.json' }
 }
 

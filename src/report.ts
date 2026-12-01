@@ -55,6 +55,7 @@ export async function auditReport(root: string, key: string, input?: Record<stri
   const blocked = cases.filter(c => c.status === 'bloqueado')
   const pending = cases.filter(c => c.status === 'pendiente')
   const lines = [(story.id ?? story.title ?? 'Historia') + ' · ' + executed.length + ' de ' + cases.length + ' casos ejecutados.']
+  if (context.stageRecord) lines.push('Etapa de validación ' + context.stage + '.')
   const ids: string[] = story.criterionIds ?? []
   for (const [i, id] of ids.entries()) lines.push(story.criteria[i] + ' — ' + (criteria.find(f => f.criterion === id)?.conclusion ?? 'Indeterminado'))
   for (const c of criteria.filter(c => !ids.includes(c.criterion))) lines.push(c.criterion + ' — ' + c.conclusion)

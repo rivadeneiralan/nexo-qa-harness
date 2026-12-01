@@ -33,7 +33,7 @@ const help = `Uso: nexo <comando>
   validate IDENTIDAD [acción]  Retomar casos y registrar ejecuciones observadas
   audit IDENTIDAD [REPO BASE CAMBIO]  Comparar cambios funcionales de una historia
   capabilities [refresh|repo ID]  Consultar capacidades y comandos existentes
-  repos [configure]  Consultar o cambiar repositorios del producto y ramas de prueba
+  repos [inventory|add|configure|map|fetch]  Administrar raíces, componentes y referencias de validación
   doctor [--verbose]  Comprobar la instalación y opcionalmente detallar los recursos
   delegate ACTIVIDAD [IDENTIDAD]  Preparar el contexto para el agente nativo
   activities [actividad]  Consultar actividades y recomendaciones del proyecto
@@ -51,8 +51,9 @@ export async function run(args: string[]) {
   if (extra.length === 1 && extra[0] === '--help') {
     const line = help.split('\n').find(s => s.trimStart().split(/\s+/)[0] === command)
     const usage: Record<string, string> = {
+      repos: 'repos [inventory] | repos add RAÍZ | repos configure [--stdin] | repos map [--stdin] | repos fetch ID...|--all [--next]. Confirmá la propuesta con --apply CONFIRMACIÓN.',
       work: 'work start CLAVE | work start local ARCHIVO.md | work resume CLAVE | work context CLAVE ACTIVIDAD | work record CLAVE',
-      audit: 'audit CLAVE [REPO BASE CAMBIO | refresh REPO CONFIRMACIÓN [RAMA] | finding | summary]',
+      audit: 'audit CLAVE [REPO auto|BASE CAMBIO | advance [--apply CONFIRMACIÓN] | pull REPO [CONFIRMACIÓN] | finding | summary]',
       validate: 'validate CLAVE [matrix | design | revise | plan | preflight | observe | import | block | select | link]',
       activities: 'activities [ACTIVIDAD] [--json]', capabilities: 'capabilities [refresh | confirm [ID_REPO ...] | track RUTA | repo ID [track RUTA]]',
       utilities: 'utilities [for CAPACIDAD | enable ID | disable ID | matrix ARCHIVO | data SEMILLA CANTIDAD [LOCALE]]'

@@ -4,9 +4,31 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { expect, test, vi } from 'vitest'
 import * as prompts from '@clack/prompts'
-import { branchRef, chooseRepos, discoverRepos, readRepos, repoReport } from '../src/repos'
+import { wizardInventory } from '../src/repo-inventory'
+import { branchRef, discoverRepos, readRepos, repoReport } from '../src/repos'
 import { writePrivate } from '../src/private'
 vi.mock('@clack/prompts', { spy: true })
+test('no pierde clones bajo un marcador Git vacío o inválido, incluso en la raíz', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nexo-repos-invalid-'))
+  const wrapper = join(root, 'back')
+  const broken = join(root, 'front')
+  const warning = vi.spyOn(console, 'log').mockImplementation(() => {})
+  try {
+    await mkdir(join(root, '.git'))
+    await mkdir(join(wrapper, '.git'), { recursive: true })
+    await mkdir(broken)
+    await writeFile(join(broken, '.git'), 'inválido')
+    const paths = [join(wrapper, 'api'), join(wrapper, 'bff'), join(broken, 'web')]
+    for (const path of paths) {
+      await mkdir(path)
+      execFileSync('git', ['init', '-q', path])
+    }
+    expect((await discoverRepos(root)).map(repo => repo.path).sort()).toEqual(paths.sort())
+    expect(warning.mock.calls.flat().join('\n')).toContain('está vacío')
+    expect(warning.mock.calls.flat().join('\n')).toContain('no identifica un clon válido')
+  } finally { warning.mockRestore(); await rm(root, { recursive: true, force: true }) }
+})
+
 test('selecciona clones, deduplica rutas y conserva la rama y los archivos', async () => {
   const root = await mkdtemp(join(tmpdir(), 'nexo-repos-'))
   const products = join(root, 'producto')
@@ -24,11 +46,7 @@ test('selecciona clones, deduplica rutas y conserva la rama y los archivos', asy
     const found = await discoverRepos(products)
     expect(found).toHaveLength(3)
     expect((await discoverRepos(root)).map(repo => repo.path).sort()).toEqual([root, ...found.map(repo => repo.path)].sort())
-    const ids = found.slice(0, 2).map(r => r.id)
-    for (const v of [join(root, 'inexistente'), products, found[0].path, '', 'equipo/uno', '', 'otra', 'ausente'])
-      vi.mocked(prompts.text).mockResolvedValueOnce(v)
-    vi.mocked(prompts.multiselect).mockResolvedValueOnce(ids).mockResolvedValueOnce([ids[1]])
-    const chosen = await chooseRepos(root)
+    const chosen = found.slice(0,2).map((repo,i)=>({...repo,branches:i?['otra','ausente']:['equipo/uno']}))
     await writePrivate(root, 'repos', chosen)
     expect(await readRepos(root)).toEqual(chosen)
     expect(chosen.map(r => r.branches)).toEqual([['equipo/uno'], ['otra', 'ausente']])
@@ -42,7 +60,7 @@ test('selecciona clones, deduplica rutas y conserva la rama y los archivos', asy
     await writeFile(join(repo.path, 'propio.txt'), 'sin registrar')
     const before = git(repo.path, 'status', '--porcelain', '--branch')
     vi.mocked(prompts.text).mockResolvedValueOnce(prompts.CANCEL_SYMBOL)
-    await expect(chooseRepos(root, chosen)).rejects.toThrow('cancelada')
+    await expect(wizardInventory(root,new Map(),new Map())).rejects.toThrow('cancelada')
     expect(await readRepos(root)).toEqual(chosen)
     expect(git(repo.path, 'status', '--porcelain', '--branch')).toBe(before)
     await expect(discoverRepos(join(root, 'ausente'))).rejects.toThrow('carpeta')
