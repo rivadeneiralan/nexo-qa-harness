@@ -1,0 +1,140 @@
+import { spawnSync } from 'node:child_process'
+import { readdir, realpath } from 'node:fs/promises'
+import { basename, isAbsolute, join, resolve } from 'node:path'
+import { multiselect, text } from '@clack/prompts'
+import { answer } from './ui.js'
+import { digest, localFile } from './native.js'
+import { statIfPresent } from './install.js'
+import { readProject } from './project.js'
+import { privateDir, writePrivate } from './private.js'
+
+export interface Repo { id: string; path: string; branches: string[] }
+
+export function gitRead(path: string, args: string[]) {
+  const env = { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' }
+  for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY'])
+    Reflect.deleteProperty(env, key)
+  const result = spawnSync('git', ['-C', path, ...args], { encoding: 'utf8', env, timeout: 8000,
+    maxBuffer: 2 * 1024 * 1024, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  if (result.status !== 0) throw new Error('Git no pudo consultar la ruta o referencia. Revisá el acceso a ' + path)
+  return result.stdout.trimEnd()
+}
+function repoId(path: string) { return digest(process.platform === 'win32' ? path.toLowerCase() : path) }
+
+export async function verifyRepo(repo: Repo) {
+  if (!isAbsolute(repo.path) || repoId(await realpath(repo.path)) !== repo.id || !await statIfPresent(join(repo.path, '.git')) ||
+      repoId(await realpath(gitRead(repo.path, ['rev-parse', '--show-toplevel']))) !== repo.id)
+    throw new Error('Revisá la ubicación del repositorio en nexo repos configure.')
+}
+
+export async function discoverRepos(folder: string) {
+  const root = await realpath(folder).catch(() => { throw new Error('No pudimos abrir la carpeta indicada. Revisá la ruta y el acceso.') })
+  const paths = [root]
+  if (!await statIfPresent(join(root, '.git'))) {
+    const dirs = await readdir(root, { withFileTypes: true })
+    paths.push(...dirs.filter(d => d.isDirectory() && !d.isSymbolicLink()).map(d => join(root, d.name)))
+  }
+  const repos: Repo[] = []
+  for (const path of paths) {
+    if (!await statIfPresent(join(path, '.git'))) continue
+    const repo = { path, id: repoId(path), branches: [] }
+    await verifyRepo(repo)
+    repos.push(repo)
+  }
+  return repos
+}
+
+function branchName(name: string) {
+  return !!name && !name.startsWith('-') && name !== 'HEAD' && !name.startsWith('refs/') &&
+    spawnSync('git', ['check-ref-format', 'refs/heads/' + name], { windowsHide: true, stdio: 'ignore' }).status === 0
+}
+
+export function branchRef(repo: Repo, name: string) {
+  if (!branchName(name)) throw new Error('Nombre de rama inválido.')
+  const refs = gitRead(repo.path, ['for-each-ref', '--format=%(refname) %(objectname)', 'refs/heads', 'refs/remotes'])
+    .split(/\r?\n/).map(line => line.split(' ')).filter(([ref]) =>
+      ref === 'refs/heads/' + name || ref.startsWith('refs/remotes/') && !ref.endsWith('/HEAD') &&
+      (ref.slice(13) === name || ref.split('/').slice(3).join('/') === name))
+  if (!refs.length) throw new Error('Rama ausente: ' + name)
+  if (new Set(refs.map(r => r[1])).size > 1) throw new Error('Referencia ambigua: ' + name + '. Indicá la rama remota o el commit exacto para la auditoría.')
+  return { name, ref: refs[0][0], commit: refs[0][1] }
+}
+
+export async function readRepos(root: string): Promise<Repo[]> {
+  const raw = await localFile(root, privateDir + 'repos.json')
+  if (!raw) return []
+  try {
+    const list = JSON.parse(raw.toString())
+    if (Array.isArray(list) && list.every(r => r && typeof r.path === 'string' && isAbsolute(r.path) &&
+      repoId(r.path) === r.id && Array.isArray(r.branches) && [1, 2].includes(r.branches.length) && r.branches.every(branchName))) return list
+  } catch { /* El diagnóstico se muestra sin volcar rutas ni JSON. */ }
+  throw new Error('Revisá la configuración local de repositorios.')
+}
+
+export async function repoReport(repos: Repo[]) {
+  const rows = []
+  for (const repo of repos) {
+    try {
+      await verifyRepo(repo)
+      const branches = repo.branches.map(name => {
+        try { return branchRef(repo, name) } catch (err) { return { name, error: (err as Error).message } }
+      })
+      rows.push({ ...repo, branches })
+    } catch { rows.push({ ...repo, error: 'Repositorio inaccesible o movido.' }) }
+  }
+  return rows
+}
+
+async function askBranches(defaults: string[] = []) {
+  const first = answer(await text({ message: '¿Cuál es la primera rama que utilizás para realizar pruebas?',
+    placeholder: 'develop, dev, integration…', initialValue: defaults[0], validate: v => branchName(v ?? '') ? undefined : 'Indicá una rama válida.' }))
+  const second = answer(await text({ message: '¿Cuál es la segunda rama que utilizás para realizar pruebas?',
+    placeholder: 'Opcional, por ejemplo qa o staging', initialValue: defaults[1], defaultValue: '',
+    validate: v => !v || branchName(v) ? undefined : 'Indicá una rama válida.' }))
+  return second ? [first, second] : [first]
+}
+
+export async function chooseRepos(root: string, existing: Repo[] = []) {
+  const candidates = new Map(existing.map(r => [r.id, r]))
+  let first = true
+  while (true) {
+    const folder = answer(await text({ message: first ? '¿Dónde tenés clonados los repositorios del producto que validás?' :
+      '¿Querés agregar otra carpeta o repositorio? Dejalo vacío para elegir.',
+      placeholder: first ? 'Indicá la carpeta donde tenés los repositorios de backend, frontend, BFF, microservicios y otros componentes relacionados. Nexo podrá consultarlos para analizar cambios e identificar posibles afectaciones.' : undefined,
+      defaultValue: '' }))
+    if (!folder.trim()) break
+    const found = await discoverRepos(resolve(root, folder.trim()))
+    if (!found.length) console.log('No encontramos repositorios aquí. Indicá otra carpeta o un repositorio concreto.')
+    for (const repo of found) if (!candidates.has(repo.id)) candidates.set(repo.id, repo)
+    first = false
+  }
+  if (!candidates.size) return []
+  const ids = answer(await multiselect({ message: '¿Qué repositorios del producto querés consultar?', required: false,
+    initialValues: existing.map(r => r.id), options: [...candidates.values()].map(r => ({ value: r.id, label: basename(r.path), hint: r.path })) }))
+  if (!ids.length) return []
+  const common = await askBranches(existing[0]?.branches)
+  const exceptions = answer(await multiselect({ message: '¿Qué repositorios usan otras ramas?', required: false,
+    initialValues: ids.filter(id => {
+      const saved = candidates.get(id)!.branches
+      return saved.length > 0 && saved.join('\n') !== common.join('\n')
+    }),
+    options: ids.map(id => ({ value: id, label: candidates.get(id)!.path })) }))
+  const selected: Repo[] = []
+  for (const id of ids) {
+    const repo = candidates.get(id)!
+    const branches = exceptions.includes(id) ? await askBranches(repo.branches.length ? repo.branches : common) : common
+    selected.push({ ...repo, branches })
+  }
+  console.log(JSON.stringify(await repoReport(selected), null, 2))
+  return selected
+}
+
+export async function reposCommand(args: string[], root = process.cwd()) {
+  if (!await readProject(root)) throw new Error('Ejecutá nexo init en este proyecto.')
+  const current = await readRepos(root)
+  if (!args.length) return JSON.stringify(await repoReport(current), null, 2)
+  if (args.length !== 1 || args[0] !== 'configure') throw new Error('Usá nexo repos o nexo repos configure.')
+  const selected = await chooseRepos(root, current)
+  await writePrivate(root, 'repos', selected)
+  return 'Guardamos la selección de repositorios del producto.'
+}

@@ -6,13 +6,23 @@ import { parse } from 'yaml'
 import { type SeedSource, validateSource } from './config.js'
 import { type Files, pathParts } from './install.js'
 
-interface Entry { id: string; name: string; path: string }
+interface Entry {
+  id: string
+  name: string
+  path: string
+  technologies?: string[]
+  description?: string
+}
+
+function hasText(value: unknown): boolean {
+  return typeof value === 'string' && value.trim().length > 0
+}
 
 function git(args: string[], cwd: string) {
   try {
     return execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'],
       env: { ...process.env, GIT_TERMINAL_PROMPT: '0', GIT_LFS_SKIP_SMUDGE: '1' } }).trim()
-  } catch { throw new Error('Git no pudo obtener la plantilla. Revisá el acceso al repositorio y la referencia que elegiste en nexo configure.') }
+  } catch { throw new Error('Git no pudo obtener la plantilla. Revisá el acceso al repositorio y la referencia del catálogo elegido.') }
 }
 
 async function regularFile(path: string) {
@@ -20,8 +30,8 @@ async function regularFile(path: string) {
   return readFile(path)
 }
 
-export async function collectSeed(source: SeedSource, choose: (entries: Entry[]) => Promise<string>) {
-  validateSource(source)
+export async function collectSeed(input: SeedSource, choose: (entries: Entry[]) => Promise<string>) {
+  const source = validateSource(input)
   const temp = await mkdtemp(join(tmpdir(), 'nexo-seed-'))
   try {
     git(['clone', '--no-checkout', '--', source.repository, '.'], temp)
@@ -35,8 +45,12 @@ export async function collectSeed(source: SeedSource, choose: (entries: Entry[])
     if (!Array.isArray(entries) || !entries.length) throw new Error('El catálogo no tiene plantillas. Revisá catalog.yaml en el repositorio configurado.')
     const ids = new Set<string>()
     for (const entry of entries) {
-      if (!entry || ![entry.id, entry.name, entry.path].every(v => typeof v === 'string' && v.trim()) || ids.has(entry.id))
+      if (!entry || ![entry.id, entry.name, entry.path].every(hasText) || ids.has(entry.id))
         throw new Error('Revisá las entradas de catalog.yaml. Cada plantilla necesita un id único, un nombre y una ruta.')
+      if (entry.description !== undefined && !hasText(entry.description))
+        throw new Error(`Revisá description de ${entry.id} en catalog.yaml. Debe ser un texto no vacío.`)
+      if (entry.technologies !== undefined && (!Array.isArray(entry.technologies) || !entry.technologies.every(hasText)))
+        throw new Error(`Revisá technologies de ${entry.id} en catalog.yaml. Debe ser una lista de textos no vacíos.`)
       ids.add(entry.id)
       let dir = temp
       for (const part of pathParts(entry.path)) {
@@ -63,6 +77,7 @@ export async function collectSeed(source: SeedSource, choose: (entries: Entry[])
       }
     }
     await collect(join(temp, entry.path), '')
-    return { files, executable, seed: { id: entry.id, ...source, ref: source.ref || 'HEAD', commit } }
+    const { id, name, technologies, description } = entry
+    return { files, executable, seed: { id, name, technologies, description, ...source, ref: source.ref || 'HEAD', commit } }
   } finally { await rm(temp, { recursive: true, force: true }) }
 }

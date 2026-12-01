@@ -1,0 +1,71 @@
+import { spawnSync } from 'node:child_process'
+import { select, text } from '@clack/prompts'
+import { answer } from './ui.js'
+
+const methods = ['mcp', 'acli', 'mcp-acli'] as const
+type Method = typeof methods[number]
+export interface Jira { instance: string; method?: Method }
+
+function origin(raw: string) {
+  let url
+  try { url = new URL(raw) } catch { throw new Error('Ingresá el origen HTTPS de Jira.') }
+  if (url.protocol !== 'https:' || url.origin + '/' !== url.href)
+    throw new Error('Ingresá solo el origen HTTPS de Jira.')
+  return url.origin
+}
+
+export async function chooseJira(): Promise<Jira> {
+  const instance = origin(answer(await text({ message: '¿Cuál es el origen HTTPS de tu instancia de Jira?' })))
+  const method = answer(await select({ message: '¿Cómo querés leer Jira?', options: [
+    { value: 'mcp', label: 'MCP del asistente' }, { value: 'acli', label: 'ACLI' },
+    { value: 'mcp-acli', label: 'MCP con ACLI si el conector no está disponible' }
+  ] as const }))
+  return { instance, method }
+}
+
+export function methodOf(jira: Jira) {
+  origin(jira.instance)
+  const method = jira.method ?? 'mcp'
+  if (!methods.includes(method)) throw new Error('Revisá el método con nexo jira configure.')
+  return method
+}
+
+function acli(args: string[]) {
+  const p = spawnSync('acli', args, { encoding: 'utf8', timeout: 15000, maxBuffer: 4 * 1024 * 1024,
+    windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  const code = (p.error as NodeJS.ErrnoException)?.code
+  if (code === 'ENOENT') throw new Error('Instalá ACLI desde la guía oficial de Atlassian.')
+  if (code === 'ETIMEDOUT') throw new Error('ACLI superó el tiempo de espera.')
+  if (p.error || p.status !== 0) {
+    if (/403|forbidden|permission/i.test(p.stderr || '')) throw new Error('Acceso denegado. Revisá tus permisos.')
+    if (/404|not found/i.test(p.stderr || '')) throw new Error('Historia inexistente o no visible.')
+    throw new Error('Falló ACLI. Revisá tu sesión con acli jira auth status.')
+  }
+  return p.stdout
+}
+
+export function checkSession(jira: Jira, run = acli) {
+  const status = run(['jira', 'auth', 'status'])
+  const sites = [...status.matchAll(/^[ \t]*Site:[ \t]*(\S+)[ \t]*\r?$/gmi)]
+  if (sites.length !== 1 || !/^[ \t]*Email:[ \t]*\S+@\S+[ \t]*\r?$/mi.test(status) ||
+      !/^[ \t]*Authentication Type:[ \t]*oauth[ \t]*\r?$/mi.test(status))
+    throw new Error('No pudimos verificar la cuenta OAuth. Ejecutá acli jira auth login --web.')
+  const site = sites[0][1]
+  if (origin(site.includes('://') ? site : 'https://' + site) !== origin(jira.instance))
+    throw new Error('El sitio activo de ACLI difiere del proyecto. Revisá acli jira auth switch.')
+}
+
+export function readJira(jira: Jira, key: string, reason?: string, run = acli) {
+  const method = methodOf(jira)
+  if (!(method === 'acli' && reason === undefined || method === 'mcp-acli' && reason === 'mcp-unavailable'))
+    throw new Error('El método configurado no permite esta consulta por ACLI.')
+  if (!/^[A-Z][A-Z0-9_]*-[1-9]\d*$/.test(key)) throw new Error('Indicá la clave de Jira, por ejemplo QA-123.')
+  checkSession(jira, run)
+  const output = run(['jira', 'workitem', 'view', key, '--fields', '*all', '--json'])
+  let issue
+  try { issue = JSON.parse(output) } catch { throw new Error('ACLI devolvió JSON inválido.') }
+  if (issue?.key !== key || !issue.fields) throw new Error('La respuesta de Jira no coincide con la historia solicitada.')
+  if (issue.self && new URL(issue.self).origin !== origin(jira.instance))
+    throw new Error('La respuesta no corresponde al sitio configurado.')
+  return { ...issue, url: origin(jira.instance) + '/browse/' + key }
+}

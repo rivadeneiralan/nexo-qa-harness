@@ -1,7 +1,16 @@
 seeds:
   - id: pytest
-    name: Python con Pytest
+    name: Backend QA
     path: pytest
+    technologies: [Python, Pytest, Requests]
+    description: Validá APIs y microservicios.
   - id: playwright
-    name: TypeScript con Playwright
+    name: Full Stack QA
     path: playwright
+    technologies: [TypeScript, Playwright]
+    description: Probá API, BFF y frontend por separado o en conjunto.
+  - id: mobile
+    name: Mobile QA
+    path: mobile
+    technologies: [TypeScript, WebdriverIO, Appium]
+    description: Probá aplicaciones nativas en Android e iOS.

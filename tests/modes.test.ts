@@ -12,6 +12,7 @@ beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), 'nexo-mode-'))
   vi.stubEnv(process.platform === 'win32' ? 'APPDATA' : 'XDG_CONFIG_HOME', root)
   vi.mocked(prompts.multiselect).mockResolvedValue(['claude'])
+  vi.mocked(prompts.text).mockResolvedValue('')
   vi.mocked(prompts.confirm).mockResolvedValue(true)
 })
 afterEach(async () => {

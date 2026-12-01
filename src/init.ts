@@ -1,11 +1,15 @@
+import { privatePlan } from './private.js'
+import { chooseRepos } from './repos.js'
+import { memoryPlan } from './memory.js'
 import { confirm, multiselect, select, text } from '@clack/prompts'
 import { stringify } from 'yaml'
-import { join } from 'node:path'
+import { chooseDestination, gettingStarted, installAt, namePackage } from './destination.js'
+import { basename, join } from 'node:path'
 import { configName, manifestName, readManifest, manifest, readProject } from './project.js'
 import { discover } from './discovery.js'
 import { chooseIntegrations } from './stories.js'
 import { planNative, type Host } from './native.js'
-import { readSource } from './config.js'
+import { chooseSource } from './config.js'
 import { applyPlan, checkPlan, statIfPresent, type Files } from './install.js'
 import { collectSeed } from './seeds.js'
 import { answer, workModes } from './ui.js'
@@ -29,15 +33,24 @@ export async function init(root = process.cwd()) {
   ] }))
   let files: Files = new Map()
   let executable = new Set<string>()
+  let destination
   let seed
   if (mode === 'seed') {
-    const source = await readSource()
-    if (!source) throw new Error('Primero configurá el catálogo de plantillas con nexo configure.')
-    const result = await collectSeed(source, async entries =>
-      answer(await select({ message: '¿Qué plantilla querés utilizar?', options: entries.map(e => ({ value: e.id, label: e.name })) })))
+    const source = await chooseSource()
+    const result = await collectSeed(source, async entries => answer(await select({
+      message: '¿Qué plantilla querés utilizar?',
+      options: entries.map(entry => ({
+        value: entry.id,
+        label: entry.name,
+        hint: [entry.technologies?.join(', '), entry.description].filter(Boolean).join(' · ')
+      }))
+    })))
     files = result.files
     executable = result.executable
     seed = result.seed
+    destination = await chooseDestination(root)
+    root = destination.root
+    if (destination.create) namePackage(files, basename(root))
   }
   const discovery = mode === 'libre' ? undefined : await discover(root, files)
   if (mode === 'adopt' && discovery && !discovery.framework)
@@ -53,12 +66,32 @@ export async function init(root = process.cwd()) {
     if (!previous || !await statIfPresent(join(root, path))) files.set(path, body)
   }
   const integrations = previous?.integrations ?? await chooseIntegrations()
+  let memory = previous?.memory
+  if (integrations.engram) {
+    delete integrations.engram
+    try {
+      const plan = await memoryPlan(root, assistants)
+      for (const path of plan.files.keys()) if (files.has(path)) throw new Error('Colisión en ' + path)
+      for (const [path, content] of plan.files) files.set(path, content)
+      for (const [path, data] of plan.originals) originals.set(path, data)
+      memory = plan.memory
+    } catch (err) { console.log('Continuás sin Engram. ' + (err as Error).message) }
+  }
+  if (!previous) {
+    const selected = await chooseRepos(root)
+    if (selected.length) await privatePlan(root, 'repos', selected, files, originals)
+  }
   await planNative(root, assistants, mode, files, originals, hashes)
   files.set(manifestName, manifest(hashes))
-  files.set(configName, stringify({ ...previous, mode, assistants, seed, discovery, integrations }))
+  files.set(configName, stringify({ ...previous, mode, assistants, seed, discovery, integrations, memory }))
   await checkPlan(root, files, originals)
   console.log([...files.keys()].join('\n'))
   if (!answer(await confirm({ message: '¿Querés aplicar estos cambios?', initialValue: false }))) throw new Error('Operación cancelada.')
-  await applyPlan(root, files, originals, executable)
+  const install = () => applyPlan(root, files, originals, executable)
+  if (destination) {
+    await installAt(destination, install)
+    return 'Nexo ya está configurado en este proyecto.\n' + gettingStarted(root, files, assistants)
+  }
+  await install()
   return 'Nexo ya está configurado en este proyecto.'
 }
