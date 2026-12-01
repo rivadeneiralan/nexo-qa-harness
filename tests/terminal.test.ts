@@ -63,7 +63,13 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
         steps.push(['¿Qué integraciones', ' \x1b[B \r'], ['origen HTTPS', 'https://example.invalid\r'],
           ['¿Cómo querés leer Jira?', '\r'], ['tu organización en Azure DevOps', 'demo\r'], ['tu proyecto en Azure DevOps', 'QA\r'])
       } else steps.push(['¿Qué integraciones', '\r'])
-      steps.push(['¿Dónde tenés clonados', '\r'], ['¿Querés aplicar estos cambios?', 'y\r'])
+      if (mode === 'adopt') {
+        git(repo, 'branch', 'validacion/equipo')
+        steps.push(['¿Dónde tenés clonados', repo + '\r'], ['¿Querés agregar otra carpeta', '\r'],
+          ['¿Qué repositorios del producto', ' \r'], ['¿Cuál es la primera rama', 'validacion/equipo\r'],
+          ['¿Cuál es la segunda rama', '\r'], ['¿Qué repositorios usan otras ramas', '\r'])
+      } else steps.push(['¿Dónde tenés clonados', '\r'])
+      steps.push(['¿Querés aplicar estos cambios?', 'y\r'])
       const result = await terminal(root, user, 'init', steps)
       expect(result.code, result.output).toBe(0)
       const project = parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8'))
@@ -82,6 +88,12 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       } else {
         expect(result.output).not.toContain('¿Qué catálogo')
         expect(result.output).not.toContain('URL Git')
+      }
+      if (mode === 'adopt') {
+        const selected = JSON.parse((await terminal(root, user, 'repos')).output)
+        expect(selected).toHaveLength(1)
+        expect(selected[0].branches[0]).toMatchObject({ name: 'validacion/equipo', commit })
+        expect(JSON.stringify(project)).not.toContain(repo)
       }
       if (mode === 'libre') expect(project.integrations).toEqual({
         local: true, jira: { instance: 'https://example.invalid', method: 'mcp' }, azure: { organization: 'demo', project: 'QA' }
