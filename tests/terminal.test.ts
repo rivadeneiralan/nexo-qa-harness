@@ -55,9 +55,10 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
     expect(config.code, config.output).toBe(0)
     for (const [index, mode] of ['seed', 'adopt', 'libre'].entries()) {
       const root = join(temp, mode)
-      await mkdir(root)
+      const start = mode === 'seed' ? temp : root
+      if (mode !== 'seed') await mkdir(root)
       const steps: Step[] = [['¿Cómo querés trabajar en este proyecto?', '\x1b[B'.repeat(index) + '\r'], ['¿Con qué asistentes', ' \r']]
-      if (mode === 'seed') steps.push(['¿Qué catálogo', '\r'], ['¿Qué plantilla', '\r'])
+      if (mode === 'seed') steps.push(['¿Qué catálogo', '\r'], ['¿Qué plantilla', '\r'], ['¿Dónde querés preparar', '\x1b[B\r'], ['¿Cómo se llama tu nuevo', 'seed\r'], ['¿Dónde querés crearlo?', '\r'], ['¿Querés inicializar Git', '\x1b[B\r'])
       if (mode === 'adopt') steps.push(['¿Qué framework utilizás?', 'Demo\r'])
       if (mode === 'libre') {
         steps.push(['¿Qué integraciones', ' \x1b[B \r'], ['origen HTTPS', 'https://example.invalid\r'],
@@ -70,7 +71,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
           ['¿Cuál es la segunda rama', '\r'], ['¿Qué repositorios usan otras ramas', '\r'])
       } else steps.push(['¿Dónde tenés clonados', '\r'])
       steps.push(['¿Querés aplicar estos cambios?', 'y\r'])
-      const result = await terminal(root, user, 'init', steps)
+      const result = await terminal(start, user, 'init', steps)
       expect(result.code, result.output).toBe(0)
       const project = parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8'))
       expect(project.mode).toBe(mode)
@@ -125,7 +126,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       const steps: Step[] = [['¿Cómo querés trabajar', '\r'], ['¿Con qué asistentes', ' \r']]
       if (hasDefault) steps.push(['¿Qué catálogo', '\x1b[B\r'])
       steps.push(['URL Git', pathToFileURL(alternate).href + '\r'], ['rama, tag', 'v1\r'],
-        ['¿Qué plantilla', '\r'], ['¿Qué integraciones', '\r'], ['¿Dónde tenés clonados', '\r'], ['¿Querés aplicar estos cambios?', 'y\r'])
+        ['¿Qué plantilla', '\r'], ['¿Dónde querés preparar', '\r'], ['¿Querés inicializar Git', '\r'], ['¿Qué integraciones', '\r'], ['¿Dónde tenés clonados', '\r'], ['¿Querés aplicar estos cambios?', 'y\r'])
       const result = await terminal(root, configDir, 'init', steps)
       expect(result.code, result.output).toBe(0)
       expect(result.output).toContain('Equipo Lua')
