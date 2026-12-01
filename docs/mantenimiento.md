@@ -21,6 +21,8 @@ Usá `nexo configure` si querés guardar un catálogo predeterminado. Indicá un
 
 El predeterminado se guarda en `%APPDATA%/nexo/config.json` en Windows y en `$XDG_CONFIG_HOME/nexo/config.json` o `~/.config/nexo/config.json` en Unix. Para cambiarlo, volvé a ejecutar `nexo configure`. Al elegir una plantilla en `nexo init`, podés aceptar ese catálogo o indicar uno solo para el proyecto. Si todavía no guardaste uno, el asistente te pide directamente la URL y la referencia.
 
+Después de elegir la plantilla, podés usar la carpeta actual o indicar un nombre y una carpeta de destino existente fuera de otro repositorio. Revisá la ruta final. Si ya tenés un clon preparado, usá la carpeta actual para conservar su Git. También podés inicializar Git en un proyecto independiente. Las rutas relativas de los repositorios del producto parten del proyecto elegido. Al confirmar, seguí los comandos que muestra el wizard para abrir tu asistente y preparar el framework.
+
 En `.nexo/config.yaml`, `seed` registra la plantilla, sus metadatos declarados, el repositorio, la referencia y el commit instalado. En `discovery` podés consultar los indicios observados en los archivos. Nexo te muestra los archivos y pide confirmación antes de copiarlos. La ejecución y el mantenimiento del framework quedan a cargo del proyecto.
 
 La configuración del proyecto está en `.nexo/config.yaml` y las notas del equipo en `.nexo/context/`. Si empezaste con QA funcional, podés repetir `nexo init` y elegir **Integrar un framework existente** para incorporar automatización conservando tus notas.

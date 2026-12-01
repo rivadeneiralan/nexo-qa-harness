@@ -35,6 +35,7 @@ beforeEach(async () => {
   git('add', '.')
   git('commit', '-qm', 'fixture')
   await saveSource({ repository: pathToFileURL(repo).href })
+  vi.mocked(prompts.select).mockResolvedValue('current')
   vi.mocked(prompts.multiselect).mockResolvedValue(['codex'])
   vi.mocked(prompts.text).mockResolvedValue('')
   vi.mocked(prompts.confirm).mockResolvedValue(true)
@@ -137,4 +138,45 @@ test.each(['rama', 'tag', 'commit'])('Seed materializa el contenido de la refere
   await init(root)
   expect(await readFile(join(root, 'nuevo.txt'), 'utf8')).toBe('contenido')
   expect(parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8')).seed).toMatchObject({ ref, commit })
+})
+
+test('crea otro destino con Git propio y procedencia, o cancela antes de crearlo', async () => {
+  const target = join(temp, 'qa-equipo')
+  for (const apply of [false, true]) {
+    useDefaultCatalog().mockResolvedValueOnce('playwright').mockResolvedValueOnce('new').mockResolvedValueOnce('git')
+    vi.mocked(prompts.text).mockResolvedValueOnce('qa-equipo').mockResolvedValueOnce('..')
+    vi.mocked(prompts.confirm).mockResolvedValueOnce(apply)
+    if (!apply) {
+      await expect(init(root)).rejects.toThrow('cancelada')
+      expect(await readdir(temp)).not.toContain('qa-equipo')
+    } else {
+      expect(await init(root)).toContain(target)
+      expect(parse(await readFile(join(target, '.nexo/config.yaml'), 'utf8')).seed.commit).toBe(git('rev-parse', 'HEAD'))
+      expect(git('-C', target, 'remote')).toBe('')
+      expect(git('-C', target, 'branch', '--list')).toBe('')
+    }
+    expect(await readdir(root)).toEqual([])
+  }
+})
+
+test('rechaza nombres, destinos ocupados y repositorios anidados', async () => {
+  for (const [name, parent] of [['../qa', '..'], ['project', '..'], ['qa', repo]]) {
+    useDefaultCatalog().mockResolvedValueOnce('nueva').mockResolvedValueOnce('new')
+    vi.mocked(prompts.text).mockResolvedValueOnce(name)
+    if (name !== '../qa') vi.mocked(prompts.text).mockResolvedValueOnce(parent)
+    await expect(init(root)).rejects.toThrow()
+    expect(await readdir(root)).toEqual([])
+  }
+})
+
+test('la carpeta actual conserva su historial, rama y remoto', async () => {
+  git('-C', root, 'init', '-q', '-b', 'equipo')
+  git('-C', root, 'commit', '--allow-empty', '-qm', 'inicio')
+  git('-C', root, 'remote', 'add', 'origin', 'example.invalid')
+  const head = git('-C', root, 'rev-parse', 'HEAD')
+  useDefaultCatalog().mockResolvedValueOnce('nueva')
+  await init(root)
+  expect(git('-C', root, 'rev-parse', 'HEAD')).toBe(head)
+  expect(git('-C', root, 'branch', '--show-current')).toBe('equipo')
+  expect(git('-C', root, 'remote', 'get-url', 'origin')).toBe('example.invalid')
 })

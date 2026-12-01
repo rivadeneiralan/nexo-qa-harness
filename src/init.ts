@@ -3,7 +3,8 @@ import { chooseRepos } from './repos.js'
 import { memoryPlan } from './memory.js'
 import { confirm, multiselect, select, text } from '@clack/prompts'
 import { stringify } from 'yaml'
-import { join } from 'node:path'
+import { chooseDestination, gettingStarted, installAt, namePackage } from './destination.js'
+import { basename, join } from 'node:path'
 import { configName, manifestName, readManifest, manifest, readProject } from './project.js'
 import { discover } from './discovery.js'
 import { chooseIntegrations } from './stories.js'
@@ -32,6 +33,7 @@ export async function init(root = process.cwd()) {
   ] }))
   let files: Files = new Map()
   let executable = new Set<string>()
+  let destination
   let seed
   if (mode === 'seed') {
     const source = await chooseSource()
@@ -46,6 +48,9 @@ export async function init(root = process.cwd()) {
     files = result.files
     executable = result.executable
     seed = result.seed
+    destination = await chooseDestination(root)
+    root = destination.root
+    if (destination.create) namePackage(files, basename(root))
   }
   const discovery = mode === 'libre' ? undefined : await discover(root, files)
   if (mode === 'adopt' && discovery && !discovery.framework)
@@ -82,6 +87,11 @@ export async function init(root = process.cwd()) {
   await checkPlan(root, files, originals)
   console.log([...files.keys()].join('\n'))
   if (!answer(await confirm({ message: '¿Querés aplicar estos cambios?', initialValue: false }))) throw new Error('Operación cancelada.')
-  await applyPlan(root, files, originals, executable)
+  const install = () => applyPlan(root, files, originals, executable)
+  if (destination) {
+    await installAt(destination, install)
+    return 'Nexo ya está configurado en este proyecto.\n' + gettingStarted(root, files, assistants)
+  }
+  await install()
   return 'Nexo ya está configurado en este proyecto.'
 }
