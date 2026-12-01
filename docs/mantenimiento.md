@@ -7,11 +7,11 @@
 Si no tenés un paquete listo para instalar, necesitás acceso al repositorio, Git, Node.js 24 o superior y npm:
 
 ```sh
-git clone --branch develop https://github.com/rivadeneiralan/nexo-qa-harness.git
+git clone --branch main https://github.com/rivadeneiralan/nexo-qa-harness.git
 cd nexo-qa-harness
 npm ci
 npm pack
-npm install -g ./nexo-qa-harness-0.2.0.tgz
+npm install -g ./nexo-qa-harness-0.2.0-beta.0.tgz
 nexo --version
 ```
 
@@ -92,7 +92,7 @@ Cada entrada necesita un `id` único, `name` y `path` relativa. `technologies` y
 
 ## Actualizar Nexo
 
-1. Instalá el nuevo tarball con `npm install -g ./nexo-qa-harness-VERSION.tgz`, reemplazando VERSION por la versión real.
+1. Instalá la versión del canal beta con `npm install -g nexo-qa-harness@beta`. Si generaste un tarball local, instalá el archivo que indicó `npm pack`.
 2. Ejecutá `nexo update` dentro de cada proyecto.
 3. Revisá el plan y confirmá.
 
@@ -114,4 +114,4 @@ Las configuraciones locales y los artefactos de historias se excluyen de Git. Re
 
 Desde el código fuente ejecutá `npm ci`, `npm run typecheck`, `npm run build` y `npm test`. Las pruebas normales utilizan temporales, fixtures sintéticas y Git local. Generá el paquete con `npm pack`.
 
-[Benchmark de modelos y esfuerzo](benchmark.md).
+[Benchmark de modelos y esfuerzo en el repositorio de desarrollo](https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/docs/benchmark.md).
