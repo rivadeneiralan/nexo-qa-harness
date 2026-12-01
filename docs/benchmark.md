@@ -1,5 +1,7 @@
 # Evaluar las recomendaciones de Nexo
 
+[Volver al README](../README.md)
+
 Desde el repositorio de desarrollo, ejecutá `node benchmark/run.mjs list`. Hay casos de requisitos, diseño, automatización, revisión, regresión, informe y recuperación. `node benchmark/run.mjs prepare review` copia los insumos de ese caso a una carpeta temporal y devuelve la consigna y la huella. La carpeta contiene únicamente material sintético. El evaluador conserva la rúbrica en `benchmark/suite.json`. Mantenela fuera de la sesión evaluada.
 
 ## Comparar una actividad
