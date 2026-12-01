@@ -14,8 +14,8 @@
 
 ## Criterios de aceptación
 
-- [ ] Se puede pasar de una auditoría a la preparación y ejecución de escenarios, retomar trabajo pendiente y elegir casos para automatizar sin repetir todo el flujo.
-- [ ] Se reutilizan datos y herramientas de prueba existentes cuando son compatibles; un ambiente o conector no autorizado no se utiliza. La rama analizada no se presenta como versión desplegada sin verificación.
-- [ ] Casos sintéticos ejercitan PASS, FAIL, pendiente y bloqueado; solo la ejecución observada produce PASS/FAIL. Los hallazgos de análisis permanecen separados.
-- [ ] En un framework de ejemplo existente, los casos autorizados se incorporan respetando sus convenciones, se ejecutan con su runner y pueden revisarse de forma independiente. Libre no instala automatización.
-- [ ] Pruebas offline validan continuidad de estado y selección de capacidades; cuando haya acceso a un entorno real autorizado, se comprueba un flujo representativo y se informa cualquier limitación sin versionar informes.
+- [x] Se puede pasar de una auditoría a la preparación y ejecución de escenarios, retomar trabajo pendiente y elegir casos para automatizar sin repetir todo el flujo.
+- [x] Se reutilizan datos y herramientas de prueba existentes cuando son compatibles; un ambiente o conector no autorizado no se utiliza. La rama analizada no se presenta como versión desplegada sin verificación.
+- [x] Casos sintéticos ejercitan PASS, FAIL, pendiente y bloqueado; solo la ejecución observada produce PASS/FAIL. Los hallazgos de análisis permanecen separados.
+- [x] En un framework de ejemplo existente, los casos autorizados se incorporan respetando sus convenciones, se ejecutan con su runner y pueden revisarse de forma independiente. Libre no instala automatización.
+- [x] Pruebas offline validan continuidad de estado y selección de capacidades; cuando haya acceso a un entorno real autorizado, se comprueba un flujo representativo y se informa cualquier limitación sin versionar informes.

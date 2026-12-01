@@ -1,4 +1,4 @@
-version: 2
+version: 3
 date: '2026-11-30'
 status: provisional
 sources:
@@ -70,3 +70,9 @@ activities:
     profile: detailed
     skill: functional-audit
     reason: Contrasta requisitos, cambios y contratos entre componentes seleccionados.
+  - id: functional-validation
+    name: Preparar datos y validar escenarios funcionales
+    modes: [seed, adopt, libre]
+    profile: standard
+    skill: functional-validation
+    reason: Contrasta el comportamiento observado con cada criterio en el ambiente autorizado.

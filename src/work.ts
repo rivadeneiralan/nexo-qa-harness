@@ -6,6 +6,7 @@ import { markdownStory, remoteStory, readInput, storyFields, type Story } from '
 
 const base = '.nexo/stories/'
 const contextFiles: Record<string, string[]> = {
+  'functional-validation': ['casos', 'estado', 'reglas', 'evidencias'],
   'functional-audit': ['aclaraciones', 'reglas', 'cambios', 'casos'],
   'requirements-review': ['aclaraciones', 'reglas'],
   'test-design': ['aclaraciones', 'reglas', 'casos'],
@@ -73,6 +74,8 @@ export async function workContext(root: string, key: string, activity?: string) 
   if (!data || digest(data) !== latest.snapshot) throw new Error('La revisión cambió. Contrastala con la fuente original.')
   const notes = activity ? contextFiles[activity] : ['estado']
   const references = [source, ...notes.map(note => dir + note + '.md')]
+  const results = dir + 'validaciones.json'
+  if ((!activity || ['functional-validation', 'test-reporting', 'test-automation', 'automation-review', 'regression-analysis'].includes(activity)) && await localFile(root, results)) references.push(results)
   if (activity === 'test-automation' || activity === 'automation-review') references.push('.nexo/context/testing.md')
   return { key, revision: latest.snapshot, changed: latest.changed, references }
 }

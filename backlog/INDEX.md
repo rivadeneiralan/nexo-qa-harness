@@ -33,7 +33,7 @@ Las historias contienen alcance y criterios de aceptación. El índice registra 
 | NEX-19 | [Repositorios del producto y ramas de prueba](NEX-19-product-repositories.md) | 02, 04, 08, 10 | Verificada con Git local en Windows |
 | NEX-20 | [Discovery y reutilización de capacidades existentes](NEX-20-capability-discovery.md) | 04, 05, 19 | Verificada con proyectos sintéticos en Windows |
 | NEX-21 | [Auditoría funcional de historias y análisis de impacto](NEX-21-functional-audit.md) | 13, 15, 16, 17, 19, 20 | Verificada con historia y dos repositorios sintéticos |
-| NEX-22 | [Preparación de datos y validación funcional asistida](NEX-22-functional-validation.md) | 07, 15, 17, 20, 21 | Pendiente |
+| NEX-22 | [Preparación de datos y validación funcional asistida](NEX-22-functional-validation.md) | 07, 15, 17, 20, 21 | Verificada con ejecución local sintética. Sin ambiente externo autorizado |
 | NEX-23 | [Utilidades complementarias de QA bajo demanda](NEX-23-optional-utilities.md) | 08, 16, 20, 22 | Pendiente |
 
 Cada historia incluye criterios de aceptación. Implementar y verificar incrementalmente; no crear infraestructura extra para completar una historia.
