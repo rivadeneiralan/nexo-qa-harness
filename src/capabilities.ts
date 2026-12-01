@@ -1,10 +1,11 @@
+import { projectSignals, type SignalIndex } from './project-signals.js'
 import { join } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { discover } from './discovery.js'
-import { statIfPresent } from './install.js'
+import { applyPlan, pathParts, statIfPresent, type Files } from './install.js'
 import { localFile } from './native.js'
 import { readProject } from './project.js'
-import { privateDir, writePrivate } from './private.js'
+import { privateDir, privatePlan } from './private.js'
 import { readRepos, verifyRepo } from './repos.js'
 
 export const capabilities = ['stories', 'changes', 'runner', 'api', 'web', 'mobile', 'data', 'mocks', 'accessibility', 'matrix'] as const
@@ -26,7 +27,7 @@ async function manifestText(root: string, name: string) {
   return info?.isFile() && info.size <= 512 * 1024 ? readFile(path, 'utf8') : undefined
 }
 
-export async function inventory(root: string, scope = 'qa') {
+async function frameworkInventory(root: string, scope: string) {
   const evidence = new Map<Capability, Set<string>>(capabilities.map(c => [c, new Set()]))
   const add = (c: Capability, source: string) => evidence.get(c)!.add(source)
   const scripts: string[] = [], warnings: string[] = []
@@ -72,20 +73,98 @@ export async function inventory(root: string, scope = 'qa') {
     host: 'Desconocido desde el CLI. En la sesión actual verificá herramientas, permisos y conexión antes de usar navegador, MCP o CLI.' }
 }
 
+const frameworkFiles = ['package.json', 'requirements.txt', 'pyproject.toml', 'pytest.ini', 'playwright.config.ts', 'playwright.config.js', 'playwright.config.mjs',
+  'fixtures', 'factories', '__mocks__', 'clients', 'tests/fixtures', 'conftest.py', 'pict-model.txt', '.git']
+interface SourceCache {
+  index: SignalIndex
+  frameworkKey: string
+  framework: Awaited<ReturnType<typeof frameworkInventory>>
+}
+
+async function collect(root: string, scope: string, previous?: SourceCache, additional?: string) {
+  const extra = new Set(previous?.index.extra)
+  if (additional) extra.add(additional)
+  const { index, resources, sources, configuration } = await projectSignals(root, previous?.index, [...extra])
+  const structure = await Promise.all(frameworkFiles.map(async path => {
+    if (index.files[path]) return index.files[path].stamp
+    if (path.startsWith('tests/') && !(await statIfPresent(join(root, 'tests')))?.isDirectory()) return false
+    const info = await statIfPresent(join(root, path))
+    return !!info && !info.isSymbolicLink()
+  }))
+  const frameworkKey = JSON.stringify(structure)
+  const framework = previous?.frameworkKey === frameworkKey ? previous.framework : await frameworkInventory(root, scope)
+  if (framework.warnings.includes('Revisá el formato de package.json.') && previous) {
+    framework.scripts = previous.framework.scripts
+    if (!framework.warnings.includes('Los scripts del último manifest legible requieren confirmación.'))
+      framework.warnings.push('Los scripts del último manifest legible requieren confirmación.')
+  }
+  const rows = structuredClone(framework.capabilities)
+  for (const [capability, path] of sources) {
+    const row = rows.find(r => r.capability === capability)!
+    if (!row.sources.includes(path)) row.sources.push(path)
+    if (row.status === 'sin indicios') row.status = 'detectado'
+  }
+  return { cache: { index, frameworkKey, framework }, result: { ...framework, capabilities: rows, resources, configuration } }
+}
+
+export async function inventory(root: string, scope = 'qa') {
+  return (await collect(root, scope)).result
+}
+
+export const cacheName = (scope: string) => scope === 'qa' ? 'sources' : 'sources-' + scope
+
+export async function refreshInventory(qa: string, root = qa, scope = 'qa', additional?: string) {
+  const name = cacheName(scope)
+  const previous = await localFile(qa, privateDir + name + '.json')
+  const { cache, result } = await collect(root, scope, previous && JSON.parse(previous.toString()), additional)
+  const project = await readProject(qa)
+  const output = { ...result, integrations: Object.fromEntries(['jira', 'azure'].map(name =>
+    [name, project?.config.integrations?.[name] ? 'configurado; verificá acceso en la sesión' : 'no configurado'])) }
+  const files: Files = new Map(), originals: Files = new Map()
+  const outputName = scope === 'qa' ? 'capabilities' : 'capabilities-' + scope
+  const stored = await localFile(qa, privateDir + outputName + '.json')
+  for (const [key, old, data] of [[name, previous, cache], [outputName, stored, output]] as const) {
+    if (JSON.stringify(data, null, 2) + '\n' === old?.toString()) continue
+    await privatePlan(qa, key, data, files, originals)
+    const path = privateDir + key + '.json'
+    if (old) originals.set(path, old)
+    else originals.delete(path)
+  }
+  await applyPlan(qa, files, originals)
+  return { result: output, versions: Object.fromEntries(Object.entries(cache.index.files).map(([path, entry]) => [path, entry.stamp])) }
+}
+
+export function changedSources(previous: Record<string, string>, current: Record<string, string>) {
+  return [...new Set([...Object.keys(previous), ...Object.keys(current)])].filter(path => previous[path] !== current[path])
+}
+
 export async function capabilitiesCommand(args: string[], root = process.cwd()) {
   const project = await readProject(root)
   if (!project) throw new Error('Ejecutá nexo init en este proyecto.')
+  let additional: string | undefined
+  if (args.at(-2) === 'track') {
+    additional = args.at(-1)!
+    pathParts(additional)
+    if (!/\.(?:md|[cm]?[jt]sx?|py|json|ya?ml|toml|ini|csv)$/.test(additional) || /(?:^|\/)(?:\.nexo|\.env|secrets?|credentials?)(?:[./]|$)/i.test(additional))
+      throw new Error('Elegí la fuente de configuración o prueba que consultaste.')
+    args = args.slice(0, -2)
+  }
   if (args.length === 2 && args[0] === 'repo') {
     const repo = (await readRepos(root)).find(r => r.id === args[1])
     if (!repo) throw new Error('Elegí un repositorio de nexo repos.')
     await verifyRepo(repo)
-    return JSON.stringify(await inventory(repo.path, repo.id), null, 2)
+    const { result, versions } = await refreshInventory(root, repo.path, repo.id, additional)
+    const baseline = await localFile(root, privateDir + 'discovery.json')
+    const reviewed = baseline && JSON.parse(baseline.toString()).versions?.[repo.id]
+    const changed = reviewed ? changedSources(reviewed, versions) : []
+    return JSON.stringify({ ...result, discovery: { status: !reviewed ? 'inicial' : changed.length ? 'revisión parcial' : 'vigente', changed } }, null, 2)
   }
   if (args.length && !(args.length === 1 && args[0] === 'refresh')) throw new Error('Usá nexo capabilities [refresh] o nexo capabilities repo ID.')
-  const cached = !args.length && await localFile(root, privateDir + 'capabilities.json')
-  if (cached) return cached.toString()
-  const result = { ...await inventory(root), integrations: Object.fromEntries(['jira', 'azure'].map(name =>
-    [name, project.config.integrations?.[name] ? 'configurado; verificá acceso en la sesión' : 'no configurado'])) }
-  await writePrivate(root, 'capabilities', result)
-  return JSON.stringify(result, null, 2)
+  return JSON.stringify((await refreshInventory(root, root, 'qa', additional)).result, null, 2)
+}
+
+export async function bootstrapSummary(root: string) {
+  const { result } = await refreshInventory(root)
+  return 'Inventario local actualizado en .nexo/local/capabilities.json. Requisitos detectados: ' +
+    (result.configuration.required.join(', ') || 'ninguno por ahora') + '.'
 }

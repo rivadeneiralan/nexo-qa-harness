@@ -60,7 +60,10 @@ test('las dos entradas de ayuda comparten el logo; la versión permanece procesa
   }
 })
 
-test('el README reproduce el recurso ASCII', () => {
+test('el README muestra el logo original como imagen con ancho limitado', () => {
   const readme = readFileSync('README.md', 'utf8').replaceAll('\r\n', '\n')
-  expect(readme).toContain('```text\n' + ascii.replaceAll('\r\n', '\n').trimEnd() + '\n```')
+  expect(readme).toContain('<img src="https://cdn.jsdelivr.net/npm/nexo-qa-harness@beta/docs/nexo.png" alt="NEXO by alanRivadeneira" width="600">')
+  const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as { files: string[] }
+  expect(manifest.files).toContain('docs/nexo.png')
+  expect(readFileSync('docs/nexo.png').subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
 })

@@ -1,3 +1,4 @@
+import { sanitized } from './environment.js'
 import { readFile } from 'node:fs/promises'
 
 interface Run { status: string; duration?: number; retry?: number; attachments?: { path?: string }[]; errors?: { message?: string }[] }
@@ -25,6 +26,12 @@ export function playwrightResults(report: { suites: Suite[]; errors?: { message?
 
 export async function resultsCommand(file: string) {
   const raw = await readFile(file, 'utf8')
-  try { return JSON.stringify(playwrightResults(JSON.parse(raw), file), null, 2) }
+  try {
+    const report = playwrightResults(JSON.parse(raw),file)
+    const excerpt = (s:string | undefined) => s?.split(/\r?\n/)[0].slice(0,240)
+    report.errors = report.errors?.map(excerpt)
+    for (const item of report.tests) for (const run of item.attempts) run.errors = run.errors?.map(excerpt)
+    return JSON.stringify(await sanitized(process.cwd(),report),null,2)
+  }
   catch { throw new Error('Reporte Playwright inválido. Revisá el JSON o analizá la evidencia como texto local.') }
 }

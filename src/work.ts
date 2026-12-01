@@ -1,3 +1,10 @@
+import { auditDiscovery } from './context.js'
+import { sanitized } from './environment.js'
+import { recall } from './learnings.js'
+import { progress } from './progress.js'
+import { readdir } from 'node:fs/promises'
+import { join } from 'node:path'
+import { pathParts, statIfPresent } from './install.js'
 import { readJira } from './jira.js'
 import { digest, localFile } from './native.js'
 import { applyPlan, type Files } from './install.js'
@@ -15,13 +22,15 @@ const contextFiles: Record<string, string[]> = {
   'regression-analysis': ['cambios', 'casos', 'evidencias'],
   'test-reporting': ['casos', 'estado', 'evidencias']
 }
-interface Revision { snapshot: string; date: string; changed: string[] }
+interface Revision { snapshot: string; functional?: string; affectedCriteria?: string[]; date: string; changed: string[] }
 const hashPattern = /^[0-9a-f]{64}$/
 
 export async function saveSnapshot(root: string, identity: string[], story: Story, original: unknown, revision?: unknown) {
   const key = digest(JSON.stringify(identity))
   const dir = base + key + '/'
-  const data = JSON.stringify({ identity, story, revision, original }, null, 2) + '\n'
+  const snapshotData = await sanitized(root, { story, revision, original })
+  story = snapshotData.story
+  const data = JSON.stringify({ identity, ...snapshotData }, null, 2) + '\n'
   const snapshot = digest(data)
   const path = dir + 'revisiones/' + snapshot + '.json'
   const index = dir + 'historial.json'
@@ -43,11 +52,13 @@ export async function saveSnapshot(root: string, identity: string[], story: Stor
   }
   if (!existing) files.set(path, data)
   let changed: string[] = []
+  let previousStory: Story | undefined
   if (previous) {
     if (!hashPattern.test(previous.snapshot)) throw new Error('Revisá el historial de la historia.')
     const old = await localFile(root, dir + 'revisiones/' + previous.snapshot + '.json')
     if (!old || digest(old) !== previous.snapshot) throw new Error('Falta la revisión original o cambió su contenido.')
     const prior = JSON.parse(old.toString()).story
+    previousStory = prior
     changed = Object.keys({ ...prior, ...story }).filter(k =>
       JSON.stringify(prior[k]) !== JSON.stringify(story[k as keyof Story]))
     if (!changed.length) changed.push('fuente o revisión')
@@ -55,14 +66,61 @@ export async function saveSnapshot(root: string, identity: string[], story: Stor
     for (const note of new Set(Object.values(contextFiles).flat()))
       files.set(dir + note + '.md', '# ' + note + '\n\n')
   }
-  history.push({ snapshot, date: new Date().toISOString(), changed })
+  const functionalChange = changed.some(k => ['title', 'description', 'criteria', 'comments'].includes(k))
+  let functional = previous && !functionalChange ? previous.functional ?? previous.snapshot : snapshot
+  if (functionalChange && history.some(item => (item.functional ?? item.snapshot) === functional))
+    functional = digest(snapshot + ':' + history.length)
+  if (previous && previousStory?.criterionIds && story.criterionIds && functionalChange) {
+    // Solo los criterios dedicados sin otros cambios funcionales permiten conservar casos verificados.
+    const otherChange = changed.some(k => ['title', 'description', 'comments'].includes(k))
+    if (!otherChange) {
+      const stable = previousStory.criterionIds.filter(id => story.criterionIds!.includes(id))
+      const matrix = dir + 'validaciones.json'
+      const old = await localFile(root, matrix)
+      if (old) {
+        const cases = JSON.parse(old.toString()) as { revision: string; criterion: string }[]
+        const keep = cases.filter(c => c.revision === (previous.functional ?? previous.snapshot) && stable.includes(c.criterion))
+        if (keep.length) {
+          files.set(matrix, JSON.stringify([...cases, ...keep.map(c => ({ ...c, revision: functional }))], null, 2) + '\n')
+          originals.set(matrix, old)
+        }
+      }
+    }
+  }
+  const priorIds = previousStory?.criterionIds ?? []
+  const nextIds = story.criterionIds ?? []
+  const affectedCriteria = functionalChange ? [...new Set([...priorIds.filter(id => !nextIds.includes(id)), ...nextIds.filter(id => !priorIds.includes(id))])] : []
+  history.push({ snapshot, functional, affectedCriteria, date: new Date().toISOString(), changed })
   files.set(index, JSON.stringify(history, null, 2) + '\n')
   if (raw) originals.set(index, raw)
   await applyPlan(root, files, originals)
-  return { key, path, changed, ...(previous ? { pendiente: 'Revisá los casos y resultados asociados al snapshot anterior.' } : {}) }
+  return { key, path, changed, ...(previous && functionalChange ? { pendiente: 'Revisá los casos y resultados asociados al snapshot anterior.' } : {}) }
+}
+
+export async function resolveKey(root: string, reference: string) {
+  if (hashPattern.test(reference)) return reference
+  if (!/^[A-Z][A-Z0-9_]*-[1-9]\d*$|^\d+$/.test(reference)) throw new Error('Revisá la identidad y la actividad.')
+  const integrations = (await readProject(root))?.config.integrations
+  if (reference.includes('-') && integrations?.jira) return digest(JSON.stringify(['jira', integrations.jira.instance, reference]))
+  if (/^\d+$/.test(reference) && integrations?.azure) return digest(JSON.stringify(['azure', integrations.azure.organization, integrations.azure.project, reference]))
+  const directory = join(root, base)
+  const found = []
+  if ((await statIfPresent(join(root, '.nexo')))?.isDirectory() && (await statIfPresent(directory))?.isDirectory()) {
+    for (const key of await readdir(directory)) {
+      if (!hashPattern.test(key)) continue
+      const raw = await localFile(root, base + key + '/historial.json')
+      const snapshot = raw && JSON.parse(raw.toString()).at(-1)?.snapshot
+      if (!snapshot || !hashPattern.test(snapshot)) continue
+      const data = await localFile(root, base + key + '/revisiones/' + snapshot + '.json')
+      if (data && JSON.parse(data.toString()).story.id === reference) found.push(key)
+    }
+  }
+  if (found.length !== 1) throw new Error(found.length ? 'Hay varias historias con esa clave. Elegí su origen o identidad.' : 'Primero recuperá la historia con la integración configurada.')
+  return found[0]
 }
 
 export async function workContext(root: string, key: string, activity?: string) {
+  key = await resolveKey(root, key)
   if (!hashPattern.test(key) || activity && !Object.hasOwn(contextFiles, activity)) throw new Error('Revisá la identidad y la actividad.')
   const dir = base + key + '/'
   const history = await localFile(root, dir + 'historial.json')
@@ -74,39 +132,69 @@ export async function workContext(root: string, key: string, activity?: string) 
   if (!data || digest(data) !== latest.snapshot) throw new Error('La revisión cambió. Contrastala con la fuente original.')
   const notes = activity ? contextFiles[activity] : ['estado']
   const references = [source, ...notes.map(note => dir + note + '.md')]
+  const findings = dir + 'hallazgos.json'
+  if ((!activity || ['functional-audit', 'test-design', 'functional-validation', 'test-reporting'].includes(activity)) && await localFile(root, findings)) references.push(findings)
   const results = dir + 'validaciones.json'
-  if ((!activity || ['functional-validation', 'test-reporting', 'test-automation', 'automation-review', 'regression-analysis'].includes(activity)) && await localFile(root, results)) references.push(results)
-  if (activity === 'test-automation' || activity === 'automation-review') references.push('.nexo/context/testing.md')
-  return { key, revision: latest.snapshot, changed: latest.changed, references }
+  if ((!activity || ['test-design', 'functional-audit', 'functional-validation', 'test-reporting', 'test-automation', 'automation-review', 'regression-analysis'].includes(activity)) && await localFile(root, results)) references.push(results)
+  if (activity) references.push('.nexo/context/project.md', '.nexo/context/testing.md', '.nexo/local/capabilities.json')
+  const state = await progress(root, dir, latest.functional ?? latest.snapshot)
+  if (state.current.length || state.review.length) references.push(state.path)
+  const cases = JSON.parse((await localFile(root, results))?.toString() ?? '[]') as { id: string; revision: string; attempts: { status: string }[] }[]
+  const caseStates = cases.filter(c => c.revision === (latest.functional ?? latest.snapshot)).map(c => ({ id: c.id, state: c.attempts.at(-1)?.status ?? 'pendiente' }))
+  const story = JSON.parse(data.toString()).story
+  const topics = [story.id, ...(story.metadata?.labels ?? [])].filter((t): t is string => typeof t === 'string')
+  const antecedents = await recall(root, topics)
+  return { key, antecedents, affectedCriteria: latest.affectedCriteria ?? [], progress: activity ? { next: state.next, path: state.path } : state, caseStates, revision: latest.functional ?? latest.snapshot, snapshot: latest.snapshot, changed: latest.changed, references }
 }
 
 export async function workCommand(args: string[], root = process.cwd()) {
   const project = await readProject(root)
   if (!project) throw new Error('Ejecutá nexo init en este proyecto.')
+  if (args[0] === 'start' && args.length === 2) {
+    const reference = args[1]
+    const provider = /^\d+$/.test(reference) ? 'azure' : 'jira'
+    if (!project.config.integrations?.[provider] && /^[A-Z][A-Z0-9_]*-[1-9]\d*$/.test(reference) && await localFile(root, reference + '.md'))
+      args = ['start', 'local', reference + '.md']
+    else args = ['start', provider, reference]
+  }
   const [action, provider, id] = args
-  if (action === 'resume' && args.length === 2 || action === 'context' && args.length === 3)
-    return JSON.stringify(await workContext(root, provider, id), null, 2)
-  const direct = provider === 'jira' && args.length === 4 && args[3] === '--acli'
+  if (action === 'resume' && args.length === 2 || action === 'context' && args.length === 3) {
+    const packet = await workContext(root, provider, id)
+    const discovery = !id || id === 'functional-audit' ? await auditDiscovery(root, packet.key) : undefined
+    return JSON.stringify({ ...packet, discovery }, null, 2)
+  }
+  if (action === 'record' && args.length === 2) {
+    const context = await workContext(root, provider)
+    return JSON.stringify(await progress(root, base + context.key + '/', context.revision, await readInput()), null, 2)
+  }
+  const direct = provider === 'jira' && args.length === 4 && ['--acli', 'mcp-unavailable'].includes(args[3])
   if (action !== 'start' || args.length !== 3 && !direct) throw new Error('Usá nexo work start local|jira|azure <referencia>, resume <identidad> o context <identidad> <actividad>.')
   if (provider === 'local') {
+    pathParts(id)
+    if (!id.toLowerCase().endsWith('.md')) throw new Error('Elegí una historia Markdown (.md).')
     const file = await localFile(root, id)
     if (!file) throw new Error('No encontramos el archivo local.')
     const markdown = file.toString()
-    return JSON.stringify(await saveSnapshot(root, [provider, id], markdownStory(id, markdown), markdown), null, 2)
+    const identity = [provider, id]
+    const discovery = await auditDiscovery(root, digest(JSON.stringify(identity)))
+    const snapshot = await saveSnapshot(root, identity, markdownStory(id, markdown), markdown)
+    return JSON.stringify({ ...snapshot, discovery }, null, 2)
   }
   if (provider !== 'jira' && provider !== 'azure') throw new Error('Revisá el origen de la historia.')
   const scope = project.config.integrations?.[provider]
   if (!scope) throw new Error('La integración no está configurada en el proyecto.')
-  const raw = direct ? readJira(scope, id) : await readInput()
+  const raw = direct || provider === 'jira' && scope.method === 'acli' ? readJira(scope, id, args[3] === 'mcp-unavailable' ? args[3] : undefined) : await readInput()
   const story = remoteStory(provider, raw)
   if (story.id !== id) throw new Error('La clave recibida difiere de la solicitada.')
   const identity = provider === 'jira' ? [provider, scope.instance, id] : [provider, scope.organization, scope.project, id]
   if (provider === 'jira' && (!story.url || new URL(story.url).origin !== scope.instance))
     throw new Error('No pudimos verificar el sitio de la historia.')
   if (provider === 'azure' && (raw.fields?.['System.TeamProject'] !== scope.project ||
-      !story.url || new URL(story.url).hostname !== 'dev.azure.com' ||
-      decodeURIComponent(new URL(story.url).pathname.split('/')[1]) !== scope.organization))
+    !story.url || new URL(story.url).hostname !== 'dev.azure.com' ||
+    decodeURIComponent(new URL(story.url).pathname.split('/')[1]) !== scope.organization))
     throw new Error('No pudimos verificar el proyecto de Azure.')
   const original = storyFields(provider, raw)
-  return JSON.stringify(await saveSnapshot(root, identity, story, original, raw.rev ?? raw.fields?.updated ?? raw.fields?.['System.ChangedDate']), null, 2)
+  const discovery = await auditDiscovery(root, digest(JSON.stringify(identity)))
+  const snapshot = await saveSnapshot(root, identity, story, original, raw.rev ?? raw.fields?.updated ?? raw.fields?.['System.ChangedDate'])
+  return JSON.stringify({ ...snapshot, discovery }, null, 2)
 }

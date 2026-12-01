@@ -1,3 +1,7 @@
+import { learningCommand } from './learnings.js'
+import { issueCommand } from './issues.js'
+import { setup } from './setup.js'
+import { confirmContext } from './context.js'
 import { utilitiesCommand } from './utilities.js'
 import { validationCommand } from './validation.js'
 import { auditCommand } from './audit.js'
@@ -22,6 +26,7 @@ export { version }
 const help = `Uso: nexo <comando>
   configure  Configurar el catálogo predeterminado de plantillas
   init       Preparar el proyecto
+  setup      Reconfigurar las secciones que elijas
   memory enable|disable  Conectar o desconectar la memoria local
   jira configure  Elegir la instancia y el método de lectura de Jira
   utilities [acción]  Consultar o habilitar utilidades complementarias
@@ -34,6 +39,8 @@ const help = `Uso: nexo <comando>
   activities [actividad]  Consultar actividades y recomendaciones del proyecto
   work       Iniciar o retomar una historia y consultar su contexto
   story      Leer Markdown o normalizar una respuesta de Jira/Azure
+  learning confirm|recall  Confirmar o recuperar reglas del proyecto
+  issue CLAVE draft|release|verify  Preparar y verificar un issue vinculado con el asistente
   results    Normalizar un reporte JSON de Playwright
   update     Actualizar los recursos gestionados
   --help     Mostrar esta ayuda
@@ -41,6 +48,23 @@ const help = `Uso: nexo <comando>
 
 export async function run(args: string[]) {
   const [command, ...extra] = args
+  if (extra.length === 1 && extra[0] === '--help') {
+    const line = help.split('\n').find(s => s.trimStart().split(/\s+/)[0] === command)
+    const usage: Record<string, string> = {
+      work: 'work start CLAVE | work start local ARCHIVO.md | work resume CLAVE | work context CLAVE ACTIVIDAD | work record CLAVE',
+      audit: 'audit CLAVE [REPO BASE CAMBIO | refresh REPO CONFIRMACIÓN [RAMA] | finding | summary]',
+      validate: 'validate CLAVE [matrix | design | revise | plan | preflight | observe | import | block | select | link]',
+      activities: 'activities [ACTIVIDAD] [--json]', capabilities: 'capabilities [refresh | confirm [ID_REPO ...] | track RUTA | repo ID [track RUTA]]',
+      utilities: 'utilities [for CAPACIDAD | enable ID | disable ID | matrix ARCHIVO | data SEMILLA CANTIDAD [LOCALE]]'
+    }
+    if (line && command) return 'Uso: nexo ' + (usage[command] ?? line.trimStart())
+  }
+  if (command === 'capabilities' && extra[0] === 'confirm') {
+    if (extra.slice(1).some(id => !/^[a-f0-9]{64}$/.test(id))) throw new Error('Indicá solo los IDs de los repositorios relevados.')
+    return confirmContext(process.cwd(), extra.slice(1))
+  }
+  if (command === 'learning') return learningCommand(extra)
+  if (command === 'issue') return issueCommand(extra)
   if (command === 'utilities') return utilitiesCommand(extra)
   if (command === 'validate') return validationCommand(extra)
   if (command === 'audit') return auditCommand(extra)
@@ -52,7 +76,13 @@ export async function run(args: string[]) {
     return 'Guardamos la configuración de Jira.'
   }
   if (command === 'delegate') return delegation(extra)
-  if (command === 'activities' && extra.length <= 1) return activitiesCommand(extra[0])
+  if (command === 'activities') {
+    const args = extra.filter(s => s !== '--json')
+    if (args.length > 1) throw new Error('Usá nexo activities [actividad] [--json].')
+    const data = await activitiesCommand(args[0])
+    if (!process.stdout.isTTY || extra.includes('--json')) return data
+    return JSON.parse(data).activities.map((a: { id: string; name: string }) => a.id + ' · ' + a.name).join('\n') + '\nUtilidades bajo demanda: nexo utilities for matrix|data|web|mobile.'
+  }
   if (command === 'work') return workCommand(extra)
   if (command === 'story') return storyCommand(extra)
   if (command === 'results' && extra.length === 1) return resultsCommand(extra[0])
@@ -72,6 +102,7 @@ export async function run(args: string[]) {
       if (logo) console.log(logo)
       return init()
     }
+    case 'setup': return setup()
     case 'update': return update()
     default: throw new Error('Comando desconocido. Consultá nexo --help.')
   }

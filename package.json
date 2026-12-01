@@ -1,6 +1,6 @@
 {
   "name": "nexo-qa-harness",
-  "version": "0.2.0-beta.4",
+  "version": "0.2.0-beta.5",
   "license": "MIT",
   "description": "Procedimientos y contexto local de QA para asistentes nativos",
   "repository": {
@@ -22,6 +22,7 @@
     "docs/historias.md",
     "docs/mantenimiento.md",
     "docs/utilidades.md",
+    "docs/nexo.png",
     "nexo logo ascii.txt"
   ],
   "scripts": {

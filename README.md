@@ -1,28 +1,4 @@
-```text
-      +++       +++
-       +++     +++              +@@@@++      +@@@@++    +@@@@@@@@@@@@@@+ ++@@@@+      ++@@@@+    ++@@@@@@@@@@++
-          ++ ++                 +@@@@@++     +@@@@@+  ++@@@@@@@@@@@@@@@+ +@@@@@+      +@@@@@+   +@@@@@@@@@@@@@@++
-          ++ ++                 +@@@@@@+++   +@@@@@+ +@@@@@@@@@@@@@@@@@+ +@@@@@+++   ++@@@@@+ ++@@@@@@@@@@@@@@@@@+
-    @@@@@@@@@@@@@@@@@@          +@@@@@@@@++  +@@@@@+ +@@@@@+++++++++++++ +@@@@@@@+++++@@@@@@+ +@@@@@++++++++@@@@@+
-   @@@@@@@@@@@@@@@@@@@@         +@@@@@@@@@@+++@@@@@+ +@@@@@+             +++@@@@@@++@@@@@@+++ +@@@@@+      +@@@@@+
-  @@@@               @@         +@@@@@@@@@@@++@@@@@+ +@@@@@+++++++++       +++@@@@@@@@@@+++   +@@@@@+      +@@@@@+
-@@@ @@   +++    +++  @@         +@@@@@+@@@@@@@@@@@@+ +@@@@@@@@@@@@@@+        +++@@@@@@@++     +@@@@@+      +@@@@@+
-@@@ @@   +++    +++  @@   +++   +@@@@@+++@@@@@@@@@@+ +@@@@@@@@@@@@@@+         ++@@@@@@+++     +@@@@@+      +@@@@@+
-@@@ @@       +++     @@  +++++  +@@@@@+ +++@@@@@@@@+ +@@@@@@@@@@@@@++       ++@@@@@@@@@@+++   +@@@@@+      +@@@@@+
-  @@@@               @@  +++++  +@@@@@+   ++@@@@@@@+ +@@@@@+++++++++      ++@@@@@@@+@@@@@@+++ +@@@@@+      +@@@@@+
-   @@@@@@@@@@@@@@@@@@@@   +++   +@@@@@+     ++@@@@@+ +@@@@@+             +@@@@@@@+++++@@@@@@+ +@@@@@+      +@@@@@+
-     @@@@@@@@@@@@@@@@      +    +@@@@@+      +@@@@@+ +@@@@@@@@@@@@@@@@@+ +@@@@@+++   ++@@@@@+ +@@@@@@@@@@@@@@@@@@+
-                           @@   +@@@@@+      +@@@@@+ ++@@@@@@@@@@@@@@@@+ +@@@@@+      +@@@@@+ +++@@@@@@@@@@@@@@@++
-   @@@ @@@@@@@@@@@   @@@@ @@    +@@@@@+      +@@@@@+  +++@@@@@@@@@@@@@@+ +@@@@@+      +@@@@@+   ++@@@@@@@@@@@@++
-  @@@  @@       @@  @@@@@@@     +++++++      +++++++    ++++++++++++++++ +++++++      +++++++     +++++++++++++
- @@@   @@ +++++ @@
-@@     @@ +++++ @@              by alanRivadeneira
-@@     @@@@@@@@@@@
-        @@@@@@@@@
-        @@     @@
-        @@     @@
-       @@@@   @@@@
-```
+<img src="https://cdn.jsdelivr.net/npm/nexo-qa-harness@beta/docs/nexo.png" alt="NEXO by alanRivadeneira" width="600">
 
 # Nexo QA Harness
 
@@ -79,7 +55,13 @@ flowchart TD
 
 Al terminar, el wizard te indica cómo entrar al proyecto, abrir el asistente que elegiste y pedirle una primera tarea. Podés consultar el estado del proyecto con `nexo doctor` y ver el detalle de cada recurso con `nexo doctor --verbose`.
 
-> Auditá la historia QA-123. Revisá los criterios y los cambios asociados en los repositorios del producto. Proponé los escenarios de prueba.
+Empezá con tu clave. En la primera auditoría el asistente completa el contexto del proyecto. Cuando retomás, revisa las fuentes que cambiaron.
+
+> Auditar QA-123
+
+Acordá los criterios y la matriz con el asistente. Nexo contrasta los cambios de los componentes seleccionados y registra lo observado en las pruebas autorizadas. Podés pedir «Retomá QA-123», elegir casos para automatizar, seguir en Chrome o revisar un borrador de issue.
+
+Para cambiar asistentes, repositorios, integraciones o ambientes más adelante, ejecutá `nexo setup`.
 
 [Preparar el asistente y Engram](docs/asistentes.md) · [Probar con una historia local](docs/historias.md#markdown-local)
 

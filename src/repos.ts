@@ -21,6 +21,10 @@ export function gitRead(path: string, args: string[]) {
     'GIT_OPTIONAL_LOCKS=0', 'GIT_TERMINAL_PROMPT=0', 'git', '-C', share.path, ...args] : ['-C', path, ...args]
   const result = spawnSync(command, gitArgs, { encoding: 'utf8', env, timeout: share ? 30000 : 8000,
     maxBuffer: 2 * 1024 * 1024, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  if (result.status !== 0 && /dubious ownership/i.test(result.stderr ?? ''))
+    throw new Error('Git no reconoce al propietario de este clon. Confirmá la ubicación y revisá su confianza en la sesión actual.')
+  if (result.status !== 0 && /permission denied|access is denied|authentication failed/i.test(result.stderr ?? ''))
+    throw new Error('Git denegó el acceso. Revisá los permisos del clon y la sesión autorizada para el remoto.')
   if (share && result.status !== 0) throw new Error('Revisá la distribución con wsl -l -q, el acceso a la carpeta y la referencia con Git dentro de ' + share.distro + '.')
   if (result.status !== 0) throw new Error('Git no pudo consultar la ruta o referencia. Revisá el acceso a ' + path)
   return result.stdout.trimEnd()

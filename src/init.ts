@@ -1,4 +1,5 @@
-import { privatePlan } from './private.js'
+import { bootstrapSummary } from './capabilities.js'
+import { privatePlan, privacyPlan } from './private.js'
 import { chooseRepos } from './repos.js'
 import { memoryPlan, prepareEngram } from './memory.js'
 import { confirm, multiselect, select, text } from '@clack/prompts'
@@ -88,6 +89,7 @@ export async function init(root = process.cwd()) {
     const selected = await chooseRepos(root)
     if (selected.length) await privatePlan(root, 'repos', selected, files, originals)
   }
+  await privacyPlan(root, files, originals)
   await planNative(root, assistants, mode, files, originals, hashes)
   files.set(manifestName, manifest(hashes))
   files.set(configName, stringify({ ...previous, mode, assistants, seed, discovery, integrations, memory }))
@@ -104,5 +106,5 @@ export async function init(root = process.cwd()) {
   const install = () => applyPlan(root, files, originals, executable)
   if (destination) await installAt(destination, install)
   else await install()
-  return 'Nexo ya está configurado en este proyecto.\n' + gettingStarted(root, assistants, destination ? files : undefined)
+  return 'Nexo ya está configurado en este proyecto.\n' + await bootstrapSummary(root) + '\n' + gettingStarted(root, assistants, destination ? files : undefined)
 }

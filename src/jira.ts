@@ -44,7 +44,7 @@ export function methodOf(jira: Jira) {
   return method
 }
 
-function acli(args: string[]) {
+export function acli(args: string[]) {
   const p = spawnSync('acli', args, { encoding: 'utf8', timeout: 15000, maxBuffer: 4 * 1024 * 1024,
     windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
   const code = (p.error as NodeJS.ErrnoException)?.code

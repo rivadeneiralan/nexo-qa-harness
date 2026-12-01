@@ -1,0 +1,77 @@
+import { cacheName, changedSources, refreshInventory } from './capabilities.js'
+import { readRepos, verifyRepo } from './repos.js'
+import { digest, localFile } from './native.js'
+import { writePrivate } from './private.js'
+
+export const projectNotes = ['.nexo/context/project.md', '.nexo/context/testing.md']
+
+async function noteHashes(root: string) {
+  const notes = await Promise.all(projectNotes.map(name => localFile(root, name)))
+  if (notes.some(note => !note || !note.toString().trim() || /Documentá alcance, fuentes|pendientes de verificar\.|Revisá historias, diseñá casos/.test(note.toString()))) return
+  return notes.map(note => digest(note!))
+}
+
+export async function contextStatus(root: string) {
+  const hashes = await noteHashes(root)
+  const record = await localFile(root, '.nexo/local/discovery.json')
+  if (hashes && record) {
+    try {
+      if (JSON.stringify(hashes) === JSON.stringify(JSON.parse(record.toString()).notes)) return 'Contexto confirmado.'
+      return 'El contexto relevado tiene notas modificadas. Revisá esas fuentes al retomar la auditoría.'
+    } catch { return 'Revisá el registro de discovery y confirmá nuevamente los documentos de contexto.' }
+  }
+  return 'Contexto pendiente. Se completa al iniciar la primera auditoría.'
+}
+
+interface Review { notes: string[]; versions?: Record<string, Record<string, string>> }
+
+async function relatedRepos(root: string, key?: string) {
+  if (!key) return new Set<string>()
+  const raw = await localFile(root, '.nexo/stories/' + key + '/progreso.json')
+  const entries: { kind: string; id: string }[] = JSON.parse(raw?.toString() ?? '[]')
+  return new Set(entries.filter(e => e.kind === 'asociación' && /^git-[a-f0-9]{64}$/.test(e.id)).map(e => e.id.slice(4)))
+}
+
+async function sourceVersions(root: string, selected: Set<string>) {
+  const versions: Record<string, Record<string, string>> = { qa: (await refreshInventory(root)).versions }
+  const unavailable: string[] = []
+  if (!selected.size) return { versions, unavailable }
+  for (const repo of await readRepos(root)) {
+    if (!selected.has(repo.id) || !await localFile(root, '.nexo/local/' + cacheName(repo.id) + '.json')) continue
+    try {
+      await verifyRepo(repo)
+      versions[repo.id] = (await refreshInventory(root, repo.path, repo.id)).versions
+    } catch { unavailable.push(repo.id) }
+  }
+  return { versions, unavailable }
+}
+
+export async function auditDiscovery(root: string, key?: string) {
+  const { versions, unavailable } = await sourceVersions(root, await relatedRepos(root, key))
+  const record = await localFile(root, '.nexo/local/discovery.json')
+  const previous: Review | undefined = record && JSON.parse(record.toString())
+  const changed: { scope: string; path: string }[] = []
+  if (previous) {
+    for (const [index, path] of projectNotes.entries()) {
+      const note = await localFile(root, path)
+      if (!note || digest(note) !== previous.notes[index]) changed.push({ scope: 'qa', path })
+    }
+    for (const [scope, files] of Object.entries(versions)) {
+      const old = previous.versions?.[scope] ?? {}
+      for (const path of changedSources(old, files)) changed.push({ scope, path })
+    }
+  }
+  return { status: !previous ? 'inicial' : changed.length ? 'revisión parcial' : 'vigente',
+    changed, unavailable, inventory: '.nexo/local/capabilities.json' }
+}
+
+export async function confirmContext(root: string, selected: string[] = []) {
+  const notes = await noteHashes(root)
+  if (!notes) throw new Error('Completá el contexto de proyecto y testing con las convenciones que verificaste.')
+  const old = await localFile(root, '.nexo/local/discovery.json')
+  const { versions } = await sourceVersions(root, new Set(selected))
+  if (selected.some(id => !Object.hasOwn(versions, id))) throw new Error('Verificá el inventario del repositorio con nexo capabilities repo ID antes de confirmarlo.')
+  const previous: Review | undefined = old && JSON.parse(old.toString())
+  await writePrivate(root, 'discovery', { notes, versions: { ...previous?.versions, ...versions } }, old ?? null)
+  return 'Guardamos la revisión del contexto confirmado.'
+}

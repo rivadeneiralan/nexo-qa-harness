@@ -1,5 +1,8 @@
 import { lstat, mkdir, open, readFile, rename, rmdir, unlink, writeFile, rm } from 'node:fs/promises'
-import { randomUUID } from 'node:crypto'
+import { tmpdir } from 'node:os'
+import { realpath } from 'node:fs/promises'
+import { setTimeout as delay } from 'node:timers/promises'
+import { createHash, randomUUID } from 'node:crypto'
 import { dirname, join, relative, sep } from 'node:path'
 
 export type Files = Map<string, string | Buffer>
@@ -46,8 +49,56 @@ async function replace(path: string, content: string | Buffer) {
   } finally { await rm(temp, { force: true }) }
 }
 
-export async function applyPlan(root: string, files: Files, originals: Files = new Map(), executable = new Set<string>()) {
+export async function applyPlan(root: string, files: Files, originals: Files = new Map(), executable = new Set<string>(), removals: Files = new Map()) {
+  if (!files.size && !removals.size) return
+  await withProjectLock(root, () => applyLocked(root, files, originals, executable, removals))
+}
+
+async function withProjectLock(root: string, operation: () => Promise<void>) {
+  const location = await realpath(root)
+  const identity = process.platform === 'win32' ? location.toLowerCase() : location
+  const lock = join(tmpdir(), 'nexo-write-' + createHash('sha256').update(identity).digest('hex') + '.lock')
+  // Serializá la comprobación y el reemplazo para detectar planes concurrentes basados en la misma revisión.
+  const deadline = Date.now() + 5000
+  for (;;) {
+    try {
+      await writeFile(lock, String(process.pid), { flag: 'wx', mode: 0o600 })
+      break
+    } catch (err) {
+      if ((err as NodeJS.ErrnoException).code !== 'EEXIST') throw err
+      if (Date.now() >= deadline) throw new Error('Hay una escritura pendiente. Si el proceso indicado ya terminó, quitá ' + lock + ' y reintentá.')
+      await delay(30)
+    }
+  }
+  try {
+    await operation()
+  } finally { await unlink(lock) }
+}
+
+// Anexar al archivo privado evita copiar su contenido a un temporal fuera de las exclusiones de Git.
+export async function appendLocalEntries(root: string, name: string, previous: Buffer | undefined, suffix: string, isPrivate: () => Promise<boolean>) {
+  await withProjectLock(root, async () => {
+    const files: Files = new Map([[name, suffix]])
+    await checkPlan(root, files, previous ? new Map([[name, previous]]) : undefined)
+    if (!await isPrivate()) throw new Error('Revisá la exclusión de Git antes de completar ' + name + '.')
+    if (!previous) return applyLocked(root, files, new Map(), new Set(), new Map())
+    const handle = await open(join(root, name), 'r+')
+    try {
+      if (!(await handle.readFile()).equals(previous)) throw new Error('Cambió ' + name + '. Retomá el caso.')
+      try {
+        await handle.writeFile(suffix)
+      } catch (error) {
+        await handle.truncate(previous.length)
+        throw error
+      }
+    } finally { await handle.close() }
+  })
+}
+
+async function applyLocked(root: string, files: Files, originals: Files, executable: Set<string>, removals: Files) {
   await checkPlan(root, files, originals)
+  await checkPlan(root, removals, removals)
+  const removed: string[] = []
   const written: string[] = []
   const createdDirs: string[] = []
   try {
@@ -68,11 +119,18 @@ export async function applyPlan(root: string, files: Files, originals: Files = n
         written.push(target)
         continue
       }
-      const handle = await open(target, 'wx', executable.has(name) ? 0o777 : 0o666)
+      const mode = /(?:^|\/)\.env(?:\.|$)/.test(name) ? 0o600 : 0o666
+      const handle = await open(target, 'wx', executable.has(name) ? 0o777 : mode)
       written.push(target)
       try { await handle.writeFile(content) } finally { await handle.close() }
     }
+    for (const [name, original] of removals) {
+      await checkPlan(root, new Map([[name, original]]), removals)
+      await unlink(join(root, name))
+      removed.push(name)
+    }
   } catch (err) {
+    for (const name of removed) await writeFile(join(root, name), removals.get(name)!, { flag: 'wx' })
     for (const target of written.reverse()) {
       const original = originals.get(relative(root, target).split(sep).join('/'))
       if (original !== undefined) await replace(target, original)

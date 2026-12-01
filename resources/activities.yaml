@@ -1,5 +1,5 @@
-version: 4
-date: '2026-11-30'
+version: 5
+date: '2026-12-01'
 status: provisional
 sources:
   - https://learn.chatgpt.com/docs/agent-configuration/subagents
@@ -17,72 +17,132 @@ profiles:
     claude: {model: sonnet, effort: high, fallback: host}
 activities:
   - id: read-story
+    inputs: [clave y origen]
+    outputs: [snapshot]
+    dependencies: []
+    next: requirements-review
+    access: lectura
     name: Leer una historia
     modes: [seed, adopt, libre]
     profile: deterministic
     reason: La lectura y la normalización usan herramientas.
   - id: project-discovery
+    inputs: [proyecto]
+    outputs: [contexto confirmado]
+    dependencies: []
+    next: requirements-review
+    access: lectura
     name: Relevar el proyecto
     modes: [seed, adopt, libre]
-    profile: light
+    profile: detailed
     skill: project-discovery
     reason: Releva indicios y contrasta archivos del proyecto.
   - id: requirements-review
+    inputs: [snapshot y antecedentes]
+    outputs: [criterios refinados y dudas]
+    dependencies: [read-story]
+    next: test-design
+    access: análisis
     name: Revisar requisitos
     modes: [seed, adopt, libre]
     profile: standard
     skill: requirements-review
     reason: Identifica ambigüedades y criterios comprobables.
   - id: test-design
+    inputs: [criterios y riesgos]
+    outputs: [plan y matriz]
+    dependencies: [requirements-review]
+    next: functional-audit
+    access: diseño
     name: Diseñar casos de prueba
     modes: [seed, adopt, libre]
     profile: detailed
     skill: test-design
     reason: Relaciona criterios, casos límite y resultados esperados.
   - id: test-automation
+    inputs: [IDs elegidos y framework]
+    outputs: [referencias de pruebas]
+    dependencies: [test-design]
+    next: automation-review
+    access: escritura autorizada
     name: Implementar automatización
     modes: [seed, adopt]
     profile: detailed
     skill: test-automation
     reason: Integra casos aprobados con las convenciones del framework.
   - id: automation-review
+    inputs: [pruebas y matriz]
+    outputs: [observaciones de revisión]
+    dependencies: [test-automation]
+    next: test-reporting
+    access: lectura
     name: Revisar código y cobertura
     modes: [seed, adopt]
     profile: detailed
     skill: automation-review
     reason: Contrasta cambios y evidencia original en una revisión independiente.
   - id: regression-analysis
+    inputs: [ejecuciones y cambios]
+    outputs: [impacto de regresión]
+    dependencies: []
+    next: test-reporting
+    access: análisis
     name: Analizar regresiones
     modes: [seed, adopt]
     profile: standard
     skill: regression-analysis
     reason: Contrasta resultados del runner con los cambios.
   - id: test-reporting
+    inputs: [conclusiones y ejecuciones]
+    outputs: [resumen y opciones]
+    dependencies: []
+    next: elección del QA
+    access: lectura
     name: Generar un informe
     modes: [seed, adopt, libre]
-    profile: light
+    profile: standard
     skill: test-reporting
     reason: Resume resultados trazables y pendientes.
 
   - id: functional-audit
+    inputs: [matriz preliminar y referencias]
+    outputs: [conclusiones por criterio y riesgos]
+    dependencies: [read-story]
+    next: functional-validation
+    access: análisis
     name: Auditar el impacto funcional de una historia
     modes: [seed, adopt, libre]
     profile: detailed
     skill: functional-audit
     reason: Contrasta requisitos, cambios y contratos entre componentes seleccionados.
   - id: functional-validation
+    inputs: [casos y ambiente autorizado]
+    outputs: [observaciones por ID]
+    dependencies: [test-design]
+    next: test-reporting
+    access: ejecución autorizada
     name: Preparar datos y validar escenarios funcionales
     modes: [seed, adopt, libre]
     profile: standard
     skill: functional-validation
     reason: Contrasta el comportamiento observado con cada criterio en el ambiente autorizado.
   - id: pairwise-matrix
+    inputs: [modelo confirmado]
+    outputs: [filas combinatorias]
+    dependencies: []
+    next: test-design
+    access: diseño
     name: Generar una matriz combinatoria
     modes: [seed, adopt, libre]
     profile: deterministic
     requiresUtility: pict
     reason: PICT combina los parámetros y restricciones confirmados en el modelo.
   - id: synthetic-data
+    inputs: [esquema y locale]
+    outputs: [datos de prueba]
+    dependencies: []
+    next: functional-validation
+    access: diseño
     name: Generar datos sintéticos con semilla
     modes: [seed, adopt, libre]
     profile: deterministic

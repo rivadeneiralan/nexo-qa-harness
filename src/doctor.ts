@@ -1,3 +1,4 @@
+import { contextStatus } from './context.js'
 import { utilitiesReport } from './utilities.js'
 import { readRepos, repoReport, summarizeRepos } from './repos.js'
 import { memoryPlan } from './memory.js'
@@ -23,6 +24,7 @@ export async function doctor(version: string, verbose = false) {
   } catch { report.push('La configuración del catálogo es inválida. Revisala con nexo configure.') }
   if (project) {
     const { mode, integrations } = project.config
+    report.push(await contextStatus(root))
     report.push('Modo: ' + workModes.find(option => option.value === mode)?.label)
     for (const name of ['.nexo/context/project.md', '.nexo/context/testing.md'])
       report.push(name + (await localFile(root, name) ? ' disponible' : ' ausente'))
@@ -50,6 +52,7 @@ export async function doctor(version: string, verbose = false) {
     } catch (err) { report.push((err as Error).message) }
     try {
       for (const u of await utilitiesReport(root)) report.push(u.id + ': ' + u.status)
+      report.push('Utilidades bajo demanda: consultá nexo utilities for matrix, data, web o mobile.')
     } catch { report.push('Revisá la selección local de utilidades.') }
     if (integrations?.azure) report.push('Azure seleccionado. Acceso remoto sin comprobar.')
     try {

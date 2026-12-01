@@ -9,7 +9,7 @@ import { localFile } from './native.js'
 import { privateDir, writePrivate } from './private.js'
 import { readProject } from './project.js'
 
-const utilities = {
+export const utilities = {
   pict: { capability: 'matrix', purpose: 'Matrices combinatorias con restricciones confirmadas', platforms: 'Windows, Linux y macOS',
     requires: 'Ejecutable pict en PATH', invocation: 'pict modelo.txt', source: 'https://github.com/microsoft/pict' },
   faker: { capability: 'data', purpose: 'Datos sintéticos reproducibles con semilla', platforms: 'Node.js compatible con la versión de Faker instalada',
@@ -89,17 +89,20 @@ export async function utilitiesCommand(args: string[], root = process.cwd()) {
     if (run.status !== 0) throw new Error('PICT no generó la matriz. Revisá el modelo y sus restricciones.')
     return run.stdout.trimEnd()
   }
-  if (action === 'data' && args.length === 3) {
+  if (action === 'data' && [3,4].includes(args.length)) {
     if (!enabled.includes('faker')) throw new Error('Primero elegí Faker.js con nexo utilities enable faker.')
     const seed = Number(target), count = Number(value)
     if (!/^\d+$/.test(target) || !Number.isSafeInteger(seed) || !Number.isInteger(count) || count < 1 || count > 1000)
       throw new Error('Indicá una semilla entera y una cantidad entre 1 y 1000.')
     const path = fakerPath(root)
     if (!path) throw new Error('Falta @faker-js/faker en el proyecto.')
-    const { Faker, en } = await import(pathToFileURL(path).href)
-    const faker = new Faker({ locale: [en] })
+    const library = await import(pathToFileURL(path).href)
+    const locale = args[3] ?? 'en'
+    if (!/^[a-z]{2}(?:_[A-Z]{2})?$/.test(locale) || !Object.hasOwn(library,locale))
+      throw new Error('Elegí un locale disponible en la versión de Faker instalada en el proyecto.')
+    const faker = new library.Faker({ locale: locale === 'en' ? [library.en] : [library[locale],library.en] })
     faker.seed(seed)
     return JSON.stringify(Array.from({ length: count }, () => ({ id: faker.string.uuid(), name: faker.person.firstName() })), null, 2)
   }
-  throw new Error('Usá nexo utilities [for CAPACIDAD|enable ID|disable ID|matrix ARCHIVO|data SEMILLA CANTIDAD].')
+  throw new Error('Usá nexo utilities [for CAPACIDAD|enable ID|disable ID|matrix ARCHIVO|data SEMILLA CANTIDAD [LOCALE]].')
 }
