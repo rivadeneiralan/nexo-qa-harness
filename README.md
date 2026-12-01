@@ -25,7 +25,7 @@ Abrí una terminal donde quieras trabajar, ejecutá `nexo init` y elegí cómo q
 
 Si elegís una plantilla, indicá el repositorio Git del equipo y la referencia que querés usar. Si ya guardaste un catálogo con `nexo configure`, podés usarlo o indicar otro solo para este proyecto. Después de elegir la plantilla, usá la carpeta actual o indicá dónde crear el nuevo proyecto. Las dependencias del framework se instalan por separado con los comandos de su README.
 
-Elegí tu asistente, revisá los archivos que propone el wizard y confirmá. Entrá al destino que muestra el wizard y ejecutá `codex` o `claude` según el asistente elegido. Por ejemplo, si la historia dice que la búsqueda debe ser «rápida», pedile al asistente: «Revisá la historia. ¿Qué criterio necesito aclarar antes de diseñar una prueba de rendimiento?». Podés probarlo con la [historia de ejemplo](examples/qa/historia.md).
+Elegí tu asistente, revisá los archivos que propone el wizard y confirmá. Entrá al destino que muestra el wizard y ejecutá `codex` o `claude` según el asistente elegido. Por ejemplo, si la historia dice que la búsqueda debe ser «rápida», pedile al asistente: «Revisá la historia. ¿Qué criterio necesito aclarar antes de diseñar una prueba de rendimiento?». Podés probarlo con la [historia de ejemplo del repositorio](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/qa/historia.md).
 
 ## Comandos de uso diario
 
