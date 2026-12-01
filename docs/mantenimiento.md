@@ -2,21 +2,6 @@
 
 [Volver al README](../README.md)
 
-## Obtener el paquete desde GitHub
-
-Si no tenés un paquete listo para instalar, necesitás acceso al repositorio, Git, npm y una versión de Node.js compatible con la CLI (20.19.x, 22 desde 22.12.0 o 24 en adelante):
-
-```sh
-git clone --branch main https://github.com/rivadeneiralan/nexo-qa-harness.git
-cd nexo-qa-harness
-npm ci
-npm pack
-npm install -g ./nexo-qa-harness-0.2.0-beta.1.tgz
-nexo --version
-```
-
-Si la versión cambió, utilizá el nombre que devuelve `npm pack`. La CLI queda instalada una sola vez y podés utilizarla desde diferentes proyectos.
-
 ## Crear un proyecto desde una plantilla
 
 1. Ejecutá `nexo init` desde una carpeta de trabajo.
@@ -41,7 +26,15 @@ Si comenzaste en QA funcional y luego incorporaste un framework, repetí `nexo i
 
 ## Repositorios del producto y ramas
 
-Durante el wizard, indicá dónde tenés clonados los repositorios de backend, frontend, BFF y microservicios. Seleccioná los componentes que querés que Nexo consulte.
+Durante el wizard, indicá dónde tenés clonados los repositorios de backend, frontend, BFF y microservicios. Seleccioná los componentes que querés que Nexo consulte. Podés pegar la ruta de un clon o la carpeta que contiene los clones como hijos directos.
+
+| Desde dónde ejecutás Nexo | Ejemplo de carpeta |
+|---|---|
+| PowerShell en Windows | `C:/Users/Alan/Desktop/repositorios` |
+| PowerShell con clones en Ubuntu | `\\wsl.localhost\Ubuntu\home\alan\repositorios` |
+| Terminal dentro de Ubuntu | `/home/alan/repositorios` |
+
+En Windows, usá `wsl -l -q` para consultar el nombre de tu distribución y abrí la ruta en el Explorador para comprobar el acceso. Nexo usa el Git de esa distribución para consultar sus clones. También podés ejecutar Nexo desde Ubuntu con Node y Git instalados allí. Si tus clones están en `/home/alan/repositorios`, indicá esa carpeta completa.
 
 Indicá la primera rama de prueba (por ejemplo `dev`) y, si corresponde, una segunda (por ejemplo `qa_branch`). Podés definir excepciones por repositorio. Nexo consulta las referencias locales, sin cambiar las ramas. La rama analizada no garantiza qué versión está desplegada.
 
@@ -92,7 +85,7 @@ Cada entrada necesita un `id` único, `name` y `path` relativa. `technologies` y
 
 ## Actualizar Nexo
 
-1. Instalá la versión del canal beta con `npm install -g nexo-qa-harness@beta`. Si generaste un tarball local, instalá el archivo que indicó `npm pack`.
+1. Instalá la última versión del canal beta con `npm install -g nexo-qa-harness@beta`.
 2. Ejecutá `nexo update` dentro de cada proyecto.
 3. Revisá el plan y confirmá.
 
@@ -112,6 +105,8 @@ Las configuraciones locales y los artefactos de historias se excluyen de Git. Re
 
 ## Desarrollo de Nexo
 
-Desde el código fuente ejecutá `npm ci`, `npm run typecheck`, `npm run build` y `npm test`. Las pruebas normales utilizan temporales, fixtures sintéticas y Git local. Generá el paquete con `npm pack`.
+Esta sección es para quienes mantienen o contribuyen a Nexo; no es necesaria para utilizarlo. El desarrollo se realiza en `develop` y las publicaciones se preparan desde `main`.
+
+Desde el código fuente ejecutá `npm ci`, `npm run typecheck`, `npm run build` y `npm test`. Las pruebas normales utilizan temporales, fixtures sintéticas y Git local. Si necesitás comprobar un cambio antes de publicar, generá el paquete con `npm pack` e instalá el archivo tarball resultante en un entorno de prueba.
 
 [Benchmark de modelos y esfuerzo en el repositorio de desarrollo](https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/docs/benchmark.md).

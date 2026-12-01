@@ -18,8 +18,8 @@ Los conectores se configuran mediante los mecanismos nativos del asistente. No n
 
 Engram permite recordar aprendizajes y decisiones entre sesiones. No reemplaza los requisitos originales ni los archivos de trabajo de Nexo.
 
-1. Instalá el binario compatible desde los [releases oficiales](https://github.com/Gentleman-Programming/engram/releases).
-2. Seleccionalo en `nexo init` o ejecutá `nexo memory enable`.
+1. Elegí **Memoria local con Engram** en `nexo init` o ejecutá `nexo memory enable`.
+2. Si falta el binario en Windows x64 o ARM64, podés elegir **Descargar Engram 3.7.2 desde GitHub**. Nexo verifica el SHA-256 y coloca `engram.exe` en `%APPDATA%\npm` si esa carpeta ya está en tu PATH y permite escritura. Revisá el destino antes de elegir. También podés instalarlo con Homebrew o Go cuando el asistente detecta uno de esos gestores. También podés descargar la versión estable para tu sistema, colocar el ejecutable en una carpeta de tu PATH y elegir **Ya lo instalé, volver a comprobar**. En Windows el archivo es `engram.exe`. Si cambiaste el PATH, elegí **Recordarme que lo conecte después**, abrí otra terminal y ejecutá `nexo memory enable`. [Instalación oficial](https://github.com/Gentleman-Programming/engram/blob/main/docs/INSTALLATION.md).
 3. Reiniciá el asistente, autorizá el servidor `nexo-engram` cuando corresponda y revisá su estado con `/mcp` y `nexo doctor`.
 
 Probá guardar un aprendizaje no sensible, cerrá la sesión y pedile al asistente que lo recupere. Comprobá que `mem_current_project` coincida con el proyecto configurado antes de consultar o guardar memorias.

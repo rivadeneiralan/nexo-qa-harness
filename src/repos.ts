@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process'
 import { readdir, realpath } from 'node:fs/promises'
-import { basename, isAbsolute, join, resolve } from 'node:path'
+import { wslShare, repoFolder } from './wsl.js'
+import { basename, isAbsolute, join } from 'node:path'
 import { multiselect, text } from '@clack/prompts'
 import { answer } from './ui.js'
 import { digest, localFile } from './native.js'
@@ -14,21 +15,49 @@ export function gitRead(path: string, args: string[]) {
   const env = { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' }
   for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY'])
     Reflect.deleteProperty(env, key)
-  const result = spawnSync('git', ['-C', path, ...args], { encoding: 'utf8', env, timeout: 8000,
+  const share = process.platform === 'win32' && wslShare(path)
+  const command = share ? 'wsl.exe' : 'git'
+  const gitArgs = share ? ['--distribution', share.distro, '--exec', 'env', 'GIT_NO_LAZY_FETCH=1',
+    'GIT_OPTIONAL_LOCKS=0', 'GIT_TERMINAL_PROMPT=0', 'git', '-C', share.path, ...args] : ['-C', path, ...args]
+  const result = spawnSync(command, gitArgs, { encoding: 'utf8', env, timeout: share ? 30000 : 8000,
     maxBuffer: 2 * 1024 * 1024, windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
+  if (share && result.status !== 0) throw new Error('Revisá la distribución con wsl -l -q, el acceso a la carpeta y la referencia con Git dentro de ' + share.distro + '.')
   if (result.status !== 0) throw new Error('Git no pudo consultar la ruta o referencia. Revisá el acceso a ' + path)
   return result.stdout.trimEnd()
 }
-function repoId(path: string) { return digest(process.platform === 'win32' ? path.toLowerCase() : path) }
+function repoId(path: string) {
+  if (process.platform !== 'win32') return digest(path)
+  const share = wslShare(path)
+  return digest(share ? share.distro.toLowerCase() + ':' + share.path : path.toLowerCase())
+}
+
+function matchesRepo(path: string, id: string) {
+  return repoId(path) === id || process.platform === 'win32' && !!wslShare(path) && digest(path.toLowerCase()) === id
+}
+
+async function realFolder(path: string) {
+  try { return await realpath(path) } catch (err) {
+    const share = process.platform === 'win32' && wslShare(path)
+    if (!share) throw err
+    // Algunos recursos UNC admiten lectura pero no la consulta nativa de ruta final de Windows.
+    const result = spawnSync('wsl.exe', ['--distribution', share.distro, '--exec', 'realpath', '-e', '--', share.path],
+      { encoding: 'utf8', timeout: 30000, windowsHide: true })
+    const linux = result.stdout?.trimEnd()
+    if (result.status !== 0 || !linux?.startsWith('/')) throw err
+    return join('\\\\wsl.localhost', share.distro, linux)
+  }
+}
 
 export async function verifyRepo(repo: Repo) {
-  if (!isAbsolute(repo.path) || repoId(await realpath(repo.path)) !== repo.id || !await statIfPresent(join(repo.path, '.git')) ||
-      repoId(await realpath(gitRead(repo.path, ['rev-parse', '--show-toplevel']))) !== repo.id)
-    throw new Error('Revisá la ubicación del repositorio en nexo repos configure.')
+  const invalid = 'Revisá la ubicación del repositorio en nexo repos configure.'
+  if (!isAbsolute(repo.path) || !matchesRepo(await realFolder(repo.path), repo.id) || !await statIfPresent(join(repo.path, '.git'))) throw new Error(invalid)
+  const top = gitRead(repo.path, ['rev-parse', '--show-toplevel'])
+  const share = process.platform === 'win32' && wslShare(repo.path)
+  if (share ? share.path !== top : repoId(await realpath(top)) !== repo.id) throw new Error(invalid)
 }
 
 export async function discoverRepos(folder: string) {
-  const root = await realpath(folder).catch(() => { throw new Error('No pudimos abrir la carpeta indicada. Revisá la ruta y el acceso.') })
+  const root = await realFolder(folder).catch(() => { throw new Error(wslShare(folder) ? 'No pudimos abrir la carpeta de WSL. Revisá el nombre con wsl -l -q y probá abrir la ruta en el Explorador.' : 'No pudimos abrir la carpeta indicada. Revisá la ruta y el acceso.') })
   const paths = [root]
   if (!await statIfPresent(join(root, '.git'))) {
     const dirs = await readdir(root, { withFileTypes: true })
@@ -36,10 +65,15 @@ export async function discoverRepos(folder: string) {
   }
   const repos: Repo[] = []
   for (const path of paths) {
-    if (!await statIfPresent(join(path, '.git'))) continue
-    const repo = { path, id: repoId(path), branches: [] }
-    await verifyRepo(repo)
-    repos.push(repo)
+    try {
+      if (!await statIfPresent(join(path, '.git'))) continue
+      const repo = { path, id: repoId(path), branches: [] }
+      await verifyRepo(repo)
+      repos.push(repo)
+    } catch (err) {
+      if (path === root) throw err
+      console.log('No pudimos consultar ' + path + '. ' + (err as Error).message)
+    }
   }
   return repos
 }
@@ -66,7 +100,7 @@ export async function readRepos(root: string): Promise<Repo[]> {
   try {
     const list = JSON.parse(raw.toString())
     if (Array.isArray(list) && list.every(r => r && typeof r.path === 'string' && isAbsolute(r.path) &&
-      repoId(r.path) === r.id && Array.isArray(r.branches) && [1, 2].includes(r.branches.length) && r.branches.every(branchName))) return list
+      matchesRepo(r.path, r.id) && Array.isArray(r.branches) && [1, 2].includes(r.branches.length) && r.branches.every(branchName))) return list
   } catch { /* El diagnóstico se muestra sin volcar rutas ni JSON. */ }
   throw new Error('Revisá la configuración local de repositorios.')
 }
@@ -80,7 +114,7 @@ export async function repoReport(repos: Repo[]) {
         try { return branchRef(repo, name) } catch (err) { return { name, error: (err as Error).message } }
       })
       rows.push({ ...repo, branches })
-    } catch { rows.push({ ...repo, error: 'Repositorio inaccesible o movido.' }) }
+    } catch (err) { rows.push({ ...repo, error: 'Repositorio inaccesible o movido. ' + (err as Error).message }) }
   }
   return rows
 }
@@ -95,33 +129,36 @@ async function askBranches(defaults: string[] = []) {
 }
 
 export async function chooseRepos(root: string, existing: Repo[] = []) {
-  const candidates = new Map(existing.map(r => [r.id, r]))
+  const candidates = new Map(existing.map(r => [repoId(r.path), r]))
   let first = true
   while (true) {
     const folder = answer(await text({ message: first ? '¿Dónde tenés clonados los repositorios del producto que validás?' :
       '¿Querés agregar otra carpeta o repositorio? Dejalo vacío para elegir.',
-      placeholder: first ? 'Indicá la carpeta donde tenés los repositorios de backend, frontend, BFF, microservicios y otros componentes relacionados. Nexo podrá consultarlos para analizar cambios e identificar posibles afectaciones.' : undefined,
+      placeholder: process.platform === 'win32' ? 'C:/Users/Alan/Desktop/repositorios o \\\\wsl.localhost\\Ubuntu\\home\\alan\\repositorios' : '/home/alan/repositorios',
       defaultValue: '' }))
     if (!folder.trim()) break
-    const found = await discoverRepos(resolve(root, folder.trim()))
-    if (!found.length) console.log('No encontramos repositorios aquí. Indicá otra carpeta o un repositorio concreto.')
-    for (const repo of found) if (!candidates.has(repo.id)) candidates.set(repo.id, repo)
+    let found
+    try { found = await discoverRepos(repoFolder(root, folder)) }
+    catch (err) { console.log((err as Error).message); continue }
+    if (!found.length) console.log('Elegí el clon o la carpeta que lo contiene directamente. También podés dejar la ruta vacía para seguir.')
+    for (const repo of found) if (!candidates.has(repoId(repo.path))) candidates.set(repoId(repo.path), repo)
     first = false
   }
   if (!candidates.size) return []
+  const byId = new Map([...candidates.values()].map(r => [r.id, r]))
   const ids = answer(await multiselect({ message: '¿Qué repositorios del producto querés consultar?', required: false,
     initialValues: existing.map(r => r.id), options: [...candidates.values()].map(r => ({ value: r.id, label: basename(r.path), hint: r.path })) }))
   if (!ids.length) return []
   const common = await askBranches(existing[0]?.branches)
   const exceptions = answer(await multiselect({ message: '¿Qué repositorios usan otras ramas?', required: false,
     initialValues: ids.filter(id => {
-      const saved = candidates.get(id)!.branches
+      const saved = byId.get(id)!.branches
       return saved.length > 0 && saved.join('\n') !== common.join('\n')
     }),
-    options: ids.map(id => ({ value: id, label: candidates.get(id)!.path })) }))
+    options: ids.map(id => ({ value: id, label: byId.get(id)!.path })) }))
   const selected: Repo[] = []
   for (const id of ids) {
-    const repo = candidates.get(id)!
+    const repo = byId.get(id)!
     const branches = exceptions.includes(id) ? await askBranches(repo.branches.length ? repo.branches : common) : common
     selected.push({ ...repo, branches })
   }

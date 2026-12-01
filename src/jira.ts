@@ -14,8 +14,22 @@ function origin(raw: string) {
   return url.origin
 }
 
+export function boardOrigin(raw: string) {
+  const url = URL.canParse(raw.trim()) ? new URL(raw.trim()) : undefined
+  if (!url || !/^https:\/\//i.test(raw.trim()) || url.protocol !== 'https:' || url.username || url.password)
+    throw new Error('Pegá una URL HTTPS de Jira sin usuario ni contraseña.')
+  return url.origin
+}
+
 export async function chooseJira(): Promise<Jira> {
-  const instance = origin(answer(await text({ message: '¿Cuál es el origen HTTPS de tu instancia de Jira?' })))
+  const raw = answer(await text({
+    message: 'Copiá y pegá la URL del tablero de Jira.',
+    placeholder: 'https://equipo.atlassian.net/jira/software/projects/QA/boards/1',
+    validate: value => {
+      try { boardOrigin(value ?? '') } catch (err) { return (err as Error).message }
+    }
+  }))
+  const instance = boardOrigin(raw)
   const method = answer(await select({ message: '¿Cómo querés leer Jira?', options: [
     { value: 'mcp', label: 'MCP del asistente' }, { value: 'acli', label: 'ACLI' },
     { value: 'mcp-acli', label: 'MCP con ACLI si el conector no está disponible' }

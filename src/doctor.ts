@@ -39,7 +39,7 @@ export async function doctor(version: string) {
         const plan = await memoryPlan(root, project.config.assistants, project.config.memory)
         report.push('Engram ' + plan.version + (plan.files.size ? ': revisá los registros con nexo memory enable.' : ': registros locales presentes. Verificá mem_current_project en el asistente.'))
       } catch (err) { report.push('Memoria opcional: ' + (err as Error).message) }
-    } else report.push('Memoria local deshabilitada.')
+    } else report.push(integrations?.engram ? 'Engram pendiente. Ejecutá nexo memory enable para conectarlo.' : 'Memoria local deshabilitada.')
     try {
       const repos = await repoReport(await readRepos(root))
       report.push(repos.length ? 'Repositorios del producto: ' + JSON.stringify(repos) : 'Sin repositorios del producto seleccionados.')
