@@ -114,6 +114,10 @@ export async function chooseRepos(root: string, existing: Repo[] = []) {
   if (!ids.length) return []
   const common = await askBranches(existing[0]?.branches)
   const exceptions = answer(await multiselect({ message: '¿Qué repositorios usan otras ramas?', required: false,
+    initialValues: ids.filter(id => {
+      const saved = candidates.get(id)!.branches
+      return saved.length > 0 && saved.join('\n') !== common.join('\n')
+    }),
     options: ids.map(id => ({ value: id, label: candidates.get(id)!.path })) }))
   const selected: Repo[] = []
   for (const id of ids) {
