@@ -10,7 +10,7 @@ Usá Codex o Claude Code con tu sesión habitual, sin contratar otro servicio de
 
 ### 1. Instalá Nexo
 
-Necesitás Node.js 24 o superior, npm y Codex o Claude Code. Para usar plantillas o consultar repositorios del producto, también necesitás Git.
+Necesitás npm, Codex o Claude Code y una versión compatible de Node.js. Podés usar Node 20 desde 20.19.0, Node 22 desde 22.12.0 o Node 24 en adelante. Para usar plantillas o consultar repositorios del producto, también necesitás Git.
 
 Para instalar la versión del canal beta, ejecutá:
 
@@ -19,7 +19,7 @@ npm install -g nexo-qa-harness@beta
 nexo --version
 ```
 
-Para instalar exactamente esta entrega, usá `npm install -g nexo-qa-harness@0.2.0-beta.0`. También podés [preparar el paquete desde GitHub](docs/mantenimiento.md#obtener-el-paquete-desde-github).
+Para instalar exactamente esta entrega, usá `npm install -g nexo-qa-harness@0.2.0-beta.1`. También podés [preparar el paquete desde GitHub](docs/mantenimiento.md#obtener-el-paquete-desde-github).
 
 ### 2. Configurá tu proyecto
 
@@ -102,6 +102,8 @@ Podés comenzar por la actividad que necesites y retomar una historia en otra se
 | [Backend QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/pytest/README.md) | Python, Pytest, Requests | APIs y microservicios. |
 | [Full Stack QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/playwright/README.md) | TypeScript, Playwright | API, BFF y frontend, juntos o por separado. |
 | [Mobile QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/mobile/README.md) | TypeScript, WebdriverIO, Appium | Android e iOS, según la plataforma. |
+
+Full Stack QA funciona con Node 20.19.5. La plantilla Mobile QA usa Node 24 para ejecutar sus pruebas TypeScript directamente.
 
 El catálogo de plantillas es un repositorio Git externo configurado por tu equipo. Estas son referencias listas para preparar un catálogo propio. Nexo materializa la plantilla sin su historial Git; después el framework pertenece a tu proyecto.
 

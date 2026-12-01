@@ -4,14 +4,14 @@
 
 ## Obtener el paquete desde GitHub
 
-Si no tenés un paquete listo para instalar, necesitás acceso al repositorio, Git, Node.js 24 o superior y npm:
+Si no tenés un paquete listo para instalar, necesitás acceso al repositorio, Git, npm y una versión de Node.js compatible con la CLI (20.19.x, 22 desde 22.12.0 o 24 en adelante):
 
 ```sh
 git clone --branch main https://github.com/rivadeneiralan/nexo-qa-harness.git
 cd nexo-qa-harness
 npm ci
 npm pack
-npm install -g ./nexo-qa-harness-0.2.0-beta.0.tgz
+npm install -g ./nexo-qa-harness-0.2.0-beta.1.tgz
 nexo --version
 ```
 

@@ -5,13 +5,13 @@ import { checkSession, methodOf } from './jira.js'
 import { spawnSync } from 'node:child_process'
 import { readSource } from './config.js'
 import { localFile } from './native.js'
-import { readProject } from './project.js'
+import { nodeRange, readProject } from './project.js'
 import { inspectResources } from './update.js'
 import { workModes } from './ui.js'
 
 export async function doctor(version: string) {
   const root = process.cwd()
-  const report = [`Nexo ${version} · Node ${process.version} · requiere Node 24+`]
+  const report = [`Nexo ${version} · Node ${process.version} · requiere Node ${nodeRange}`]
   const project = await readProject(root)
   for (const tool of ['git', 'codex', 'claude']) {
     const found = spawnSync(process.platform === 'win32' ? 'where.exe' : 'which', [tool], { stdio: 'ignore' }).status === 0
