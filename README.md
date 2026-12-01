@@ -12,14 +12,14 @@ Usá Codex o Claude Code con tu sesión habitual, sin contratar otro servicio de
 
 Necesitás Node.js 24 o superior, npm y Codex o Claude Code. Para usar plantillas o consultar repositorios del producto, también necesitás Git.
 
-Si recibiste el paquete de Nexo, instalalo una sola vez:
+Para instalar la versión del canal beta, ejecutá:
 
 ```sh
-npm install -g ./nexo-qa-harness-0.2.0.tgz
+npm install -g nexo-qa-harness@beta
 nexo --version
 ```
 
-¿Todavía no tenés el paquete? Seguí la [instalación desde GitHub](docs/mantenimiento.md#obtener-el-paquete-desde-github). Nexo aún no está publicado en un registro npm.
+Para instalar exactamente esta entrega, usá `npm install -g nexo-qa-harness@0.2.0-beta.0`. También podés [preparar el paquete desde GitHub](docs/mantenimiento.md#obtener-el-paquete-desde-github).
 
 ### 2. Configurá tu proyecto
 
@@ -148,7 +148,6 @@ Instalá el nuevo paquete con npm y ejecutá `nexo update` dentro de cada proyec
 | [Historias y validación funcional](docs/historias.md) | Jira, ACLI, Azure, auditoría y ejecución de pruebas. |
 | [Asistentes, memoria y agentes](docs/asistentes.md) | Codex, Claude Code, Engram, modelos y esfuerzo. |
 | [Utilidades complementarias](docs/utilidades.md) | Matrices, datos, testing web y mobile. |
-| [Benchmark](docs/benchmark.md) | Evaluar calidad y consumo de modelos. |
 
 Las pruebas locales y los recorridos sintéticos están verificados. Las integraciones reales, sesiones autenticadas y dispositivos requieren acceso autorizado y herramientas disponibles. No se considera aprobada una prueba que no se ejecutó.
 
