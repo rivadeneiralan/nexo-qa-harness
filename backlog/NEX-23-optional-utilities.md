@@ -13,11 +13,11 @@
 
 ## Criterios de aceptación
 
-- [ ] Se puede consultar qué utilidades tienen sentido para el proyecto según NEX-20. Un framework Playwright existente no provoca otra instalación predeterminada de Playwright.
-- [ ] Las utilidades seleccionadas pueden habilitarse o descartarse sin modificar herramientas ni configuración ajena; requisitos faltantes y restricciones del host se explican con precisión.
-- [ ] PICT o su combinación compatible genera una matriz verificable a partir de parámetros autorizados, y los datos sintéticos se pueden reproducir; los resultados esperados siguen dependiendo de las reglas confirmadas.
-- [ ] La exploración web/mobile se integra solo si hay necesidad y una herramienta autorizada disponible; un emulador web no se presenta como dispositivo nativo real. Las pruebas offline no requieren instalar SDKs, navegadores ni servidores externos.
-- [ ] Las herramientas adicionales no rompen los tres modos existentes y la documentación explica cómo utilizar o descartar cada utilidad efectivamente integrada.
+- [x] Se puede consultar qué utilidades tienen sentido para el proyecto según NEX-20. Un framework Playwright existente no provoca otra instalación predeterminada de Playwright.
+- [x] Las utilidades seleccionadas pueden habilitarse o descartarse sin modificar herramientas ni configuración ajena; requisitos faltantes y restricciones del host se explican con precisión.
+- [x] PICT o su combinación compatible genera una matriz verificable a partir de parámetros autorizados, y los datos sintéticos se pueden reproducir; los resultados esperados siguen dependiendo de las reglas confirmadas.
+- [x] La exploración web/mobile se integra solo si hay necesidad y una herramienta autorizada disponible; un emulador web no se presenta como dispositivo nativo real. Las pruebas offline no requieren instalar SDKs, navegadores ni servidores externos.
+- [x] Las herramientas adicionales no rompen los tres modos existentes y la documentación explica cómo utilizar o descartar cada utilidad efectivamente integrada.
 
 ## Referencias
 
