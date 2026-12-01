@@ -8,7 +8,7 @@
 2. Entrá a la raíz del proyecto inicializado y ejecutá `nexo doctor`.
 3. Abrí `codex` o `claude` e iniciá sesión con tu cuenta.
 4. Si el asistente solicita confiar en el proyecto, evaluá y autorizá ese acceso. En Codex, un proyecto sin confianza puede tener los agentes locales deshabilitados.
-5. Pedile: «Relevá el proyecto con Nexo y decime qué herramientas tenemos disponibles».
+5. Pedile «Auditar QA-123» con la clave de tu historia. En la primera auditoría el asistente completa el relevamiento. Si un caso requiere configuración, te indica el archivo local y los nombres pendientes. Completá los valores en tu equipo y retomá con la misma clave.
 
 Los conectores se configuran mediante los mecanismos nativos del asistente. No necesitás otra API key ni cambiar de aplicación.
 

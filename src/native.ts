@@ -14,7 +14,15 @@ export type Host = keyof typeof hosts
 export function digest(data: string | Buffer) {
   return createHash('sha256').update(data).digest('hex')
 }
-export const instruction = '<!-- nexo:qa -->\nPara tareas de QA, consultá .nexo/config.yaml y el contexto relevante en .nexo/context/. Consultá nexo activities para elegir la skill. Para delegar, prepará nexo delegate ACTIVIDAD [IDENTIDAD] y convocá al agente nativo indicado en una sesión nueva sin fork. Pasale solo ese contexto, el objetivo y las restricciones. Verificá las referencias originales y conservá las decisiones en la historia. Si no podés comprobar contexto independiente, permisos o perfil, informalo y ofrecé una sesión separada. Para revisión en Codex, si necesitás garantizar solo lectura, iniciá una sesión separada con permisos de solo lectura. Si configuraste memoria, verificá mem_current_project en nexo-engram contra memory.project antes de cada sesión. Si falta autorización, hay sincronización externa o captura automática activa, o el ámbito difiere, seguí con los archivos locales. Buscá por proyecto y tema antes de guardar aprendizajes confirmados. Conservá solo referencias y decisiones breves, sin secretos, conversaciones ni volcados. Contrastá cada recuerdo con su fuente vigente.\n<!-- /nexo:qa -->\n'
+const block = (host: Host) => '<!-- nexo:qa -->\nPara trabajar con Nexo, leé .nexo/hosts/' + host + '.md.\n<!-- /nexo:qa -->\n'
+export const instruction = block('codex')
+const guidance = [
+  'Cuando el QA pida «Auditar QA-123», aplicá functional-audit a esa clave. Para retomar, consultá nexo work resume CLAVE y aprovechá el trabajo vigente. Atendé discovery del inicio o la reanudación: aplicá project-discovery en esta sesión si es inicial y revisá solo las fuentes afectadas si es parcial.',
+  'Consultá el contexto de proyecto y las entradas, salidas, dependencias y permisos de la actividad en nexo activities --json. Conservá las notas en la historia y cerrá con el resultado y la siguiente decisión del QA.',
+  'Cuando sea útil delegar, nexo delegate ACTIVIDAD [CLAVE] prepara las referencias para el agente nativo. Usá contexto independiente con el objetivo y las restricciones de esa actividad. Verificá sus fuentes antes de incorporar las conclusiones.',
+  'Recuperá reglas confirmadas mediante work context o nexo learning recall TEMA. Si Engram está habilitado y autorizado, verificá mem_current_project contra memory.project y buscá por proyecto y tema. Ante sincronización externa, captura automática, permisos insuficientes o ámbito distinto, usá los archivos locales.',
+  'Contrastá los antecedentes con las fuentes actuales. Para confirmar o corregir un hecho compartible usá nexo learning confirm con id, topic, text, source, confirmed y shareable tras acordarlo con el QA. Conservá ejecuciones, notas privadas y preguntas en su historia.'
+].join('\n\n')
 
 export async function localFile(root: string, name: string) {
   const parts = pathParts(name)
@@ -28,7 +36,7 @@ export async function localFile(root: string, name: string) {
   }
 }
 
-export async function nativeFiles(assistants: Host[], mode: string) {
+export async function nativeFiles(assistants: Host[], mode: string, root?: string, managed: Record<string,string> = {}, pending?: Files) {
   const data = await readFile(catalogUrl)
   const catalog = await parseCatalog(data.toString())
   const files: Files = new Map([[catalogPath, data]])
@@ -36,23 +44,34 @@ export async function nativeFiles(assistants: Host[], mode: string) {
   for (const host of assistants) {
     if (!Object.hasOwn(hosts, host)) throw new Error('Revisá los asistentes en .nexo/config.yaml. Podés elegir Codex, Claude Code o ambos.')
     const { instructions, skills } = hosts[host]
-    files.set(instructions, instruction)
+    files.set(instructions, block(host))
+    const procedures: string[] = []
     for (const activity of activities) {
       const name = activity.skill!
-      const skillPath = skills + '/' + name + '/SKILL.md'
+      const legacy = skills + '/' + name + '/SKILL.md'
+      const prefixed = skills + '/nexo-' + name + '/SKILL.md'
+      const collision = root && !managed[legacy] && (await localFile(root, legacy) || pending?.has(legacy))
+      const skillPath = collision || managed[prefixed] ? prefixed : legacy
+      procedures.push('- ' + activity.id + ' · ' + skillPath)
       const agent = agentFile(host, activity, catalog.profiles[activity.profile], skillPath)
       files.set(agent.path, agent.body)
-      files.set(skillPath, await readFile(new URL('../skills/' + name + '/SKILL.md', import.meta.url)))
+      const body = await readFile(new URL('../skills/' + name + '/SKILL.md', import.meta.url), 'utf8')
+      files.set(skillPath, skillPath === legacy ? body : body.replace('name: ' + name, 'name: nexo-' + name))
     }
+    const hostName = host === 'codex' ? 'Codex' : 'Claude Code'
+    const hostRule = host === 'codex' ? 'Para una revisión aislada de solo lectura, usá el sandbox de lectura del host.' :
+      'Para revisión independiente usá el agente nexo-automation-review si está instalado y disponible en Claude Code.'
+    files.set('.nexo/hosts/' + host + '.md', ['# Nexo para ' + hostName,guidance,hostRule,procedures.join('\n')].join('\n\n') + '\n')
   }
   return files
 }
 
 export async function planNative(root: string, assistants: Host[], mode: string, files: Files, originals: Files, hashes: Record<string, string>) {
-  for (const [path, content] of await nativeFiles(assistants, mode)) {
+  for (const [path, content] of await nativeFiles(assistants, mode, root, hashes, files)) {
     const existing = await localFile(root, path)
     if (existing && files.has(path)) throw new Error('Colisión en ' + path)
     if (path !== 'AGENTS.md' && path !== 'CLAUDE.md') {
+      if (files.has(path)) throw new Error('Colisión en ' + path + '. Revisá el recurso de la plantilla.')
       if (hashes[path] && existing) continue
       files.set(path, content)
       hashes[path] = digest(content)

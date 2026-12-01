@@ -24,6 +24,12 @@ Abrí una terminal en la raíz de tu proyecto y ejecutá `nexo init`.
 
 Si comenzaste en QA funcional y luego incorporaste un framework, repetí `nexo init` y elegí integrar el framework existente. Se conservan tus notas.
 
+## Reconfigurar el proyecto
+
+Ejecutá `nexo setup` para ver la configuración y elegir qué secciones cambiar. Revisá el alcance y la ventana UTC al registrar ambientes de prueba. Podés cancelar antes de guardar. `nexo doctor` indica si falta confirmar el contexto. `nexo activities --json` mantiene la salida para integraciones y scripts. En la terminal, `nexo activities` muestra un listado legible.
+
+Compartí las convenciones confirmadas en `.nexo/context/` y los procedimientos gestionados que correspondan al equipo. Mantené locales `.nexo/config.yaml`, `.nexo/stories/` y `.nexo/local/`. Revisá las exclusiones del proyecto para `.env`, perfiles personales del host y memoria local. Si algún archivo privado ya estaba versionado, las reglas de ignore solo afectan archivos nuevos.
+
 ## Repositorios del producto y ramas
 
 Durante el wizard, podés indicar un clon o una carpeta que agrupe varios. Por ejemplo, si tenés `/github/front/checkout` y `/github/back/pagos`, ingresá `/github`. Nexo busca clones en las subcarpetas y te deja elegir cuáles consultar. Las ramas que indiques se comprueban en cada clon seleccionado.

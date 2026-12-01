@@ -1,10 +1,11 @@
+import { privacyPlan } from './private.js'
 import { confirm } from '@clack/prompts'
 import { applyPlan, checkPlan, type Files } from './install.js'
 import { digest, localFile, nativeFiles, type Host } from './native.js'
 import { manifest, manifestName, readManifest, readProject, version } from './project.js'
 import { answer } from './ui.js'
 
-function managedPart(path: string, data: Buffer) {
+export function managedPart(path: string, data: Buffer) {
   if (path !== 'AGENTS.md' && path !== 'CLAUDE.md') return data
   const match = /<!-- nexo:qa -->[\s\S]*?<!-- \/nexo:qa -->(?:\r?\n)?/g
   const blocks = [...data.toString().matchAll(match)]
@@ -18,7 +19,7 @@ export async function inspectResources(root: string, config: { assistants: Host[
   const conflicts: string[] = []
   const report: string[] = []
   const hashes = { ...installed.resources }
-  for (const [name, desired] of await nativeFiles(config.assistants, config.mode)) {
+  for (const [name, desired] of await nativeFiles(config.assistants, config.mode, root, hashes)) {
     const data = await localFile(root, name)
     const part = data && managedPart(name, data)
     const expected = installed.resources[name]
@@ -42,6 +43,7 @@ export async function inspectResources(root: string, config: { assistants: Host[
     hashes[name] = digest(desired)
     report.push(name + ' actualizable')
   }
+  await privacyPlan(root,files,originals)
   if (files.size || installed.version !== version) {
     files.set(manifestName, manifest(hashes))
     originals.set(manifestName, installed.raw)

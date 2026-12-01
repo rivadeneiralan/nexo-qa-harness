@@ -45,7 +45,7 @@ Con ACLI seleccionado, probá:
 
 ```sh
 nexo story jira QA-123
-nexo work start jira QA-123 --acli
+nexo work start QA-123
 ```
 
 Nexo verifica la cuenta y el sitio activos en ACLI y comprueba que la clave recibida sea la que pediste. El enlace para abrir la historia se arma con el sitio del proyecto, incluso si el campo `self` de Jira apunta a un servicio interno. Podés usar ambos comandos directamente, sin editar ni pasar el JSON por entrada estándar.
@@ -87,7 +87,9 @@ nexo work start local historia.md
 
 ## Trabajá una historia
 
-Dentro del proyecto inicializado, abrí Codex o Claude Code. Podés avanzar paso a paso:
+Dentro del proyecto inicializado, abrí Codex o Claude Code y pedile **«Auditar QA-123»**. Confirmá las dudas que afecten al esperado y revisá el plan preliminar. El asistente actualiza los clones autorizados por fast-forward, contrasta las capas y ajusta la matriz con los riesgos que encuentre. Los resultados de ejecución incluyen ambiente y evidencia. Podés pausar y retomar por clave, elegir casos para automatizar (también los que fallaron) o continuar en Chrome. Si querés reportar un defecto, revisá el texto y el vínculo antes de autorizar su envío.
+
+También podés pedir una sola actividad.
 
 | Paso | Qué pedirle al asistente |
 |---|---|
@@ -112,11 +114,11 @@ Las historias, aclaraciones, casos y resultados se guardan localmente en `.nexo/
 
 > Retomá la historia QA-123 y mostrame qué quedó pendiente de validar.
 
-Si utilizás el CLI directamente, `nexo work start` devuelve una identidad. Conservá ese valor:
+Si utilizás el CLI directamente, los comandos aceptan la clave de la historia o la identidad canónica devuelta por `work start`.
 
 ```sh
-nexo work resume IDENTIDAD
-nexo validate IDENTIDAD
+nexo work resume QA-123
+nexo validate QA-123 matrix
 ```
 
 Si cambia la historia, volvé a leerla desde su origen. Nexo conserva las revisiones y señala qué debe revisarse; los resultados anteriores no se trasladan automáticamente a la nueva versión.

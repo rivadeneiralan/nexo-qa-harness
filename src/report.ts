@@ -1,0 +1,79 @@
+import { applyPlan } from './install.js'
+import { localFile } from './native.js'
+import { workContext } from './work.js'
+import { validation } from './validation.js'
+import { readProject } from './project.js'
+import { sanitized } from './environment.js'
+import { redact } from './redact.js'
+
+const severity = ['crítica', 'alta', 'media', 'baja']
+const conclusions = ['Cumple', 'No cumple', 'Indeterminado']
+interface Finding { id: string; kind: string; criterion: string; conclusion?: string; severity?: string; impact?: string; action?: string; caseId?: string; detail: string; source: string; revision: string }
+export async function auditReport(root: string, key: string, input?: Record<string, unknown>) {
+  const context = await workContext(root, key)
+  const dir = '.nexo/stories/' + context.key + '/'
+  const path = dir + 'hallazgos.json'
+  const raw = await localFile(root, path)
+  const all: Finding[] = raw ? JSON.parse(raw.toString()) : []
+  const cases = (await validation(root, context.key)).cases ?? []
+  const story = JSON.parse((await localFile(root, context.references[0]))!.toString()).story
+  if (input) {
+    const fields = await sanitized(root, input)
+    const field = (k: string) => {
+      const s = fields[k]
+      if (typeof s !== 'string' || !s.trim() || s.length > 800) throw new Error('Revisá el campo ' + k + ' del hallazgo.')
+      return redact(s.trim())
+    }
+    if (input.revision !== context.revision) throw new Error('Revisá la revisión vigente antes de registrar la conclusión.')
+    const result: Finding = { revision: context.revision, id: field('id'), kind: field('kind'), criterion: field('criterion'), detail: field('detail'), source: field('source') }
+    if (result.kind === 'criterio') {
+      result.conclusion = field('conclusion')
+      if (!conclusions.includes(result.conclusion) || story.criterionIds?.length && !story.criterionIds.includes(result.criterion)) throw new Error('Indicá la conclusión de código para un criterio vigente.')
+    } else {
+      if (!['observado', 'código', 'hipótesis'].includes(result.kind)) throw new Error('Indicá el origen del hallazgo.')
+      if (result.kind === 'observado') {
+        result.caseId = field('caseId')
+        if (!cases.some(c => c.id === result.caseId && c.status === 'FAIL')) throw new Error('Vinculá el defecto observado a un caso con ejecución FAIL.')
+      }
+      result.severity = field('severity')
+      if (!severity.includes(result.severity)) throw new Error('Indicá criticidad crítica, alta, media o baja.')
+      result.impact = field('impact')
+      result.action = field('action')
+    }
+    const index = all.findIndex(f => f.revision === result.revision && (f.id === result.id || result.kind === 'criterio' && f.kind === 'criterio' && f.criterion === result.criterion))
+    if (index >= 0) all[index] = result
+    else all.push(result)
+    await applyPlan(root, new Map([[path, JSON.stringify(all, null, 2) + '\n']]), raw ? new Map([[path, raw]]) : undefined)
+  }
+  const current = all.filter(f => f.revision === context.revision)
+  const criteria = current.filter(f => f.kind === 'criterio')
+  const findings = current.filter(f => f.kind !== 'criterio').sort((a, b) => severity.indexOf(a.severity!) - severity.indexOf(b.severity!))
+  const executed = cases.flatMap(c => {
+    const run = [...c.attempts].reverse().find(a => a.status === 'PASS' || a.status === 'FAIL')
+    return run ? [{ id: c.id, status: run.status, run }] : []
+  })
+  const blocked = cases.filter(c => c.status === 'bloqueado')
+  const pending = cases.filter(c => c.status === 'pendiente')
+  const lines = [(story.id ?? story.title ?? 'Historia') + ' · ' + executed.length + ' de ' + cases.length + ' casos ejecutados.']
+  const ids: string[] = story.criterionIds ?? []
+  for (const [i, id] of ids.entries()) lines.push(story.criteria[i] + ' — ' + (criteria.find(f => f.criterion === id)?.conclusion ?? 'Indeterminado'))
+  for (const c of criteria.filter(c => !ids.includes(c.criterion))) lines.push(c.criterion + ' — ' + c.conclusion)
+  for (const c of executed) {
+    const run = c.run
+    lines.push(c.id + ' · ' + c.status + ' · ' + run.observed + ' (' + run.environment + ')')
+  }
+  const progress = context.progress
+  if ('current' in progress) {
+    for (const item of progress.current.filter(p => ['abierto', 'abierta'].includes(p.state)))
+      lines.push(item.detail + ' ' + item.next)
+  }
+  if (pending.length) lines.push('Pendientes · ' + pending.map(c => c.id).join(', '))
+  for (const c of blocked) lines.push('Bloqueado · ' + c.id + ' · ' + c.attempts.at(-1)?.reason)
+  for (const f of findings) lines.push(f.severity + ' · ' + f.kind + ' · ' + f.detail + ' ' + f.impact + ' ' + f.action)
+  if (executed.some(c => c.status === 'FAIL')) lines.push('Podés revalidar los fallos después de la corrección.')
+  if (cases.length && (await readProject(root))?.config.mode !== 'libre') lines.push(executed.some(c => c.status === 'FAIL') ? 'Podés elegir casos para automatizar, incluidos los que reproducen un fallo.' : 'Podés elegir casos para automatizar.')
+  if ([...pending, ...blocked].some(c => c.layer === 'frontend')) lines.push('¿Querés continuar en Chrome con los casos de frontend?')
+  if (findings.length || executed.some(c => c.status === 'FAIL')) lines.push('Si querés reportar un hallazgo, revisemos el borrador del issue.')
+  lines.push('Detalle local · ' + dir)
+  return redact(lines.join('\n'))
+}

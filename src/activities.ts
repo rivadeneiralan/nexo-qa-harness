@@ -1,4 +1,4 @@
-import { enabledUtilities, utilityId } from './utilities.js'
+import { enabledUtilities, utilities, utilityId } from './utilities.js'
 import { readdir } from 'node:fs/promises'
 import { parse } from 'yaml'
 import { localFile, type Host } from './native.js'
@@ -35,6 +35,9 @@ export async function parseCatalog(data: string): Promise<Catalog> {
         ![a.name, a.reason].every(v => typeof v === 'string' && v.trim()) ||
         !Array.isArray(a.modes) || !a.modes.length || !a.modes.every((m: string) => ['libre', 'seed', 'adopt'].includes(m))) invalid()
     if (a.profile === 'deterministic' ? a.skill !== undefined : !Object.hasOwn(c.profiles, a.profile) || !skills.includes(a.skill)) invalid()
+    if (c.version >= 5 && (!Array.isArray(a.inputs) || !a.inputs.length || !Array.isArray(a.outputs) || !a.outputs.length ||
+        !Array.isArray(a.dependencies) || ![...a.inputs,...a.outputs,a.next,a.access].every(v => typeof v === 'string' && v.trim()) ||
+        !a.dependencies.every((id: string) => id !== a.id && c.activities.some((other: Activity) => other.id === id)))) invalid()
     if (a.requiresUtility !== undefined && !utilityId(a.requiresUtility)) invalid()
     ids.add(a.id)
   }
@@ -56,5 +59,7 @@ export async function activitiesCommand(id?: string, root = process.cwd()) {
     return { ...a, recommended, effective: 'Verificá modelo y esfuerzo en el host. Si el perfil no está disponible, informalo antes de usar la configuración del host.' }
   })
   if (!activities.length) throw new Error('Esa actividad no está disponible en este modo.')
-  return JSON.stringify({ version: c.version, date: c.date, status: c.status, sources: c.sources, activities }, null, 2)
+  const onDemand = Object.entries(utilities).filter(([name]) => !enabled.includes(name))
+    .map(([id,u]) => ({ id, purpose:u.purpose, capability:u.capability }))
+  return JSON.stringify({ onDemand, version: c.version, date: c.date, status: c.status, sources: c.sources, activities }, null, 2)
 }

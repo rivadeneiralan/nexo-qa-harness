@@ -95,7 +95,7 @@ export function gettingStarted(root: string, assistants: string[], template?: Fi
   }
   else if (template?.has('pytest.ini') && template.has('requirements.txt')) steps.push('python -m pip install -r requirements.txt', 'python -m pytest')
   else if (template) steps.push('Consultá las instrucciones de instalación y ejecución de la plantilla.')
-  steps.push('Abrí tu asistente desde esa carpeta con el comando ' + assistants.join(' o ') + '.',
-    'Para empezar, pedile «Ayudame a revisar una historia y a diseñar sus casos de prueba».')
+  steps.push('Podés compartir las convenciones confirmadas en .nexo/context/. Conservá locales los .env, la memoria y los perfiles personales. Revisá sus exclusiones de Git.', 'Abrí tu asistente desde esa carpeta con el comando ' + assistants.join(' o ') + '.',
+    'Para iniciar el relevamiento y la primera auditoría, pedile «Auditar QA-123» con tu clave o «Ayudame a revisar una historia local».')
   return steps.join('\n')
 }
