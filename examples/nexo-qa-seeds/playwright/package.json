@@ -1,6 +1,13 @@
 {
-  "name": "ejemplo-playwright",
+  "name": "full-stack-qa",
   "private": true,
-  "scripts": { "test": "playwright test" },
-  "devDependencies": { "@playwright/test": "^1.56.0" }
+  "scripts": {
+    "test": "playwright test",
+    "test:api": "playwright test --project=api",
+    "test:bff": "playwright test --project=bff",
+    "test:web": "playwright test --project=web"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0"
+  }
 }

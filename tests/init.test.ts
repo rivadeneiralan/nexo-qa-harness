@@ -72,12 +72,12 @@ test('cancelar el cambio de catálogo conserva el proyecto y el predeterminado',
   expect(await readdir(root)).toEqual([])
 })
 
-test.each(['pytest', 'playwright', 'nueva'])('Seed copia solo %s y registra el commit', async id => {
+test.each(['pytest', 'playwright', 'mobile', 'nueva'])('Seed copia solo %s y registra el commit', async id => {
   useDefaultCatalog().mockImplementationOnce(async options => {
     expect(options.options.map(o => o.value)).toContain(id)
     const option = options.options.find(o => o.value === id)
     if (id === 'nueva') expect(option?.hint).toBeFalsy()
-    if (id === 'pytest') expect(option?.hint).toContain('Python, Pytest · Pruebas de ejemplo')
+    if (id === 'pytest') expect(option?.hint).toContain('Python, Pytest, Requests · Validá APIs')
     return id
   })
   await init(root)

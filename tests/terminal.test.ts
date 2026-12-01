@@ -84,7 +84,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
         expect(run('work', 'resume', story.key).revision).toBe(brief.revision)
         expect(run('activities', 'automation-review').activities[0].recommended.codex.model).toBeTruthy()
         expect(project.seed).toMatchObject({ id: 'pytest', repository: pathToFileURL(repo).href, ref: 'HEAD', commit })
-        expect(result.output).toContain('Python con Pytest')
+        expect(result.output).toContain('Backend QA')
         expect(result.output).not.toContain('Equipo Lua')
       } else {
         expect(result.output).not.toContain('¿Qué catálogo')
@@ -132,7 +132,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       expect(result.output).toContain('Equipo Lua')
       expect(result.output).toContain('Lua, Busted')
       expect(result.output).toContain('Pruebas de dominio')
-      expect(result.output).not.toContain('Python con Pytest')
+      expect(result.output).not.toContain('Backend QA')
       if (!hasDefault) expect(result.output).not.toContain('¿Qué catálogo')
       const project = parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8'))
       expect(project.seed).toEqual({ id: 'cliente', name: 'Equipo Lua', technologies: ['Lua', 'Busted'],
