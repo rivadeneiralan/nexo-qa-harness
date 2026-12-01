@@ -7,9 +7,10 @@ import { pathParts, statIfPresent, type Files } from './install.js'
 
 async function insideGit(folder: string) {
   for (let dir = folder; ; dir = dirname(dir)) {
-    if (basename(dir).toLowerCase() === '.git' || await statIfPresent(join(dir, '.git')) ||
-        await statIfPresent(join(dir, 'HEAD')) && await statIfPresent(join(dir, 'objects'))) return true
-    if (dirname(dir) === dir) return false
+    if (basename(dir).toLowerCase() === '.git' ||
+        await statIfPresent(join(dir, 'HEAD')) && await statIfPresent(join(dir, 'objects'))) return 'metadata'
+    if (await statIfPresent(join(dir, '.git'))) return 'worktree'
+    if (dirname(dir) === dir) return
   }
 }
 
@@ -33,8 +34,10 @@ export async function chooseDestination(cwd: string) {
     root = join(parent, name)
     if (await statIfPresent(root)) throw new Error('La carpeta del proyecto ya existe. Elegí otro nombre.')
   }
+  const repository = await insideGit(root)
+  if (repository === 'metadata') throw new Error('Elegí la carpeta de trabajo del proyecto. Esta ruta contiene los archivos internos de Git.')
   console.log('Destino del proyecto: ' + root)
-  const git = !await insideGit(root) && answer(await select({ message: '¿Querés inicializar Git en el proyecto?', options: [
+  const git = !repository && answer(await select({ message: '¿Querés inicializar Git en el proyecto?', options: [
     { value: 'skip', label: 'Continuar sin Git' }, { value: 'git', label: 'Inicializar un repositorio local' }
   ] })) === 'git'
   return { root, create: location === 'new', git }
@@ -84,7 +87,12 @@ export function gettingStarted(root: string, files: Files, assistants: string[])
   const windows = process.platform === 'win32'
   const quoted = "'" + root.replaceAll("'", windows ? "''" : "'\\''") + "'"
   const steps = [(windows ? 'Set-Location -LiteralPath ' : 'cd ') + quoted]
-  if (files.has('package-lock.json')) steps.push('npm ci', 'Consultá los scripts del framework con npm run.')
+  if (files.has('package-lock.json')) {
+    steps.push('npm ci')
+    let testScript
+    try { testScript = JSON.parse(String(files.get('package.json'))).scripts?.test } catch { /* El catálogo puede usar otro formato. */ }
+    steps.push(typeof testScript === 'string' ? 'npm test' : 'Consultá los scripts del framework con npm run.')
+  }
   else if (files.has('pytest.ini') && files.has('requirements.txt')) steps.push('python -m pip install -r requirements.txt', 'python -m pytest')
   else steps.push('Consultá las instrucciones de instalación y ejecución de la plantilla.')
   steps.push('Abrí tu asistente desde el proyecto con ' + assistants.join(' o ') + '.')

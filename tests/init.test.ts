@@ -150,7 +150,14 @@ test('crea otro destino con Git propio y procedencia, o cancela antes de crearlo
       await expect(init(root)).rejects.toThrow('cancelada')
       expect(await readdir(temp)).not.toContain('qa-equipo')
     } else {
-      expect(await init(root)).toContain(target)
+      const message = await init(root)
+      expect(message).toContain(target)
+      expect(message).toContain('npm test')
+      for (const name of ['package.json', 'package-lock.json']) {
+        const data = JSON.parse(await readFile(join(target, name), 'utf8'))
+        expect(data.name).toBe('qa-equipo')
+        if (name === 'package-lock.json') expect(data.packages[''].name).toBe('qa-equipo')
+      }
       expect(parse(await readFile(join(target, '.nexo/config.yaml'), 'utf8')).seed.commit).toBe(git('rev-parse', 'HEAD'))
       expect(git('-C', target, 'remote')).toBe('')
       expect(git('-C', target, 'branch', '--list')).toBe('')
@@ -179,4 +186,13 @@ test('la carpeta actual conserva su historial, rama y remoto', async () => {
   expect(git('-C', root, 'rev-parse', 'HEAD')).toBe(head)
   expect(git('-C', root, 'branch', '--show-current')).toBe('equipo')
   expect(git('-C', root, 'remote', 'get-url', 'origin')).toBe('example.invalid')
+})
+
+test('protege el directorio interno de Git al usar la carpeta actual', async () => {
+  git('-C', root, 'init', '-q')
+  const metadata = join(root, '.git')
+  const before = await readdir(metadata)
+  useDefaultCatalog().mockResolvedValueOnce('nueva')
+  await expect(init(metadata)).rejects.toThrow('archivos internos de Git')
+  expect(await readdir(metadata)).toEqual(before)
 })
