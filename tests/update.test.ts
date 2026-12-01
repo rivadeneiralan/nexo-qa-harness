@@ -46,7 +46,10 @@ test('update conserva framework, contexto y texto ajeno; conflictos y cancelaci�
     expect(await readFile(path('pytest.ini'), 'utf8')).toBe('[pytest]')
     expect(await readFile(path('.nexo/context/project.md'), 'utf8')).toBe('contexto propio')
     expect(await run(['update'])).toContain('al día')
-    expect(await run(['doctor'])).toContain(skill + ' vigente')
+    const diagnosis = await run(['doctor'])
+    expect(diagnosis).toContain('Los recursos están al día.')
+    expect(diagnosis).not.toContain(skill)
+    expect(await run(['doctor', '--verbose'])).toContain(skill + ' vigente')
   } finally {
     cwd.mockRestore()
     await rm(root, { recursive: true, force: true })

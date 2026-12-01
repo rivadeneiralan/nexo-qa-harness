@@ -1,5 +1,5 @@
 import { utilitiesReport } from './utilities.js'
-import { readRepos, repoReport } from './repos.js'
+import { readRepos, repoReport, summarizeRepos } from './repos.js'
 import { memoryPlan } from './memory.js'
 import { checkSession, methodOf } from './jira.js'
 import { spawnSync } from 'node:child_process'
@@ -9,7 +9,7 @@ import { nodeRange, readProject } from './project.js'
 import { inspectResources } from './update.js'
 import { workModes } from './ui.js'
 
-export async function doctor(version: string) {
+export async function doctor(version: string, verbose = false) {
   const root = process.cwd()
   const report = [`Nexo ${version} · Node ${process.version} · requiere Node ${nodeRange}`]
   const project = await readProject(root)
@@ -29,10 +29,14 @@ export async function doctor(version: string) {
     if (integrations?.jira) {
       try {
         const method = methodOf(integrations.jira)
-        report.push('Jira: ' + method)
-        if (method !== 'acli') report.push('MCP: verificá el sitio y el consentimiento en tu asistente.')
-        if (method !== 'mcp') { checkSession(integrations.jira); report.push('ACLI: cuenta OAuth y sitio verificados.') }
-      } catch (err) { report.push((err as Error).message) }
+        if (method === 'acli') {
+          checkSession(integrations.jira)
+          report.push('Jira por ACLI: cuenta OAuth y sitio verificados.')
+        } else {
+          report.push('Jira por MCP: comprobá el acceso a ' + integrations.jira.instance + ' desde tu asistente.')
+          if (method === 'mcp-acli') report.push('ACLI se verifica solo si necesitás usarlo porque MCP no está disponible.')
+        }
+      } catch (err) { report.push('Jira: ' + (err as Error).message) }
     }
     if (project.config.memory) {
       try {
@@ -42,7 +46,7 @@ export async function doctor(version: string) {
     } else report.push(integrations?.engram ? 'Engram pendiente. Ejecutá nexo memory enable para conectarlo.' : 'Memoria local deshabilitada.')
     try {
       const repos = await repoReport(await readRepos(root))
-      report.push(repos.length ? 'Repositorios del producto: ' + JSON.stringify(repos) : 'Sin repositorios del producto seleccionados.')
+      report.push(summarizeRepos(repos))
     } catch (err) { report.push((err as Error).message) }
     try {
       for (const u of await utilitiesReport(root)) report.push(u.id + ': ' + u.status)
@@ -50,8 +54,11 @@ export async function doctor(version: string) {
     if (integrations?.azure) report.push('Azure seleccionado. Acceso remoto sin comprobar.')
     try {
       const status = await inspectResources(root, project.config)
-      report.push('Versión de los recursos: ' + status.installedVersion, ...status.report,
-        ...status.conflicts.map(name => 'Conflicto: ' + name))
+      report.push('Versión de los recursos: ' + status.installedVersion)
+      if (verbose) report.push(...status.report)
+      if (status.files.size) report.push('Hay recursos para actualizar. Revisalos con nexo update.')
+      else if (!status.conflicts.length) report.push('Los recursos están al día.')
+      report.push(...status.conflicts.map(name => 'Conflicto: ' + name))
     } catch { report.push('Recursos incompatibles. Revisá .nexo/managed.json y las rutas nativas.') }
   } else report.push('Todavía no inicializaste Nexo en este proyecto. Ejecutá nexo init para comenzar.')
   report.push('Autenticación de asistentes sin comprobar.')

@@ -20,14 +20,14 @@ export async function init(root = process.cwd()) {
   const previous = project?.config
   let hashes: Record<string, string> = {}
   if (project) {
-    if (previous.mode !== 'libre') return 'Ya inicializaste Nexo en este proyecto.'
+    if (previous.mode !== 'libre') return 'Ya inicializaste Nexo en este proyecto.\n' + gettingStarted(root, previous.assistants)
     originals.set(configName, project.raw)
     const installed = await readManifest(root)
     originals.set(manifestName, installed.raw)
     hashes = installed.resources
   }
   const mode = answer(await select({ message: '¿Cómo querés trabajar en este proyecto?', options: workModes }))
-  if (previous && mode !== 'adopt') return 'Ya configuraste este proyecto para trabajar con QA funcional. Si querés incorporar automatización, elegí «Integrar un framework existente».'
+  if (previous && mode !== 'adopt') return 'Ya configuraste este proyecto para trabajar con QA funcional. Si querés incorporar automatización, elegí «Integrar un framework existente».\n' + gettingStarted(root, previous.assistants)
   const assistants: Host[] = previous?.assistants ?? answer(await multiselect<Host>({ message: '¿Con qué asistentes vas a trabajar?', required: true, options: [
     { value: 'codex', label: 'Codex' }, { value: 'claude', label: 'Claude Code' }
   ] }))
@@ -93,12 +93,16 @@ export async function init(root = process.cwd()) {
   files.set(configName, stringify({ ...previous, mode, assistants, seed, discovery, integrations, memory }))
   await checkPlan(root, files, originals)
   console.log([...files.keys()].join('\n'))
+  const assistantNames = assistants.map(host => host === 'codex' ? 'Codex' : 'Claude Code').join(' o ')
+  console.log([
+    '',
+    `Al confirmar, Nexo prepara tu proyecto de QA en un solo paso (${files.size} archivos en ${root}).`,
+    'Durante la configuración, Nexo consulta datos de Git de los repositorios de producto que vinculás, sin copiar ni enviar su código.',
+    `Después abrís ${assistantNames} con tu sesión habitual. Nexo no te pide credenciales del asistente.`
+  ].join('\n'))
   if (!answer(await confirm({ message: '¿Querés aplicar estos cambios?', initialValue: false }))) throw new Error('Operación cancelada.')
   const install = () => applyPlan(root, files, originals, executable)
-  if (destination) {
-    await installAt(destination, install)
-    return 'Nexo ya está configurado en este proyecto.\n' + gettingStarted(root, files, assistants)
-  }
-  await install()
-  return 'Nexo ya está configurado en este proyecto.'
+  if (destination) await installAt(destination, install)
+  else await install()
+  return 'Nexo ya está configurado en este proyecto.\n' + gettingStarted(root, assistants, destination ? files : undefined)
 }

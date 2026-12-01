@@ -63,7 +63,7 @@ export function checkSession(jira: Jira, run = acli) {
   const sites = [...status.matchAll(/^[ \t]*Site:[ \t]*(\S+)[ \t]*\r?$/gmi)]
   if (sites.length !== 1 || !/^[ \t]*Email:[ \t]*\S+@\S+[ \t]*\r?$/mi.test(status) ||
       !/^[ \t]*Authentication Type:[ \t]*oauth[ \t]*\r?$/mi.test(status))
-    throw new Error('No pudimos verificar la cuenta OAuth. Ejecutá acli jira auth login --web.')
+    throw new Error('No pudimos verificar la cuenta OAuth de ACLI. Revisá acli jira auth status. Si falta la sesión OAuth, ejecutá acli jira auth login --web.')
   const site = sites[0][1]
   if (origin(site.includes('://') ? site : 'https://' + site) !== origin(jira.instance))
     throw new Error('El sitio activo de ACLI difiere del proyecto. Revisá acli jira auth switch.')

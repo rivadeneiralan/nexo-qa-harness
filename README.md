@@ -77,7 +77,7 @@ flowchart TD
 
 ### 3. Abrí Codex o Claude Code
 
-Entrá a la carpeta que indicó el wizard y ejecutá `nexo doctor` para comprobar los requisitos. Después abrí tu asistente con `codex` o `claude` y pedile lo que necesitás.
+Al terminar, el wizard te indica cómo entrar al proyecto, abrir el asistente que elegiste y pedirle una primera tarea. Podés consultar el estado del proyecto con `nexo doctor` y ver el detalle de cada recurso con `nexo doctor --verbose`.
 
 > Auditá la historia QA-123. Revisá los criterios y los cambios asociados en los repositorios del producto. Proponé los escenarios de prueba.
 

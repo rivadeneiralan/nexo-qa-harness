@@ -29,7 +29,7 @@ const help = `Uso: nexo <comando>
   audit IDENTIDAD [REPO BASE CAMBIO]  Comparar cambios funcionales de una historia
   capabilities [refresh|repo ID]  Consultar capacidades y comandos existentes
   repos [configure]  Consultar o cambiar repositorios del producto y ramas de prueba
-  doctor     Comprobar la instalación
+  doctor [--verbose]  Comprobar la instalación y opcionalmente detallar los recursos
   delegate ACTIVIDAD [IDENTIDAD]  Preparar el contexto para el agente nativo
   activities [actividad]  Consultar actividades y recomendaciones del proyecto
   work       Iniciar o retomar una historia y consultar su contexto
@@ -56,6 +56,7 @@ export async function run(args: string[]) {
   if (command === 'work') return workCommand(extra)
   if (command === 'story') return storyCommand(extra)
   if (command === 'results' && extra.length === 1) return resultsCommand(extra[0])
+  if (command === 'doctor' && extra.length === 1 && extra[0] === '--verbose') return doctor(version, true)
   if (extra.length) throw new Error('Argumentos inesperados. Consultá nexo --help.')
   switch (command) {
     case undefined:
