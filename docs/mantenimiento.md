@@ -1,10 +1,83 @@
-# Mantenimiento y catálogo
+# Proyectos, plantillas y mantenimiento
 
-## Preparar las plantillas
+[Volver al README](../README.md)
 
-Creá un repositorio Git con el nombre que prefieras y guardá `catalog.yaml` en la raíz. Si querés partir de los ejemplos, copiá el contenido de `examples/nexo-qa-seeds/` y probá cada plantilla con el comando de su README antes de registrar los cambios en Git.
+## Obtener el paquete desde GitHub
 
-Para sumar una plantilla, agregá su identificador único, nombre visible y ruta relativa. Podés incluir `technologies` como lista de textos y `description` como texto. Cada texto debe tener contenido. El selector muestra los datos que declaraste. Los catálogos que solo tienen los tres campos obligatorios siguen funcionando.
+Si no tenés un paquete listo para instalar, necesitás acceso al repositorio, Git, Node.js 24 o superior y npm:
+
+```sh
+git clone --branch develop https://github.com/rivadeneiralan/nexo-qa-harness.git
+cd nexo-qa-harness
+npm ci
+npm pack
+npm install -g ./nexo-qa-harness-0.2.0.tgz
+nexo --version
+```
+
+Si la versión cambió, utilizá el nombre que devuelve `npm pack`. La CLI queda instalada una sola vez y podés utilizarla desde diferentes proyectos.
+
+## Crear un proyecto desde una plantilla
+
+1. Ejecutá `nexo init` desde una carpeta de trabajo.
+2. Elegí **Utilizar una plantilla de automatización**, tu asistente y el catálogo del equipo.
+3. Elegí una plantilla y el destino: carpeta actual o nuevo proyecto, indicando nombre y ubicación. Si ya tenés un clon vacío, usá esa carpeta para conservar su Git. También podés inicializar Git localmente.
+4. Configurá integraciones, repositorios del producto y ramas. Revisá el plan y confirmá.
+5. Entrá al destino que muestra Nexo y seguí los comandos del README de la plantilla.
+6. Abrí `codex` o `claude`.
+
+El nuevo proyecto no conserva el historial Git del catálogo. Sus dependencias se instalan por separado; el framework no vuelve a descargarse con `nexo update`.
+
+[Backend QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/pytest/README.md) · [Full Stack QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/playwright/README.md) · [Mobile QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/mobile/README.md)
+
+## Integrar un proyecto existente
+
+Abrí una terminal en la raíz de tu proyecto y ejecutá `nexo init`.
+
+- **Integrar un framework existente:** agrega las capacidades de Nexo respetando tus pruebas, tecnologías y convenciones.
+- **Trabajar con QA funcional:** permite revisar historias, diseñar, validar y reportar resultados sin requerir un framework.
+
+Si comenzaste en QA funcional y luego incorporaste un framework, repetí `nexo init` y elegí integrar el framework existente. Se conservan tus notas.
+
+## Repositorios del producto y ramas
+
+Durante el wizard, indicá dónde tenés clonados los repositorios de backend, frontend, BFF y microservicios. Seleccioná los componentes que querés que Nexo consulte.
+
+Indicá la primera rama de prueba (por ejemplo `dev`) y, si corresponde, una segunda (por ejemplo `qa_branch`). Podés definir excepciones por repositorio. Nexo consulta las referencias locales, sin cambiar las ramas. La rama analizada no garantiza qué versión está desplegada.
+
+Para configurar o consultar los repositorios después:
+
+```sh
+nexo repos configure
+nexo repos
+nexo doctor
+```
+
+La selección queda en `.nexo/local/`, excluido de Git.
+
+Para actualizar los indicios de herramientas:
+
+```sh
+nexo capabilities refresh
+nexo capabilities
+nexo capabilities repo ID
+```
+
+Usá el identificador que devuelve `nexo repos` para el último comando. Una herramienta detectada no significa que esté disponible en la sesión: comprobá también su acceso efectivo.
+
+## Catálogo de plantillas
+
+El catálogo es un repositorio Git independiente. Podés indicar su URL en `nexo init` o guardar uno predeterminado:
+
+```sh
+nexo configure
+```
+
+Acepta HTTPS, SSH o `file://` para Git local. Indicá una rama, tag o commit, o dejá el valor vacío para usar la rama predeterminada. Git utiliza tu acceso habitual; no incluyas credenciales en la URL.
+
+### Preparar tu propio catálogo
+
+Copiá las [plantillas de referencia de GitHub](https://github.com/rivadeneiralan/nexo-qa-harness/tree/develop/examples/nexo-qa-seeds/) a un repositorio Git independiente, o incorporá los frameworks de tu equipo. El archivo `catalog.yaml` debe estar en la raíz:
 
 ```yaml
 seeds:
@@ -15,26 +88,30 @@ seeds:
     description: Pruebas de servicios REST.
 ```
 
-## Configuración y actualizaciones
+Cada entrada necesita un `id` único, `name` y `path` relativa. `technologies` y `description` son opcionales. Cada plantilla debe incluir su framework y README, sin configuraciones internas de Nexo ni secretos. Probala antes de incorporarla.
 
-Usá `nexo configure` si querés guardar un catálogo predeterminado. Indicá una URL HTTPS, SSH (también se admite `git@servidor:equipo/catalogo.git`) o `file://` para un repositorio local. Git utiliza tu acceso habitual. Ingresá la URL sin credenciales ni parámetros. Podés indicar una rama, un tag o un commit. Dejá la referencia vacía para usar la rama predeterminada.
+## Actualizar Nexo
 
-El predeterminado se guarda en `%APPDATA%/nexo/config.json` en Windows y en `$XDG_CONFIG_HOME/nexo/config.json` o `~/.config/nexo/config.json` en Unix. Para cambiarlo, volvé a ejecutar `nexo configure`. Al elegir una plantilla en `nexo init`, podés aceptar ese catálogo o indicar uno solo para el proyecto. Si todavía no guardaste uno, el asistente te pide directamente la URL y la referencia.
+1. Instalá el nuevo tarball con `npm install -g ./nexo-qa-harness-VERSION.tgz`, reemplazando VERSION por la versión real.
+2. Ejecutá `nexo update` dentro de cada proyecto.
+3. Revisá el plan y confirmá.
 
-Después de elegir la plantilla, podés usar la carpeta actual o indicar un nombre y una carpeta de destino existente fuera de otro repositorio. Revisá la ruta final. Si ya tenés un clon preparado, usá la carpeta actual para conservar su Git. También podés inicializar Git en un proyecto independiente. Las rutas relativas de los repositorios del producto parten del proyecto elegido. Al confirmar, seguí los comandos que muestra el wizard para abrir tu asistente y preparar el framework.
+Solo se actualizan los recursos gestionados por Nexo. Si modificaste alguno, se informa el conflicto para evitar sobrescribirlo. Compará tu edición con el recurso original antes de reintentar.
 
-En `.nexo/config.yaml`, `seed` registra la plantilla, sus metadatos declarados, el repositorio, la referencia y el commit instalado. En `discovery` podés consultar los indicios observados en los archivos. Nexo te muestra los archivos y pide confirmación antes de copiarlos. La ejecución y el mantenimiento del framework quedan a cargo del proyecto.
+## Dónde se guarda la información
 
-La configuración del proyecto está en `.nexo/config.yaml` y las notas del equipo en `.nexo/context/`. Si empezaste con QA funcional, podés repetir `nexo init` y elegir **Integrar un framework existente** para incorporar automatización conservando tus notas.
+| Ubicación | Contenido |
+|---|---|
+| `.nexo/config.yaml` | Modo, asistentes, integraciones y procedencia de la plantilla. |
+| `.nexo/context/` | Convenciones y contexto del proyecto. |
+| `.nexo/local/` | Rutas y preferencias privadas. |
+| `.nexo/stories/` | Historias, notas, casos y resultados de trabajo. |
+| `.nexo/managed.json` | Recursos administrados por Nexo. |
 
-Después de instalar una versión nueva, ejecutá `nexo update`. Nexo compara los archivos con las huellas de `.nexo/managed.json` y te muestra el plan. Si detecta un conflicto, guardá tu edición, comparala con el recurso de la versión original y decidí qué cambios conservar. Reintentá cuando el archivo coincida con la versión registrada.
+Las configuraciones locales y los artefactos de historias se excluyen de Git. Revisá qué compartís antes de publicar archivos del proyecto.
 
-## Desarrollo local
+## Desarrollo de Nexo
 
-Ejecutá `npm ci`, `npm run typecheck`, `npm run build` y `npm test`. Para probar la ayuda desde el proyecto usá `node dist/cli.js --help`. Vitest usa directorios temporales, respuestas sintéticas y Git local.
+Desde el código fuente ejecutá `npm ci`, `npm run typecheck`, `npm run build` y `npm test`. Las pruebas normales utilizan temporales, fixtures sintéticas y Git local. Generá el paquete con `npm pack`.
 
-Para comparar recomendaciones con casos sintéticos, consultá el [procedimiento del benchmark](benchmark.md).
-
-En `nexo init` podés omitir la carpeta del producto. Para seleccionarla después, usá `nexo repos configure`. Indicá una carpeta con clones como hijos directos o el clon concreto. Podés agregar varias ubicaciones, seleccionar componentes y elegir una o dos ramas con excepciones por repositorio. `nexo repos` y `nexo doctor` consultan las referencias locales. La selección queda en `.nexo/local/`, excluida de Git. Confirmá por separado qué versión estás probando en el ambiente.
-
-`nexo capabilities refresh` actualiza el inventario privado del proyecto de QA. `nexo capabilities` lo consulta; `nexo capabilities repo ID` releva un componente seleccionado bajo demanda. Las señales nombran el manifest, dependencia, helper o comando. Verificá en el host la autorización y el funcionamiento del navegador y los conectores aunque ya exista su configuración.
+[Benchmark de modelos y esfuerzo](benchmark.md).
