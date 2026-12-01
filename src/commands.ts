@@ -1,3 +1,4 @@
+import { validationCommand } from './validation.js'
 import { auditCommand } from './audit.js'
 import { capabilitiesCommand } from './capabilities.js'
 import { reposCommand } from './repos.js'
@@ -22,6 +23,7 @@ const help = `Uso: nexo <comando>
   init       Preparar el proyecto
   memory enable|disable  Conectar o desconectar la memoria local
   jira configure  Elegir la instancia y el método de lectura de Jira
+  validate IDENTIDAD [acción]  Retomar casos y registrar ejecuciones observadas
   audit IDENTIDAD [REPO BASE CAMBIO]  Comparar cambios funcionales de una historia
   capabilities [refresh|repo ID]  Consultar capacidades y comandos existentes
   repos [configure]  Consultar o cambiar repositorios del producto y ramas de prueba
@@ -37,6 +39,7 @@ const help = `Uso: nexo <comando>
 
 export async function run(args: string[]) {
   const [command, ...extra] = args
+  if (command === 'validate') return validationCommand(extra)
   if (command === 'audit') return auditCommand(extra)
   if (command === 'capabilities') return capabilitiesCommand(extra)
   if (command === 'repos') return reposCommand(extra)

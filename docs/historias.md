@@ -29,3 +29,16 @@ Ejecutá `nexo work start local historias/alta.md` desde la raíz del proyecto. 
 `nexo work context IDENTIDAD automation-review` devuelve referencias a la revisión original, criterios y evidencia del revisor. Usá el nombre de la skill para las demás actividades por historia. En las notas de casos, cambios y evidencias registrá la revisión utilizada y referencias comprobables. En reglas y aclaraciones registrá origen, ámbito y quién confirmó cada decisión. Repetí `start` al recibir cambios. Revisá los campos señalados y los casos asociados a la revisión anterior. Los snapshots y las notas viven en `.nexo/stories/`, excluido de Git desde su creación; las convenciones compartidas viven en `.nexo/context/`. Las notas pueden contener información privada. Si ya se versionaron archivos, revisá el índice de Git antes de compartir el proyecto.
 
 Pedile al asistente «Auditá el impacto funcional de esta historia». `nexo audit IDENTIDAD` lista el alcance y las ramas candidatas de tus clones. Con una asociación confirmada, `nexo audit IDENTIDAD REPO BASE CAMBIO` resuelve ramas o commits completos, compara contra el ancestro común y devuelve archivos y commits. La skill contrasta ese material con los criterios y los consumidores para proponer escenarios pendientes de ejecución.
+
+## Retomar una validación
+
+`nexo validate IDENTIDAD` muestra la revisión vigente, los casos y sus intentos. Para cambiar un caso, pasá por entrada estándar un objeto JSON con `revision` e `id` al comando `nexo validate IDENTIDAD ACCIÓN`.
+
+| Acción | Campos adicionales |
+|---|---|
+| `plan` | `criterion`, `expected` y, si corresponde, `preparation`. |
+| `block` | `reason` con el impedimento concreto. |
+| `observe` | `source: "execution"`, `authorizedTestEnvironment: true`, `status` (PASS o FAIL), `environment`, `tool`, `observed` y `evidence`. Indicá `deployedVersion` solo si la comprobaste. |
+| `select` | `selected: true` para automatizar el caso elegido o `false` para retirarlo. Requiere un modo con framework. |
+
+La skill registra lo que el QA o el instrumento observó. El CLI conserva el resultado y la referencia original en la carpeta privada de la historia. Ante un snapshot nuevo, los intentos anteriores siguen vinculados a su revisión. Usá la skill de informes para resumir los estados y las limitaciones del entorno.

@@ -1,3 +1,4 @@
+import { validation } from './validation.js'
 import { stringify } from 'yaml'
 import type { Activity, Catalog } from './activities.js'
 import { activitiesCommand } from './activities.js'
@@ -37,6 +38,12 @@ export async function delegation(args: string[], root = process.cwd()) {
     if (!key) throw new Error('Indicá la identidad que obtuviste con nexo work start.')
     context = await workContext(root, key, id)
   }
-  return JSON.stringify({ agent: 'nexo-' + id, activity: activity.name, recommended: activity.recommended, ...context,
+  let selectedCases: string[] | undefined
+  if (key && id === 'test-automation' && context.references.some(path => path.endsWith('/validaciones.json'))) {
+    const state = await validation(root, key)
+    selectedCases = state.cases?.filter(s => s.selected).map(s => s.id)
+    if (!selectedCases?.length) throw new Error('Elegí los casos que querés automatizar con nexo validate IDENTIDAD select.')
+  }
+  return JSON.stringify({ selectedCases, agent: 'nexo-' + id, activity: activity.name, recommended: activity.recommended, ...context,
     restrictions: 'Usá solo las referencias pertinentes, respetá los permisos vigentes y devolvé hallazgos trazables.' }, null, 2)
 }
