@@ -66,9 +66,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       } else steps.push(['¿Qué integraciones', '\r'])
       if (mode === 'adopt') {
         git(repo, 'branch', 'validacion/equipo')
-        steps.push(['¿Dónde tenés clonados', repo + '\r'], ['¿Querés agregar otra carpeta', '\r'],
-          ['¿Qué repositorios del producto', ' \r'], ['¿Cuál es la primera rama', 'validacion/equipo\r'],
-          ['¿Cuál es la segunda rama', '\r'], ['¿Qué repositorios usan otras ramas', '\r'])
+        steps.push(['¿Dónde tenés clonados', repo + '\r'], ['¿Querés agregar otra carpeta', '\r'])
       } else steps.push(['¿Dónde tenés clonados', '\r'])
       steps.push(['¿Querés aplicar estos cambios?', 'y\r'])
       const result = await terminal(start, user, 'init', steps)
@@ -102,7 +100,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       if (mode === 'adopt') {
         const selected = JSON.parse((await terminal(root, user, 'repos')).output)
         expect(selected).toHaveLength(1)
-        expect(selected[0].branches[0]).toMatchObject({ name: 'validacion/equipo', commit })
+        expect(selected[0].branches).toEqual([])
         expect(JSON.stringify(project)).not.toContain(repo)
       }
       if (mode !== 'seed') {
@@ -193,11 +191,10 @@ test('onboarding y validación funcional con dos componentes y una revisión rep
       ['¿Cómo querés trabajar', '\x1b[B\r'], ['¿Con qué asistentes', ' \x1b[B \r'],
       ['¿Qué framework utilizás?', 'node:test\r'], ['¿Qué integraciones', '\r'],
       ['¿Dónde tenés clonados', '../producto\r'], ['¿Querés agregar otra carpeta', '\r'],
-      ['¿Qué repositorios del producto', ' \x1b[B \r'], ['¿Cuál es la primera rama', 'integracion\r'],
-      ['¿Cuál es la segunda rama', '\r'], ['¿Qué repositorios usan otras ramas', '\r'], ['¿Querés aplicar', 'y\r']
+      ['¿Querés aplicar', 'y\r']
     ])
     expect(init.code, init.output).toBe(0)
-    expect(init.output).toContain('Repositorios del producto seleccionados: 2')
+    expect(init.output).toContain('Clones conocidos: 2')
     expect(init.output).toContain('comando codex o claude')
     const invoke = (args: string[], data?: object) => JSON.parse(execFileSync(process.execPath, [cli, ...args], {
       cwd: root, encoding: 'utf8', input: data && JSON.stringify(data)
@@ -207,7 +204,8 @@ test('onboarding y validación funcional con dos componentes y una revisión rep
     const { revision } = invoke(['work', 'resume', key])
     const repo = invoke(['repos']).find((item: { path: string }) => item.path === api)
     const audit = invoke(['audit', key, repo.id, 'integracion', 'feature/busqueda'])
-    expect(audit.scope).toHaveLength(2)
+    expect(audit.scope).toHaveLength(1)
+    expect(audit.coverage.searched).toBe(2)
     expect(audit.changes[0]).toMatchObject({ files: ['catalogo.mjs'], change: heads[0] })
     expect(invoke(['delegate', 'functional-audit', key]).revision).toBe(revision)
     expect(invoke(['validate', key]).cases).toHaveLength(0)

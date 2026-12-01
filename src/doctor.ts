@@ -1,5 +1,6 @@
 import { contextStatus } from './context.js'
 import { utilitiesReport } from './utilities.js'
+import { loadInventory } from './repo-inventory.js'
 import { readRepos, repoReport, summarizeRepos } from './repos.js'
 import { memoryPlan } from './memory.js'
 import { checkSession, methodOf } from './jira.js'
@@ -47,8 +48,11 @@ export async function doctor(version: string, verbose = false) {
       } catch (err) { report.push('Memoria opcional: ' + (err as Error).message) }
     } else report.push(integrations?.engram ? 'Engram pendiente. Ejecutá nexo memory enable para conectarlo.' : 'Memoria local deshabilitada.')
     try {
-      const repos = await repoReport(await readRepos(root))
-      report.push(summarizeRepos(repos))
+      const inventory = await loadInventory(root)
+      if (inventory) report.push('Clones conocidos: ' + inventory.clones.length + '. Ausentes: ' + inventory.clones.filter(c => c.absent).length +
+        '. Avisos de discovery: ' + inventory.warnings.length + '. Marcadores .git inválidos o inaccesibles: ' +
+        inventory.warnings.filter(message=>message.includes('.git')).length + '. Detalle local en nexo repos.')
+      else report.push(summarizeRepos(await repoReport(await readRepos(root))))
     } catch (err) { report.push((err as Error).message) }
     try {
       for (const u of await utilitiesReport(root)) report.push(u.id + ': ' + u.status)

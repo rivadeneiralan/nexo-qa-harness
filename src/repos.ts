@@ -1,15 +1,16 @@
+import { configureInventory, loadInventory, inventoryReport, wizardInventory } from './repo-inventory.js'
+import { applyPlan, statIfPresent, type Files } from './install.js'
+import { confirm } from '@clack/prompts'
 import { spawnSync } from 'node:child_process'
 import { readdir, realpath } from 'node:fs/promises'
 import { wslShare, repoFolder } from './wsl.js'
-import { basename, dirname, isAbsolute, join } from 'node:path'
-import { multiselect, text } from '@clack/prompts'
+import { dirname, isAbsolute, join } from 'node:path'
 import { answer } from './ui.js'
 import { digest, localFile } from './native.js'
-import { statIfPresent } from './install.js'
 import { readProject } from './project.js'
-import { privateDir, writePrivate } from './private.js'
+import { privateDir } from './private.js'
 
-export interface Repo { id: string; path: string; branches: string[] }
+export interface Repo { locationId?: string; id: string; path: string; branches: string[] }
 
 export function gitRead(path: string, args: string[]) {
   const env = { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' }
@@ -39,7 +40,7 @@ function matchesRepo(path: string, id: string) {
   return repoId(path) === id || process.platform === 'win32' && !!wslShare(path) && digest(path.toLowerCase()) === id
 }
 
-async function realFolder(path: string) {
+export async function realFolder(path: string) {
   try { return await realpath(path) } catch (err) {
     const share = process.platform === 'win32' && wslShare(path)
     if (!share) throw err
@@ -54,13 +55,13 @@ async function realFolder(path: string) {
 
 export async function verifyRepo(repo: Repo) {
   const invalid = 'Revisá la ubicación del repositorio en nexo repos configure.'
-  if (!isAbsolute(repo.path) || !matchesRepo(await realFolder(repo.path), repo.id) || !await statIfPresent(join(repo.path, '.git'))) throw new Error(invalid)
+  if (!isAbsolute(repo.path) || !matchesRepo(await realFolder(repo.path), repo.locationId ?? repo.id) || !await statIfPresent(join(repo.path, '.git'))) throw new Error(invalid)
   const top = gitRead(repo.path, ['rev-parse', '--show-toplevel'])
   const share = process.platform === 'win32' && wslShare(repo.path)
-  if (share ? share.path !== top : repoId(await realpath(top)) !== repo.id) throw new Error(invalid)
+  if (share ? share.path !== top : !matchesRepo(await realpath(top), repo.locationId ?? repo.id)) throw new Error(invalid)
 }
 
-export async function discoverRepos(folder: string) {
+export async function discoverRepos(folder: string, warn = (message: string) => console.log(message)) {
   const root = await realFolder(folder).catch(() => { throw new Error(wslShare(folder) ? 'No pudimos abrir la carpeta de WSL. Revisá el nombre con wsl -l -q y probá abrir la ruta en el Explorador.' : 'No pudimos abrir la carpeta indicada. Revisá la ruta y el acceso.') })
   if (dirname(root) === root) throw new Error('Elegí la carpeta que agrupa tus repositorios dentro de la unidad.')
   const paths = [root]
@@ -69,11 +70,19 @@ export async function discoverRepos(folder: string) {
     const path = paths.pop()!
     try {
       const entries = await readdir(path, { withFileTypes: true })
-      if (entries.some(entry => entry.name === '.git')) {
+      const marker = entries.find(entry => entry.name === '.git')
+      if (marker) {
         const repo = { path, id: repoId(path), branches: [] }
-        await verifyRepo(repo)
-        repos.push(repo)
-        if (path !== root) continue
+        try {
+          await verifyRepo(repo)
+          repos.push(repo)
+          if (path !== root) continue
+        } catch (err) {
+          const empty = marker.isDirectory() && await readdir(join(path, '.git')).then(items => !items.length).catch(() => false)
+          warn(join(path, '.git') + (empty
+            ? ' está vacío y no es un repositorio. Seguimos buscando clones en sus subcarpetas.'
+            : ' no identifica un clon válido o accesible. Seguimos buscando en sus subcarpetas. ' + (err as Error).message))
+        }
       }
       for (const entry of entries) {
         if (entry.isDirectory() && !entry.isSymbolicLink() && !['.git', 'node_modules', '.venv'].includes(entry.name))
@@ -81,7 +90,7 @@ export async function discoverRepos(folder: string) {
       }
     } catch (err) {
       if (path === root) throw err
-      console.log('No pudimos consultar ' + path + '. ' + (err as Error).message)
+      warn('No pudimos consultar ' + path + '. ' + (err as Error).message)
     }
   }
   return repos.sort((a, b) => a.path.localeCompare(b.path))
@@ -104,6 +113,11 @@ export function branchRef(repo: Repo, name: string) {
 }
 
 export async function readRepos(root: string): Promise<Repo[]> {
+  const inventory = await loadInventory(root)
+  return inventory ? inventory.clones.filter(c => !c.excluded && !c.absent) : readLegacyRepos(root)
+}
+
+export async function readLegacyRepos(root: string): Promise<Repo[]> {
   const raw = await localFile(root, privateDir + 'repos.json')
   if (!raw) return []
   try {
@@ -143,59 +157,30 @@ export function summarizeRepos(rows: Awaited<ReturnType<typeof repoReport>>) {
   return lines.join('\n')
 }
 
-async function askBranches(defaults: string[] = []) {
-  const first = answer(await text({ message: '¿Cuál es la primera rama que utilizás para realizar pruebas?',
-    placeholder: 'develop, dev, integration…', initialValue: defaults[0], validate: v => branchName(v ?? '') ? undefined : 'Indicá una rama válida.' }))
-  const second = answer(await text({ message: '¿Cuál es la segunda rama que utilizás para realizar pruebas?',
-    placeholder: 'Opcional, por ejemplo qa o staging', initialValue: defaults[1], defaultValue: '',
-    validate: v => !v || branchName(v) ? undefined : 'Indicá una rama válida.' }))
-  return second ? [first, second] : [first]
-}
-
-export async function chooseRepos(root: string, existing: Repo[] = []) {
-  const candidates = new Map(existing.map(r => [repoId(r.path), r]))
-  let first = true
-  while (true) {
-    const folder = answer(await text({ message: first ? '¿Dónde tenés clonados los repositorios del producto que validás? Podés indicar la carpeta que agrupa front y back.' :
-      '¿Querés agregar otra carpeta o repositorio? Dejalo vacío para elegir.',
-      placeholder: process.platform === 'win32' ? 'C:/Users/Alan/Desktop/repositorios o \\\\wsl.localhost\\Ubuntu\\home\\alan\\repositorios' : '/home/alan/repositorios',
-      defaultValue: '' }))
-    if (!folder.trim()) break
-    let found
-    try { found = await discoverRepos(repoFolder(root, folder)) }
-    catch (err) { console.log((err as Error).message); continue }
-    if (!found.length) console.log('No encontramos clones en esa carpeta ni en sus subcarpetas. Probá con otra ruta o dejala vacía para seguir.')
-    for (const repo of found) if (!candidates.has(repoId(repo.path))) candidates.set(repoId(repo.path), repo)
-    first = false
-  }
-  if (!candidates.size) return []
-  const byId = new Map([...candidates.values()].map(r => [r.id, r]))
-  const ids = answer(await multiselect({ message: '¿Qué repositorios del producto querés consultar?', required: false,
-    initialValues: existing.map(r => r.id), options: [...candidates.values()].map(r => ({ value: r.id, label: basename(r.path), hint: r.path })) }))
-  if (!ids.length) return []
-  const common = await askBranches(existing[0]?.branches)
-  const exceptions = answer(await multiselect({ message: '¿Qué repositorios usan otras ramas?', required: false,
-    initialValues: ids.filter(id => {
-      const saved = byId.get(id)!.branches
-      return saved.length > 0 && saved.join('\n') !== common.join('\n')
-    }),
-    options: ids.map(id => ({ value: id, label: byId.get(id)!.path })) }))
-  const selected: Repo[] = []
-  for (const id of ids) {
-    const repo = byId.get(id)!
-    const branches = exceptions.includes(id) ? await askBranches(repo.branches.length ? repo.branches : common) : common
-    selected.push({ ...repo, branches })
-  }
-  console.log(summarizeRepos(await repoReport(selected)))
-  return selected
-}
-
 export async function reposCommand(args: string[], root = process.cwd()) {
   if (!await readProject(root)) throw new Error('Ejecutá nexo init en este proyecto.')
-  const current = await readRepos(root)
-  if (!args.length) return JSON.stringify(await repoReport(current), null, 2)
-  if (args.length !== 1 || args[0] !== 'configure') throw new Error('Usá nexo repos o nexo repos configure.')
-  const selected = await chooseRepos(root, current)
-  await writePrivate(root, 'repos', selected)
-  return 'Guardamos la selección de repositorios del producto.'
+  if (args[0] === 'fetch') return (await import('./fetch-refs.js')).fetchCommand(root,args.slice(1))
+  if (args[0] === 'map') return (await import('./component-map.js')).mapCommand(root,args.slice(1))
+  const inventory = await loadInventory(root)
+  if (args.join(' ')==='inventory') {
+    if (inventory) return JSON.stringify(inventoryReport(inventory),null,2)
+    return JSON.stringify({legacy:await readLegacyRepos(root), next:'Confirmá el inventario con nexo repos configure.'},null,2)
+  }
+  if (!args.length) {
+    if (!inventory) return JSON.stringify(await repoReport(await readLegacyRepos(root)),null,2)
+    if (process.stdout.isTTY) return JSON.stringify(inventoryReport(inventory),null,2)
+    for (const message of inventory.warnings) console.error(message)
+    return JSON.stringify(inventory.clones.filter(c=>!c.absent && !c.excluded).map(c=>({
+      id:c.id,path:c.path,branches:c.branches.map(name=>{
+        const matches=c.refs.filter(r=>r===name || r==='refs/heads/'+name || r.startsWith('refs/remotes/') && (r.slice(13)===name || r.split('/').slice(3).join('/')===name))
+        if (!matches.length || new Set(matches.map(r=>c.commits?.[r])).size!==1) return {name,error:'Referencia ausente o ambigua.'}
+        return {name,ref:matches[0],commit:c.commits?.[matches[0]]}
+      })
+    })),null,2)
+  }
+  if (args.join(' ') !== 'configure') return configureInventory(root,args)
+  const files: Files = new Map(), originals: Files = new Map()
+  await wizardInventory(root,files,originals)
+  if (files.size && answer(await confirm({message:'¿Querés guardar el inventario?',initialValue:false}))) await applyPlan(root,files,originals)
+  return 'Terminó la configuración del inventario.'
 }

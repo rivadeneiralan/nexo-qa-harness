@@ -1,4 +1,5 @@
-import { resolve, win32 } from 'node:path'
+import { posix, win32 } from 'node:path'
+import { homedir } from 'node:os'
 
 export function wslShare(path: string) {
   const unc = path.replaceAll('/', '\\').replace(/^\\\\\?\\UNC\\/i, '\\\\')
@@ -8,14 +9,18 @@ export function wslShare(path: string) {
   return { distro: match[1], path: '/' + (match[2] ?? '').replaceAll('\\', '/') }
 }
 
-export function repoFolder(root: string, raw: string, platform = process.platform, distro = process.env.WSL_DISTRO_NAME) {
-  const path = raw.trim().replace(/^"(.*)"$/, '$1')
+export function repoFolder(root: string, raw: string, platform = process.platform, distro = process.env.WSL_DISTRO_NAME, home = homedir()) {
+  let path = raw.trim().replace(/^"(.*)"$/, '$1')
+  if (path === '~' || /^~[\\/]/.test(path)) {
+    const paths = platform === 'win32' ? win32.resolve : posix.resolve
+    path = paths(home, path.slice(2))
+  }
   const share = wslShare(path)
   if (platform === 'win32') {
     if (/^\/(?!\/)/.test(path)) throw new Error('Desde Windows pegá la ruta de WSL que muestra el Explorador. Desde Ubuntu usá la ruta /home/ de Linux.')
     return win32.resolve(root, path)
   }
-  if (!share) return resolve(root, path)
+  if (!share) return posix.resolve(root, path)
   if (share.distro.toLowerCase() !== distro?.toLowerCase()) throw new Error('Abrí Nexo en la distribución que contiene los repositorios o usá la ruta de red desde Windows.')
   return share.path
 }

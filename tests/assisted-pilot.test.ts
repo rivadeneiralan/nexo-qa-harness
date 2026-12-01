@@ -69,8 +69,7 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
     await wizard(root, 'init', [
       ['¿Cómo querés trabajar', '\x1b[B'.repeat(['seed', 'adopt', 'libre'].indexOf(mode)) + '\r'], ['¿Con qué asistentes', ' \x1b[B \r'], ...modeSteps,
       ['¿Qué integraciones', ' \r'], ['URL del tablero', site + '\r'], ['¿Cómo querés leer', '\r'],
-      ['¿Dónde tenés clonados', clones + '\r'], ['¿Querés agregar otra', '\r'], ['¿Qué repositorios del producto', ' \x1b[B \r'],
-      ['¿Cuál es la primera rama', 'qa\r'], ['¿Cuál es la segunda rama', '\r'], ['¿Qué repositorios usan otras', '\r'], ['¿Querés aplicar', 'y\r']
+      ['¿Dónde tenés clonados', clones + '\r'], ['¿Querés agregar otra', '\r'], ['¿Querés aplicar', 'y\r']
     ])
     git(root, 'init', '-q')
     const initial = JSON.parse(await readFile(join(root, '.nexo/local/capabilities.json'), 'utf8'))
@@ -108,12 +107,24 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
     for (const [id, layer] of [['C1', 'api'], ['C2', 'frontend'], ['C3', 'frontend']]) json(['validate', key, 'design'], {
       revision, id, layer, criterion, technique: 'Equivalencia', steps: ['Consultar precio'], data: 'Catálogo sintético', expected: '12'
     })
+    const clonesKnown = json(['repos','inventory']).clones as {id:string;path:string}[]
+    const confirmPlan = (args:string[], data?:object) => {
+      const plan=json(args,data)
+      return json([...args,'--apply',plan.confirmation],data)
+    }
+    confirmPlan(['repos','configure','--stdin'],{order:['refs/remotes/origin/qa']})
+    confirmPlan(['repos','map','--stdin'],{share:true,components:clonesKnown.map(c=>({id:basename(c.path),role:basename(c.path)==='api'?'backend':'frontend',sources:['contract.json']})),
+      bindings:Object.fromEntries(clonesKnown.map(c=>[basename(c.path),c.id])),relations:[{from:'web',to:'api',source:'contract.json'}]})
+    expect(json(['audit',key]).scope).toHaveLength(0)
+    expect(confirmPlan(['repos','fetch','--all']).results.every((r:{sha?:string})=>!!r.sha)).toBe(true)
     const scope = json(['audit', key]).scope
     expect(scope).toHaveLength(2)
     for (const repo of scope) {
       const name = basename(repo.path)
-      const sync = json(['audit', key, 'refresh', repo.repo, repo.refresh.confirmation])
-      const changes = json(['audit', key, repo.repo, bases[name], sync.revision.slice(0, 10)]).changes[0]
+      expect(repo.freshness.status).toBe('fetch verificado')
+      const sync = {revision:repo.freshness.sha}
+      const changes = json(['audit', key, repo.repo, bases[name], repo.ref]).changes[0]
+      expect(git(repo.path,'rev-parse','HEAD')).toBe(bases[name])
       expect(changes.files).toEqual(['contract.json'])
       expect(sync.revision).toBe(git(join(temp, name), 'rev-parse', 'HEAD'))
     }
@@ -121,7 +132,7 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
     for (const id of productIds) expect(json(['capabilities', 'repo', id, 'track', 'contract.json']).discovery.status).toBe('inicial')
     command(['capabilities', 'confirm', ...productIds])
     expect(json(['work', 'resume', key]).discovery.changed).toEqual([])
-    const api = join(clones, 'api/contract.json'), web = join(clones, 'web/contract.json')
+    const api = join(temp, 'api/contract.json'), web = join(temp, 'web/contract.json')
     const field = JSON.parse(await readFile(web, 'utf8')).field
     expect(JSON.parse(await readFile(api, 'utf8'))).not.toHaveProperty(field)
     command(['audit', key, 'finding'], {
@@ -175,7 +186,7 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
     issue.fields.summary = 'Cambió la regla de precio'
     json(['work', 'start', key], issue)
     expect(json(['validate', key]).previous).toBe(3)
-    await writeFile(api, '{"price":14}')
+    await writeFile(join(clones,'api/contract.json'), '{"price":14}')
     const nextIssue = { ...issue, key: 'QA-124' }
     expect(json(['work', 'start', 'QA-124'], nextIssue).discovery.changed).toEqual([])
     expect(json(['work', 'resume', key]).discovery.changed).toEqual([{ scope: scope.find((r: { path: string }) => basename(r.path) === 'api').repo, path: 'contract.json' }])

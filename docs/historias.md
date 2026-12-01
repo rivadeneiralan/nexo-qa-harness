@@ -87,7 +87,7 @@ nexo work start local historia.md
 
 ## Trabajá una historia
 
-Dentro del proyecto inicializado, abrí Codex o Claude Code y pedile **«Auditar QA-123»**. Confirmá las dudas que afecten al esperado y revisá el plan preliminar. El asistente actualiza los clones autorizados por fast-forward, contrasta las capas y ajusta la matriz con los riesgos que encuentre. Los resultados de ejecución incluyen ambiente y evidencia. Podés pausar y retomar por clave, elegir casos para automatizar (también los que fallaron) o continuar en Chrome. Si querés reportar un defecto, revisá el texto y el vínculo antes de autorizar su envío.
+Dentro del proyecto inicializado, abrí Codex o Claude Code y pedile **«Auditar QA-123»**. Confirmá las dudas que afecten al esperado y revisá el plan preliminar. El asistente actualiza las referencias remotas autorizadas mediante fetch, contrasta las capas y ajusta la matriz con los riesgos que encuentre. Los resultados de ejecución incluyen ambiente y evidencia. Podés pausar y retomar por clave, elegir casos para automatizar (también los que fallaron) o continuar en Chrome. Si querés reportar un defecto, revisá el texto y el vínculo antes de autorizar su envío.
 
 También podés pedir una sola actividad.
 

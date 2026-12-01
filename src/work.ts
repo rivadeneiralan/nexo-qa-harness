@@ -1,3 +1,4 @@
+import { nextRevision, stageHistory } from './audit-stage.js'
 import { auditDiscovery } from './context.js'
 import { sanitized } from './environment.js'
 import { recall } from './learnings.js'
@@ -137,14 +138,18 @@ export async function workContext(root: string, key: string, activity?: string) 
   const results = dir + 'validaciones.json'
   if ((!activity || ['test-design', 'functional-audit', 'functional-validation', 'test-reporting', 'test-automation', 'automation-review', 'regression-analysis'].includes(activity)) && await localFile(root, results)) references.push(results)
   if (activity) references.push('.nexo/context/project.md', '.nexo/context/testing.md', '.nexo/local/capabilities.json')
-  const state = await progress(root, dir, latest.functional ?? latest.snapshot)
+  const functional = latest.functional ?? latest.snapshot
+  const stageRecord = (await stageHistory(root,key)).stages[functional]
+  const stage = stageRecord?.next ? 2 : 1
+  const revision = stage === 2 ? nextRevision(functional) : functional
+  const state = await progress(root, dir, revision)
   if (state.current.length || state.review.length) references.push(state.path)
   const cases = JSON.parse((await localFile(root, results))?.toString() ?? '[]') as { id: string; revision: string; attempts: { status: string }[] }[]
-  const caseStates = cases.filter(c => c.revision === (latest.functional ?? latest.snapshot)).map(c => ({ id: c.id, state: c.attempts.at(-1)?.status ?? 'pendiente' }))
+  const caseStates = cases.filter(c => c.revision === revision).map(c => ({ id: c.id, state: c.attempts.at(-1)?.status ?? 'pendiente' }))
   const story = JSON.parse(data.toString()).story
   const topics = [story.id, ...(story.metadata?.labels ?? [])].filter((t): t is string => typeof t === 'string')
   const antecedents = await recall(root, topics)
-  return { key, antecedents, affectedCriteria: latest.affectedCriteria ?? [], progress: activity ? { next: state.next, path: state.path } : state, caseStates, revision: latest.functional ?? latest.snapshot, snapshot: latest.snapshot, changed: latest.changed, references }
+  return { key, antecedents, affectedCriteria: latest.affectedCriteria ?? [], progress: activity ? { next: state.next, path: state.path } : state, caseStates, stage, stageRecord, functional, revision, snapshot: latest.snapshot, changed: latest.changed, references }
 }
 
 export async function workCommand(args: string[], root = process.cwd()) {
