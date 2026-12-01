@@ -66,7 +66,11 @@ export async function run(args: string[]) {
     case '--version': return version
     case 'configure': return configure()
     case 'doctor': return doctor(version)
-    case 'init': return init()
+    case 'init': {
+      const logo = helpLogo()
+      if (logo) console.log(logo)
+      return init()
+    }
     case 'update': return update()
     default: throw new Error('Comando desconocido. Consultá nexo --help.')
   }

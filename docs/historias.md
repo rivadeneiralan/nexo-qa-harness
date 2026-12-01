@@ -8,7 +8,7 @@ En `nexo init` elegí Jira Cloud, Azure DevOps o trabajá con archivos Markdown 
 
 ### Jira Cloud
 
-Ejecutá `nexo jira configure` para configurar o cambiar el sitio y método de lectura.
+En `nexo init` o `nexo jira configure`, copiá la dirección del tablero desde el navegador y pegala completa. Por ejemplo, de `https://equipo.atlassian.net/jira/software/projects/QA/boards/12` Nexo guarda solo `https://equipo.atlassian.net`. También podés pegar la dirección del sitio. Después elegí el método de lectura.
 
 | Método | Cuándo usarlo |
 |---|---|

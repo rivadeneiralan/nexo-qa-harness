@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest'
 import { helpLogo } from '../src/logo'
 import { run, version } from '../src/commands'
 
+vi.mock('@clack/prompts', { spy: true })
 const ascii = readFileSync('nexo logo ascii.txt', 'utf8')
 
 function render(depth: number, env = {}, stdin = true, stdout = true) {
@@ -45,9 +46,21 @@ test('las dos entradas de ayuda comparten el logo; la versión permanece procesa
     expect(help.startsWith(ascii + '\n\nUso:')).toBe(true)
     expect(await run(['--help'])).toBe(help)
     expect(await run(['--version'])).toBe(version)
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {})
+    const prompts = await import('@clack/prompts')
+    const prompt = vi.spyOn(prompts, 'select').mockResolvedValueOnce(prompts.CANCEL_SYMBOL)
+    try {
+      await expect(run(['init'])).rejects.toThrow('cancelada')
+      expect(log.mock.calls[0]).toEqual([ascii])
+    } finally { prompt.mockRestore(); log.mockRestore() }
   } finally {
     process.stdin.isTTY = input
     process.stdout.isTTY = output
     vi.unstubAllEnvs()
   }
+})
+
+test('el README reproduce el recurso ASCII', () => {
+  const readme = readFileSync('README.md', 'utf8').replaceAll('\r\n', '\n')
+  expect(readme).toContain('```text\n' + ascii.replaceAll('\r\n', '\n').trimEnd() + '\n```')
 })

@@ -24,7 +24,7 @@ test('selecciona clones, deduplica rutas y conserva la rama y los archivos', asy
     const found = await discoverRepos(products)
     expect(found).toHaveLength(3)
     const ids = found.slice(0, 2).map(r => r.id)
-    for (const v of [products, found[0].path, '', 'equipo/uno', '', 'otra', 'ausente'])
+    for (const v of [join(root, 'inexistente'), products, found[0].path, '', 'equipo/uno', '', 'otra', 'ausente'])
       vi.mocked(prompts.text).mockResolvedValueOnce(v)
     vi.mocked(prompts.multiselect).mockResolvedValueOnce(ids).mockResolvedValueOnce([ids[1]])
     const chosen = await chooseRepos(root)

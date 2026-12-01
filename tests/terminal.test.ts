@@ -61,7 +61,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       if (mode === 'seed') steps.push(['¿Qué catálogo', '\r'], ['¿Qué plantilla', '\r'], ['¿Dónde querés preparar', '\x1b[B\r'], ['¿Cómo se llama tu nuevo', 'seed\r'], ['¿Dónde querés crearlo?', '\r'], ['¿Querés inicializar Git', '\x1b[B\r'])
       if (mode === 'adopt') steps.push(['¿Qué framework utilizás?', 'Demo\r'])
       if (mode === 'libre') {
-        steps.push(['¿Qué integraciones', ' \x1b[B \r'], ['origen HTTPS', 'https://example.invalid\r'],
+        steps.push(['¿Qué integraciones', ' \x1b[B \r'], ['URL del tablero de Jira', 'https://example.invalid/jira/software/projects/QA/boards/4?view=planning\r'],
           ['¿Cómo querés leer Jira?', '\r'], ['tu organización en Azure DevOps', 'demo\r'], ['tu proyecto en Azure DevOps', 'QA\r'])
       } else steps.push(['¿Qué integraciones', '\r'])
       if (mode === 'adopt') {

@@ -1,6 +1,6 @@
 import { expect, test, vi } from 'vitest'
 import { spawnSync } from 'node:child_process'
-import { readJira } from '../src/jira'
+import { boardOrigin, readJira } from '../src/jira'
 vi.mock('node:child_process', { spy: true })
 const instance = 'https://qa.example'
 const status = 'Authenticated\nSite: qa.example\nEmail: qa@example.test\nAuthentication Type: oauth'
@@ -26,4 +26,13 @@ test.each(['invalid', '{}'])('rechaza respuestas inválidas', output => {
 test.each([['ENOENT', '', 'Instalá'], ['ETIMEDOUT', '', 'tiempo'], ['', '403', 'denegado'], ['', '404', 'no visible']])('informa fallos sin imprimir la respuesta', (code, stderr, expected) => {
   vi.mocked(spawnSync).mockReturnValueOnce({ status: 1, error: code ? { code } : undefined, stderr } as unknown as ReturnType<typeof spawnSync>)
   expect(() => readJira({ instance, method: 'acli' }, 'QA-1')).toThrow(expected)
+})
+
+test.each([
+  'https://qa.example', 'https://qa.example/jira/software/projects/QA/boards/17?view=planning#sprint',
+  'https://qa.example/secure/RapidBoard.jspa?rapidView=17'
+])('guarda solo el sitio del tablero %s', url => { expect(boardOrigin(url)).toBe(instance) })
+
+test.each(['qa.example', 'http://qa.example', 'https://user:clave@qa.example/board', 'file:///tablero'])('rechaza %s', url => {
+  expect(() => boardOrigin(url)).toThrow('HTTPS')
 })

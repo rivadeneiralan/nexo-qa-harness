@@ -1,6 +1,6 @@
 import { privatePlan } from './private.js'
 import { chooseRepos } from './repos.js'
-import { memoryPlan } from './memory.js'
+import { memoryPlan, prepareEngram } from './memory.js'
 import { confirm, multiselect, select, text } from '@clack/prompts'
 import { stringify } from 'yaml'
 import { chooseDestination, gettingStarted, installAt, namePackage } from './destination.js'
@@ -68,14 +68,21 @@ export async function init(root = process.cwd()) {
   const integrations = previous?.integrations ?? await chooseIntegrations()
   let memory = previous?.memory
   if (integrations.engram) {
-    delete integrations.engram
     try {
-      const plan = await memoryPlan(root, assistants)
-      for (const path of plan.files.keys()) if (files.has(path)) throw new Error('Colisión en ' + path)
-      for (const [path, content] of plan.files) files.set(path, content)
-      for (const [path, data] of plan.originals) originals.set(path, data)
-      memory = plan.memory
-    } catch (err) { console.log('Continuás sin Engram. ' + (err as Error).message) }
+      const version = await prepareEngram(true)
+      if (version) {
+        const plan = await memoryPlan(root, assistants, undefined, false, version)
+        for (const path of plan.files.keys()) if (files.has(path)) throw new Error('Colisión en ' + path)
+        for (const [path, content] of plan.files) files.set(path, content)
+        for (const [path, data] of plan.originals) originals.set(path, data)
+        memory = plan.memory
+        delete integrations.engram
+      }
+    } catch (err) {
+      if ((err as Error).message === 'Operación cancelada.') throw err
+      console.log((err as Error).message)
+    }
+    if (integrations.engram) console.log('Engram quedó pendiente. Cuando esté disponible, ejecutá nexo memory enable.')
   }
   if (!previous) {
     const selected = await chooseRepos(root)
