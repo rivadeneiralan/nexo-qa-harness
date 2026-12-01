@@ -31,7 +31,7 @@ export async function doctor(version: string, verbose = false) {
         const method = methodOf(integrations.jira)
         if (method === 'acli') {
           checkSession(integrations.jira)
-          report.push('Jira por ACLI: cuenta OAuth y sitio verificados.')
+          report.push('Jira por ACLI: cuenta y sitio verificados.')
         } else {
           report.push('Jira por MCP: comprobá el acceso a ' + integrations.jira.instance + ' desde tu asistente.')
           if (method === 'mcp-acli') report.push('ACLI se verifica solo si necesitás usarlo porque MCP no está disponible.')

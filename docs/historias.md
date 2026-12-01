@@ -33,10 +33,9 @@ Completá el consentimiento OAuth desde el asistente (en Claude Code, `/mcp`). P
 
 [Configuración oficial de Atlassian MCP](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/) · [Herramientas](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/supported-tools/).
 
-**Conectar ACLI.** Instalá [Atlassian CLI](https://developer.atlassian.com/cloud/acli/guides/install-acli/), iniciá sesión y elegí el sitio correspondiente:
+**Conectar ACLI.** Si tu organización bloqueó MCP y permite ACLI, elegí **ACLI** en `nexo jira configure`. Nexo usa la sesión que ya tenés en ACLI, tanto con OAuth como con API token. Si necesitás iniciar sesión por primera vez, seguí el método que autorice tu equipo. [Autenticación oficial de ACLI](https://developer.atlassian.com/cloud/acli/reference/commands/jira-auth-login/)
 
 ```sh
-acli jira auth login --web
 acli jira auth status
 nexo jira configure
 nexo doctor
@@ -49,7 +48,7 @@ nexo story jira QA-123
 nexo work start jira QA-123 --acli
 ```
 
-Nexo comprueba el sitio y sesión OAuth antes de consultar. En el modo combinado, ACLI se usa únicamente ante indisponibilidad técnica del MCP, no para sortear errores de acceso o permisos.
+Nexo verifica la cuenta y el sitio activos en ACLI y comprueba que la clave recibida sea la que pediste. El enlace para abrir la historia se arma con el sitio del proyecto, incluso si el campo `self` de Jira apunta a un servicio interno. Podés usar ambos comandos directamente, sin editar ni pasar el JSON por entrada estándar.
 
 Si elegiste MCP con ACLI como alternativa, podés empezar por MCP desde tu asistente. Nexo verifica la sesión de ACLI cuando usás esa alternativa. Si elegiste solo ACLI, `nexo doctor` comprueba la sesión y el sitio activo.
 

@@ -61,12 +61,14 @@ function acli(args: string[]) {
 export function checkSession(jira: Jira, run = acli) {
   const status = run(['jira', 'auth', 'status'])
   const sites = [...status.matchAll(/^[ \t]*Site:[ \t]*(\S+)[ \t]*\r?$/gmi)]
-  if (sites.length !== 1 || !/^[ \t]*Email:[ \t]*\S+@\S+[ \t]*\r?$/mi.test(status) ||
-      !/^[ \t]*Authentication Type:[ \t]*oauth[ \t]*\r?$/mi.test(status))
-    throw new Error('No pudimos verificar la cuenta OAuth de ACLI. Revisá acli jira auth status. Si falta la sesión OAuth, ejecutá acli jira auth login --web.')
+  const accounts = [...status.matchAll(/^[ \t]*Email:[ \t]*(\S+@\S+)[ \t]*\r?$/gmi)]
+  if (sites.length !== 1 || accounts.length !== 1 ||
+      !/^[ \t]*Authentication Type:[ \t]*(?:oauth|api_token)[ \t]*\r?$/mi.test(status))
+    throw new Error('No pudimos verificar la sesión de ACLI. Revisá la cuenta, el sitio y el método de autenticación con acli jira auth status.')
   const site = sites[0][1]
   if (origin(site.includes('://') ? site : 'https://' + site) !== origin(jira.instance))
     throw new Error('El sitio activo de ACLI difiere del proyecto. Revisá acli jira auth switch.')
+  return accounts[0][1].toLowerCase()
 }
 
 export function readJira(jira: Jira, key: string, reason?: string, run = acli) {
@@ -74,12 +76,14 @@ export function readJira(jira: Jira, key: string, reason?: string, run = acli) {
   if (!(method === 'acli' && reason === undefined || method === 'mcp-acli' && reason === 'mcp-unavailable'))
     throw new Error('El método configurado no permite esta consulta por ACLI.')
   if (!/^[A-Z][A-Z0-9_]*-[1-9]\d*$/.test(key)) throw new Error('Indicá la clave de Jira, por ejemplo QA-123.')
-  checkSession(jira, run)
+  const account = checkSession(jira, run)
   const output = run(['jira', 'workitem', 'view', key, '--fields', '*all', '--json'])
   let issue
   try { issue = JSON.parse(output) } catch { throw new Error('ACLI devolvió JSON inválido.') }
-  if (issue?.key !== key || !issue.fields) throw new Error('La respuesta de Jira no coincide con la historia solicitada.')
-  if (issue.self && new URL(issue.self).origin !== origin(jira.instance))
-    throw new Error('La respuesta no corresponde al sitio configurado.')
+  if (issue?.key !== key || !issue.fields || typeof issue.fields !== 'object' || Array.isArray(issue.fields))
+    throw new Error('La respuesta de Jira no coincide con la historia solicitada.')
+  // ACLI usa la sesión activa y el campo self puede apuntar a un servicio interno.
+  if (checkSession(jira, run) !== account)
+    throw new Error('Cambió la cuenta activa de ACLI durante la consulta. Revisá acli jira auth status y volvé a intentar.')
   return { ...issue, url: origin(jira.instance) + '/browse/' + key }
 }
