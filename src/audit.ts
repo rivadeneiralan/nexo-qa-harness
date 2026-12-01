@@ -1,6 +1,7 @@
-import { localFile } from './native.js'
+import { readProject } from './project.js'
+import { digest, localFile } from './native.js'
 import { gitRead, readRepos, verifyRepo, branchRef, type Repo } from './repos.js'
-import { workContext } from './work.js'
+import { workCommand, workContext } from './work.js'
 
 function commitFor(repo: Repo, ref: string) {
   if (/^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i.test(ref)) return gitRead(repo.path, ['rev-parse', '--verify', ref + '^{commit}'])
@@ -24,9 +25,27 @@ function candidateBranches(repo: Repo, ticket: string | undefined) {
     .split(/\r?\n/).filter(name => !name.endsWith('/HEAD') && pattern.test(name))
 }
 
+async function storyKey(root: string, reference: string) {
+  if (/^[a-f0-9]{64}$/.test(reference)) return reference
+  if (reference.endsWith('.md')) return JSON.parse(await workCommand(['start', 'local', reference], root)).key as string
+  const config = (await readProject(root))?.config.integrations
+  let identity
+  if (config?.jira && /^[A-Z][A-Z0-9_]*-\d+$/.test(reference)) identity = ['jira', config.jira.instance, reference]
+  if (config?.azure && /^\d+$/.test(reference)) identity = ['azure', config.azure.organization, config.azure.project, reference]
+  if (identity) {
+    const key = digest(JSON.stringify(identity))
+    if (await localFile(root, '.nexo/stories/' + key + '/historial.json')) return key
+    if (identity[0] === 'jira' && config.jira.method === 'acli')
+      return JSON.parse(await workCommand(['start', 'jira', reference, '--acli'], root)).key as string
+    throw new Error('Leé el ticket con el conector configurado y guardá su revisión con nexo work start ' + identity[0] + ' ' + reference + '.')
+  }
+  throw new Error('Indicá el ID del ticket de la integración configurada, un archivo Markdown local o la identidad de la historia.')
+}
+
 export async function auditCommand(args: string[], root = process.cwd()) {
-  const [key, selected, baseRef, changeRef] = args
+  const [reference, selected, baseRef, changeRef] = args
   if (![1, 4].includes(args.length)) throw new Error('Usá nexo audit IDENTIDAD [REPOSITORIO BASE CAMBIO].')
+  const key = await storyKey(root, reference)
   const context = await workContext(root, key, 'functional-audit')
   const snapshot = JSON.parse((await localFile(root, context.references[0]))!.toString())
   const repos = await readRepos(root)

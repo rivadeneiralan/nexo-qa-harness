@@ -13,6 +13,9 @@ test('acota la comparación a la historia y conserva los consumidores como impac
   try {
     const ticket = await saveSnapshot(root, ['jira', 'sitio', 'QA-12'], { origin: 'jira', id: 'QA-12', criteria: ['Mostrar total'] }, 'Mostrar total')
     expect(JSON.parse(await auditCommand([ticket.key], root)).scope).toEqual([])
+    await writeFile(join(root, '.nexo/config.yaml'), JSON.stringify({ mode: 'libre', assistants: ['claude'], integrations: { jira: { instance: 'sitio' } } }))
+    expect(JSON.parse(await auditCommand(['QA-12'], root)).key).toBe(ticket.key)
+    await expect(auditCommand(['QA-13'], root)).rejects.toThrow('conector configurado')
     const products = join(root, 'producto')
     await mkdir(products)
     for (const name of ['api', 'web']) {
