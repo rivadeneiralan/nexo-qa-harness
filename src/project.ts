@@ -3,7 +3,9 @@ import { parse, stringify } from 'yaml'
 import { readFileSync } from 'node:fs'
 import { localFile, hosts, type Host } from './native.js'
 
-export const version: string = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version
+const metadata = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
+export const version: string = metadata.version
+export const nodeRange: string = metadata.engines.node
 export const configName = '.nexo/config.yaml'
 export const manifestName = '.nexo/managed.json'
 
