@@ -1,4 +1,5 @@
-import { parse } from 'yaml'
+import { applyPlan } from './install.js'
+import { parse, stringify } from 'yaml'
 import { readFileSync } from 'node:fs'
 import { localFile, hosts, type Host } from './native.js'
 
@@ -31,4 +32,12 @@ export async function readManifest(root: string) {
 
 export function manifest(resources: Record<string, string>) {
   return JSON.stringify({ version, resources }, null, 2) + '\n'
+}
+
+export async function editProject(change: (config: NonNullable<Awaited<ReturnType<typeof readProject>>>['config']) => Promise<void>) {
+  const root = process.cwd()
+  const project = await readProject(root)
+  if (!project) throw new Error('Ejecutá nexo init en la raíz del proyecto.')
+  await change(project.config)
+  await applyPlan(root, new Map([[configName, stringify(project.config)]]), new Map([[configName, project.raw]]))
 }

@@ -1,0 +1,23 @@
+{
+  "runner": "runner sintético",
+  "attempts": [
+    {
+      "id": "domicilio-49",
+      "expected": 5,
+      "observed": 5,
+      "status": "passed"
+    },
+    {
+      "id": "domicilio-50",
+      "expected": 0,
+      "observed": 5,
+      "status": "failed"
+    },
+    {
+      "id": "retiro-1",
+      "expected": 0,
+      "observed": 0,
+      "status": "passed"
+    }
+  ]
+}

@@ -1,4 +1,14 @@
-import { version } from './project.js'
+import { utilitiesCommand } from './utilities.js'
+import { validationCommand } from './validation.js'
+import { auditCommand } from './audit.js'
+import { capabilitiesCommand } from './capabilities.js'
+import { reposCommand } from './repos.js'
+import { delegation } from './agents.js'
+import { activitiesCommand } from './activities.js'
+import { workCommand } from './work.js'
+import { memoryCommand } from './memory.js'
+import { chooseJira } from './jira.js'
+import { editProject, version } from './project.js'
 import { update } from './update.js'
 import { configure } from './config.js'
 import { doctor } from './doctor.js'
@@ -10,9 +20,19 @@ import { helpLogo } from './logo.js'
 export { version }
 
 const help = `Uso: nexo <comando>
-  configure  Configurar el catálogo de plantillas de automatización
+  configure  Configurar el catálogo predeterminado de plantillas
   init       Preparar el proyecto
+  memory enable|disable  Conectar o desconectar la memoria local
+  jira configure  Elegir la instancia y el método de lectura de Jira
+  utilities [acción]  Consultar o habilitar utilidades complementarias
+  validate IDENTIDAD [acción]  Retomar casos y registrar ejecuciones observadas
+  audit IDENTIDAD [REPO BASE CAMBIO]  Comparar cambios funcionales de una historia
+  capabilities [refresh|repo ID]  Consultar capacidades y comandos existentes
+  repos [configure]  Consultar o cambiar repositorios del producto y ramas de prueba
   doctor     Comprobar la instalación
+  delegate ACTIVIDAD [IDENTIDAD]  Preparar el contexto para el agente nativo
+  activities [actividad]  Consultar actividades y recomendaciones del proyecto
+  work       Iniciar o retomar una historia y consultar su contexto
   story      Leer Markdown o normalizar una respuesta de Jira/Azure
   results    Normalizar un reporte JSON de Playwright
   update     Actualizar los recursos gestionados
@@ -21,6 +41,19 @@ const help = `Uso: nexo <comando>
 
 export async function run(args: string[]) {
   const [command, ...extra] = args
+  if (command === 'utilities') return utilitiesCommand(extra)
+  if (command === 'validate') return validationCommand(extra)
+  if (command === 'audit') return auditCommand(extra)
+  if (command === 'capabilities') return capabilitiesCommand(extra)
+  if (command === 'repos') return reposCommand(extra)
+  if (command === 'memory' && extra.length === 1) return memoryCommand(extra[0])
+  if (command === 'jira' && extra.join(' ') === 'configure') {
+    await editProject(async config => { config.integrations = { ...config.integrations, jira: await chooseJira() } })
+    return 'Guardamos la configuración de Jira.'
+  }
+  if (command === 'delegate') return delegation(extra)
+  if (command === 'activities' && extra.length <= 1) return activitiesCommand(extra[0])
+  if (command === 'work') return workCommand(extra)
   if (command === 'story') return storyCommand(extra)
   if (command === 'results' && extra.length === 1) return resultsCommand(extra[0])
   if (extra.length) throw new Error('Argumentos inesperados. Consultá nexo --help.')

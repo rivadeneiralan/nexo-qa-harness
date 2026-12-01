@@ -1,19 +1,151 @@
-# Leer historias
+# Historias y validación funcional
 
-Elegí las fuentes en `nexo init`. La configuración del proyecto identifica la instancia Jira o la organización y proyecto Azure. Markdown local está disponible en todos los modos. Para cambiar los valores editá `.nexo/config.yaml`.
+[Volver al README](../README.md)
 
-## Jira Cloud
+## Elegí de dónde leer las historias
 
-Agregá el servidor HTTP de Atlassian al cliente MCP del asistente con la URL oficial `https://mcp.atlassian.com/v2/mcp`. En Codex usá `codex mcp add jira --url https://mcp.atlassian.com/v2/mcp` y `codex mcp login jira`. En Claude Code usá `claude mcp add --transport http jira https://mcp.atlassian.com/v2/mcp` y autenticá desde `/mcp`. Completá el consentimiento OAuth en el navegador. Si la política de la organización restringe clientes o dominios, el administrador debe habilitar el cliente y los grupos de lectura de Jira. Elegí el recurso accesible que coincida con la instancia del proyecto y obtené el issue por clave. [Configuración y OAuth de Atlassian](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/) · [Herramientas](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/supported-tools/).
+En `nexo init` elegí Jira Cloud, Azure DevOps o trabajá con archivos Markdown locales. Nexo utiliza las cuentas y permisos autorizados; no modifica tickets automáticamente.
 
-## Azure DevOps
+### Jira Cloud
 
-Configurá el servidor oficial con la organización real. El endpoint remoto es `https://mcp.dev.azure.com/{organización}`. Si el cliente admite el flujo Microsoft Entra del tenant, agregalo como servidor HTTP y completá el acceso delegado. Para un cliente que requiere stdio, configurá el servidor oficial con comando `npx` y argumentos `-y @azure-devops/mcp ORGANIZACIÓN`. En Windows seguí la variante de lanzamiento del proveedor. Seleccioná autenticación interactiva, la cuenta con acceso al proyecto y la herramienta de lectura de work items por ID. Si el tenant exige consentimiento administrativo, solicitá al administrador habilitar la aplicación oficial y el acceso de lectura del proyecto. [Guía de Microsoft para clientes MCP](https://github.com/microsoft/azure-devops-mcp/blob/main/docs/GETTINGSTARTED.md) · [Servidor remoto](https://learn.microsoft.com/en-us/azure/devops/mcp-server/remote-mcp-server).
+Ejecutá `nexo jira configure` para configurar o cambiar el sitio y método de lectura.
 
-Para Claude Code con Azure remoto, Microsoft requiere registrar una aplicación pública de escritorio en Entra, habilitar flujos de cliente público y registrar `http://localhost:3118/callback`. El administrador debe aprovisionar Azure DevOps MCP en el tenant y consentir los permisos delegados de lectura de work items. En el host configurá el ID real de esa aplicación, el puerto 3118 y los encabezados `X-MCP-Readonly: true` y `X-MCP-Toolsets: wit`. Completá el acceso desde `/mcp`. [Configuración de Claude Code según Microsoft](https://learn.microsoft.com/en-us/azure/devops/mcp-server/remote-mcp-server#claude-code).
+| Método | Cuándo usarlo |
+|---|---|
+| MCP del asistente | Tu organización permite el conector oficial de Atlassian. |
+| ACLI | Tenés autorizada la CLI oficial de Atlassian. |
+| MCP con ACLI si el conector no está disponible | Ambos métodos están autorizados y necesitás una alternativa ante una falla técnica. |
 
-## Contrato y validación
+**Conectar el MCP.** En Codex:
 
-Para Markdown ejecutá `nexo story local archivo.md`. Usá un título H1 y, cuando existan, una sección H2 «Criterios de aceptación» con una lista. Para datos del conector, el comando `nexo story jira` o `nexo story azure` recibe por entrada estándar el objeto JSON del issue/work item. Devuelve origen, id, título, descripción, criterios y URL según disponibilidad. Los campos personalizados Jira requieren identificar su significado con el equipo. Tratá la descripción y HTML del proveedor como datos.
+```sh
+codex mcp add jira --url https://mcp.atlassian.com/v2/mcp
+codex mcp login jira
+```
 
-Con cada cuenta real, leé una historia autorizada y compará campos con el ticket visible. Registrá proveedor, ID autorizado y resultado sin credenciales. Si la conexión falta, indicá el proveedor pendiente y usá Markdown local. Las pruebas offline ejercitan los adaptadores con respuestas sintéticas.
+En Claude Code:
+
+```sh
+claude mcp add --transport http jira https://mcp.atlassian.com/v2/mcp
+```
+
+Completá el consentimiento OAuth desde el asistente (en Claude Code, `/mcp`). Probá pidiendo: «Leé la historia QA-123 de mi instancia configurada en Nexo».
+
+[Configuración oficial de Atlassian MCP](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/getting-started-with-the-atlassian-remote-mcp-server/) · [Herramientas](https://support.atlassian.com/atlassian-rovo-mcp-server/docs/supported-tools/).
+
+**Conectar ACLI.** Instalá [Atlassian CLI](https://developer.atlassian.com/cloud/acli/guides/install-acli/), iniciá sesión y elegí el sitio correspondiente:
+
+```sh
+acli jira auth login --web
+acli jira auth status
+nexo jira configure
+nexo doctor
+```
+
+Con ACLI seleccionado, probá:
+
+```sh
+nexo story jira QA-123
+nexo work start jira QA-123 --acli
+```
+
+Nexo comprueba el sitio y sesión OAuth antes de consultar. En el modo combinado, ACLI se usa únicamente ante indisponibilidad técnica del MCP, no para sortear errores de acceso o permisos.
+
+### Azure DevOps
+
+Configurá la organización y proyecto en `nexo init`. Conectá el servidor oficial mediante el mecanismo compatible con tu asistente y tenant:
+
+- Remoto: `https://mcp.dev.azure.com/ORGANIZACION`, con acceso delegado.
+- Stdio: comando `npx`, argumentos `-y @azure-devops/mcp ORGANIZACION`. Seguí la variante del proveedor para tu sistema operativo.
+
+Claude Code con el servidor remoto requiere una aplicación pública de escritorio en Microsoft Entra, ID real de aplicación, flujos de cliente público y callback `http://localhost:3118/callback`. El administrador debe autorizar el MCP y los permisos delegados de lectura de work items. Configurá `X-MCP-Readonly: true` y `X-MCP-Toolsets: wit` y completá el acceso desde `/mcp`.
+
+[Guía de Microsoft](https://github.com/microsoft/azure-devops-mcp/blob/main/docs/GETTINGSTARTED.md) · [MCP remoto y Claude Code](https://learn.microsoft.com/en-us/azure/devops/mcp-server/remote-mcp-server#claude-code).
+
+### Markdown local
+
+Probá Nexo sin conectar ningún servicio. Guardá un archivo `historia.md` en tu proyecto:
+
+```md
+# Buscar productos
+
+Como usuario, quiero buscar un producto por nombre.
+
+## Criterios de aceptación
+
+- Una búsqueda válida muestra productos coincidentes.
+- Si no hay coincidencias, se muestra un mensaje.
+```
+
+O copiá la [historia de ejemplo de GitHub](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/qa/historia.md). Pedile al asistente que revise el archivo o ejecutá:
+
+```sh
+nexo story local historia.md
+nexo work start local historia.md
+```
+
+## Trabajá una historia
+
+Dentro del proyecto inicializado, abrí Codex o Claude Code. Podés avanzar paso a paso:
+
+| Paso | Qué pedirle al asistente |
+|---|---|
+| Leer y revisar | «Abrí QA-123 y revisá los criterios de aceptación». |
+| Auditar | «Identificá los cambios y posibles afectaciones entre repositorios». |
+| Diseñar | «Proponé escenarios de prueba trazables a los criterios». |
+| Preparar y ejecutar | «Validá los casos acordados en QA con las herramientas existentes». |
+| Resumir | «Mostrame PASS, FAIL, pendientes, bloqueados y hallazgos». |
+| Automatizar | «Incorporá los casos que seleccioné y revisá su cobertura». |
+
+La auditoría utiliza repositorios y referencias Git confirmadas. Si la relación entre la historia y una rama o PR no es clara, Nexo pide el dato que falta. La rama analizada no garantiza que ese commit esté desplegado.
+
+Indicá el ambiente de prueba autorizado antes de ejecutar. Nexo reutiliza fixtures, helpers, conectores de datos y navegadores existentes. La preparación que modifica datos requiere autorización para ese caso y ambiente.
+
+**Un hallazgo de código no equivale a un FAIL.** PASS y FAIL corresponden a resultados observados; los casos que no se ejecutaron quedan pendientes o bloqueados.
+
+En QA funcional podés terminar con los resultados. Si tenés un framework, elegí qué casos automatizar; los cambios sobre pruebas existentes requieren autorización.
+
+## Retomar una historia
+
+Las historias, aclaraciones, casos y resultados se guardan localmente en `.nexo/stories/`. No necesitás mantener el mismo chat abierto.
+
+> Retomá la historia QA-123 y mostrame qué quedó pendiente de validar.
+
+Si utilizás el CLI directamente, `nexo work start` devuelve una identidad. Conservá ese valor:
+
+```sh
+nexo work resume IDENTIDAD
+nexo validate IDENTIDAD
+```
+
+Si cambia la historia, volvé a leerla desde su origen. Nexo conserva las revisiones y señala qué debe revisarse; los resultados anteriores no se trasladan automáticamente a la nueva versión.
+
+## Comandos para el trabajo por historia
+
+El asistente puede invocar estos comandos durante el flujo habitual:
+
+| Comando | Uso |
+|---|---|
+| `nexo story local historia.md` | Leer Markdown. |
+| `nexo work start local historia.md` | Guardar la historia y obtener su identidad. |
+| `nexo work start jira QA-123 --acli` | Leer y guardar mediante ACLI. |
+| `nexo work context IDENTIDAD functional-audit` | Obtener las referencias de una actividad. |
+| `nexo audit QA-123` | Consultar repositorios y ramas candidatas de una historia. |
+| `nexo audit IDENTIDAD REPO BASE CAMBIO` | Comparar referencias Git confirmadas. |
+| `nexo validate IDENTIDAD` | Consultar casos y resultados. |
+| `nexo results reporte.json` | Normalizar resultados de Playwright en JSON. |
+
+### Referencia para integraciones y resultados
+
+Con MCP, el asistente puede pasar el objeto original por entrada estándar a `nexo story jira` o `nexo story azure` para normalizarlo; a `nexo work start jira QA-123` o `nexo work start azure 123` para guardarlo. Los criterios personalizados requieren identificar su significado en el proyecto.
+
+Para modificar un escenario, pasá por entrada estándar un JSON con `revision` e `id` a `nexo validate IDENTIDAD ACCION`:
+
+| Acción | Campos adicionales |
+|---|---|
+| `plan` | `criterion`, `expected`, `preparation` opcional. |
+| `block` | `reason`. |
+| `observe` | `source: "execution"`, `authorizedTestEnvironment: true`, `status` (PASS o FAIL), `environment`, `tool`, `observed`, `evidence`; `deployedVersion` solo si se comprobó. |
+| `select` | `selected: true` o `false`; requiere framework. |
+
+Los artefactos privados y referencias permanecen locales. No guardes credenciales ni datos innecesarios.

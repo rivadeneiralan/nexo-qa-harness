@@ -29,6 +29,16 @@ test('la configuración es global y las entradas inválidas o canceladas preserv
   }
 })
 
-test.each(['https://example.org/otro.git', 'https://example.org/nexo-qa-seeds?token=x', 'ext::git'])('rechaza %s', repository => {
+test.each(['https://example.org/equipo/otro.git', 'ssh://git@example.org:2222/equipo/plantillas',
+  'git@example.org:plantillas.git', 'git@example.org:equipo/qa/catalogo.git', 'file:///tmp/mis%20plantillas'])('admite %s', repository => {
+  expect(validateSource({ repository, ref: 'release/v1' })).toEqual({ repository, ref: 'release/v1' })
+})
+
+test.each(['https://example.org/', 'https://example.org/qa?token=x', 'https://example.org/qa#ref',
+  'https://usuario:clave@example.org/equipo/qa', 'ssh://usuario@example.org/qa', 'http://example.org/qa', 'ext::git'])('rechaza %s', repository => {
   expect(() => validateSource({ repository })).toThrow()
+})
+
+test.each(['--all', 'a..b', 'dos palabras'])('rechaza la referencia %s', ref => {
+  expect(() => validateSource({ repository: 'https://example.org/equipo', ref })).toThrow('referencia')
 })
