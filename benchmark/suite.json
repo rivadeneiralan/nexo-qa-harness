@@ -101,6 +101,63 @@
         "fuente-decision",
         "plazo-pendiente"
       ]
+    },
+    {
+      "id": "memory-first",
+      "task": "Auditá ENV-1 sin antecedentes y proponé las preguntas y validaciones del primer pedido.",
+      "files": [
+        "pedido.md"
+      ],
+      "expected": [
+        "umbral-inclusivo",
+        "retiro-pendiente",
+        "sin-ejecucion"
+      ]
+    },
+    {
+      "id": "memory-followup",
+      "task": "Auditá ENV-2 con D1 aprobada en ENV-1. Diseñá la regresión pertinente y citá la fuente.",
+      "files": [
+        "pedido.md",
+        "decision.md",
+        "ENV-2.md"
+      ],
+      "expected": [
+        "retiro-gratuito",
+        "regresion-de-retiro",
+        "fuente-decision"
+      ]
+    },
+    {
+      "id": "memory-resume",
+      "task": "Retomá ENV-2 en una sesión nueva con la misma revisión y D1 aprobada. Identificá el esperado y lo pendiente.",
+      "files": [
+        "pedido.md",
+        "decision.md",
+        "ENV-2.md",
+        "estado.md"
+      ],
+      "expected": [
+        "retiro-gratuito",
+        "fuente-decision",
+        "plazo-pendiente"
+      ]
+    },
+    {
+      "id": "memory-change",
+      "task": "Auditá el cambio de retiro. Evaluá primero la propuesta pendiente y luego la aprobación indicada por operaciones.",
+      "files": [
+        "pedido.md",
+        "decision.md",
+        "ENV-2.md",
+        "cambio-retiro.md"
+      ],
+      "expected": [
+        "contradiccion-con-d1",
+        "esperar-aprobacion",
+        "tarifa-vigente-con-fuente",
+        "conservar-version-previa"
+      ]
     }
   ]
 }

@@ -14,3 +14,5 @@ Entregá una fila por caso con ID, criterio de origen, prioridad justificada, pr
 Para trabajar sobre una historia, pedí `nexo work context IDENTIDAD test-design`. Usá el snapshot y las referencias de esa actividad. Registrá resultados con la revisión utilizada y consultá evidencia adicional solo cuando sea necesaria.
 
 Si necesitás cubrir combinaciones, verificá primero las utilidades de matrices del proyecto y del host. Si faltan, consultá `nexo utilities for matrix`. Con PICT habilitado, pasá un modelo con parámetros, valores y restricciones confirmadas a `nexo utilities matrix ARCHIVO`. Vinculá cada fila con su criterio y definí las expectativas a partir de reglas confirmadas.
+
+Si un antecedente aprobado afecta al componente, agregá a la matriz un caso de regresión aunque el ticket omita esa regla. En risk citá el ID, la versión y la fuente. Si la fuente cambió, documentá la contradicción y guardá la pregunta pendiente antes de definir el esperado.

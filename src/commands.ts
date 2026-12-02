@@ -27,7 +27,7 @@ const help = `Uso: nexo <comando>
   configure  Configurar el catálogo predeterminado de plantillas
   init       Preparar el proyecto
   setup      Reconfigurar las secciones que elijas
-  memory enable|disable  Conectar o desconectar la memoria local
+  memory enable  Conectar o reparar la memoria local obligatoria
   jira configure  Elegir la instancia y el método de lectura de Jira
   utilities [acción]  Consultar o habilitar utilidades complementarias
   validate IDENTIDAD [acción]  Retomar casos y registrar ejecuciones observadas
@@ -39,7 +39,7 @@ const help = `Uso: nexo <comando>
   activities [actividad]  Consultar actividades y recomendaciones del proyecto
   work       Iniciar o retomar una historia y consultar su contexto
   story      Leer Markdown o normalizar una respuesta de Jira/Azure
-  learning confirm|recall  Confirmar o recuperar reglas del proyecto
+  learning confirm|retire|show|recall|migrate  Administrar las reglas aprobadas del proyecto
   issue CLAVE draft|release|verify  Preparar y verificar un issue vinculado con el asistente
   results    Normalizar un reporte JSON de Playwright
   update     Actualizar los recursos gestionados

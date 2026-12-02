@@ -6,7 +6,7 @@ import { readMap, associations, validationOrder } from './component-map.js'
 import { freshness } from './fetch-refs.js'
 import { readInput } from './stories.js'
 
-interface Target { repo: string; ref: string; sha: string; changes?: string[]; deployed?: string }
+interface Target { repo: string; component?: string; ref: string; sha: string; changes?: string[]; deployed?: string }
 interface Stage { first: Target[]; next?: Target[]; deployment?: string; authorizedAt?: string }
 const filename = (key: string) => '.nexo/stories/' + key + '/stages.json'
 export async function stageHistory(root: string, key: string) {
@@ -57,7 +57,7 @@ export async function advance(root: string, key: string, revision: string, args:
     gitRead(clone.path, ['merge-base', '--is-ancestor', proof.change, first.sha])
     gitRead(clone.path, ['merge-base', '--is-ancestor', proof.deployed, sync.sha])
     for (const change of new Set([proof.change, ...first.changes ?? []])) gitRead(clone.path, ['merge-base', '--is-ancestor', change, proof.deployed])
-    next.push({ repo: clone.id, ref, sha: sync.sha, deployed: proof.deployed, changes: [...new Set([proof.change, ...first.changes ?? []])] })
+    next.push({ component: comp, repo: clone.id, ref, sha: sync.sha, deployed: proof.deployed, changes: [...new Set([proof.change, ...first.changes ?? []])] })
   }
   const confirmation = digest(JSON.stringify([root, key, revision, stage, input, next]))
   if (!args.length) return JSON.stringify({ stage: 2, next, deployment: input.deployment, confirmation })

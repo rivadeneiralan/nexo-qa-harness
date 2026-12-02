@@ -6,12 +6,11 @@ import { chooseJira, readJira, type Jira } from './jira.js'
 import { readProject } from './project.js'
 import { answer } from './ui.js'
 
-export async function chooseIntegrations(includeMemory = true, current?: Record<string, unknown>) {
+export async function chooseIntegrations(current?: Record<string, unknown>) {
   const choices = answer(await multiselect({ message: '¿Qué integraciones querés usar? Siempre podés leer Markdown local.', required: false,
     initialValues: Object.keys(current ?? {}).filter(k => ['jira','azure'].includes(k)),
-    options: [{ value: 'jira', label: 'Jira Cloud' }, { value: 'azure', label: 'Azure DevOps' }, ...(includeMemory ? [{ value: 'engram', label: 'Memoria local con Engram' }] : [])] }))
+    options: [{ value: 'jira', label: 'Jira Cloud' }, { value: 'azure', label: 'Azure DevOps' }] }))
   const integrations: { local: true; engram?: true; jira?: Jira; azure?: { organization: string; project: string } } = { local: true }
-  if (choices.includes('engram')) integrations.engram = true
   if (choices.includes('jira')) integrations.jira = await chooseJira()
   if (choices.includes('azure')) {
     const organization = answer(await text({ message: '¿Cómo se llama tu organización en Azure DevOps?' }))
@@ -85,6 +84,7 @@ function jiraDetails(fields: Record<string, unknown>, data: Record<string,unknow
   const metadata = {
     reviews: reviews.length ? [...new Set(reviews)] : undefined,
     status: record(fields.status).name, parent: record(fields.parent).key, subtasks: issues(fields.subtasks),
+    components: Array.isArray(fields.components) ? fields.components.map(c => record(c).name).filter(v => typeof v === 'string') : undefined,
     labels: Array.isArray(fields.labels) ? fields.labels.filter(v => typeof v === 'string') : undefined,
     links: Array.isArray(fields.issuelinks) ? fields.issuelinks.map(l => ({ key: (l.inwardIssue ?? l.outwardIssue)?.key,
       relation: l.inwardIssue ? l.type?.inward : l.type?.outward })).filter(l => typeof l.key === 'string') : undefined

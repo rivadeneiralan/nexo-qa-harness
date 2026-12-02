@@ -35,16 +35,7 @@ nexo init
 
 El wizard te guía para elegir el asistente y las integraciones. Si ya tenés clones del producto, indicá las carpetas que los contienen. Nexo arma el inventario y, durante la primera auditoría, te pide confirmar qué rama se valida primero y si hay una segunda etapa. Si elegís una plantilla, también te permite indicar el nombre y destino del nuevo proyecto.
 
-```mermaid
-flowchart TD
-    I[nexo init] --> S[Crear desde plantilla]
-    I --> A[Integrar framework]
-    I --> L[QA funcional]
-    S --> C[Configurar proyecto]
-    A --> C
-    L --> C
-    C --> D[Abrir el asistente]
-```
+<img src="https://cdn.jsdelivr.net/npm/nexo-qa-harness@beta/docs/flujo-inicio.png" alt="nexo init: crear desde plantilla, integrar framework o trabajar con QA funcional; configurar el proyecto y abrir el asistente." width="600">
 
 - [Crear un proyecto desde una plantilla](docs/mantenimiento.md#crear-un-proyecto-desde-una-plantilla)
 - [Integrar un proyecto existente](docs/mantenimiento.md#integrar-un-proyecto-existente)
@@ -83,17 +74,7 @@ No necesitás memorizar todos los comandos. Pedile al asistente una actividad y 
 
 ## Flujo de trabajo por historia
 
-```mermaid
-flowchart TD
-    H[Leer historia] --> A[Auditar cambios e impacto]
-    A --> D[Diseñar escenarios]
-    D --> P[Preparar datos]
-    P --> E[Ejecutar pruebas]
-    E --> R[Resultados y hallazgos]
-    R --> Q{Automatizar casos}
-    Q -->|Sí| T[Implementar y revisar]
-    Q -->|No| F[Continuar con QA funcional]
-```
+<img src="https://cdn.jsdelivr.net/npm/nexo-qa-harness@beta/docs/flujo-historia.png" alt="Leer historia, auditar cambios e impacto, diseñar escenarios, preparar datos, ejecutar pruebas, revisar resultados y decidir si automatizar los casos o continuar con QA funcional." width="600">
 
 Podés comenzar por la actividad que necesites y retomar una historia en otra sesión. Nexo distingue los hallazgos del análisis de código de los resultados PASS y FAIL observados durante una ejecución. Los casos no ejecutados quedan pendientes o bloqueados.
 
@@ -117,10 +98,10 @@ El catálogo de plantillas es un repositorio Git externo configurado por tu equi
 
 - **Herramientas existentes:** reutilizá el framework, helpers y conectores autorizados de tu proyecto.
 - **Utilidades opcionales:** matrices PICT, datos sintéticos con Faker.js y alternativas de testing web o mobile cuando falte una capacidad.
-- **Engram:** memoria local opcional para recuperar aprendizajes entre sesiones. Podés trabajar sin él.
+- **Engram:** memoria local obligatoria para recuperar reglas aprobadas entre auditorías. Init verifica Engram 3.7.2 antes de pedir los datos del proyecto.
 - **Agentes especializados:** Nexo recomienda modelo y esfuerzo para el subagente nativo, si el asistente lo permite. Tu modelo principal no cambia.
 
-[Ver utilidades](docs/utilidades.md) · [Configurar Engram y agentes](docs/asistentes.md#memoria-opcional-con-engram) · [Actividades y subagentes](docs/asistentes.md#actividades-y-subagentes)
+[Ver utilidades](docs/utilidades.md) · [Configurar Engram y agentes](docs/asistentes.md#memoria-local-con-engram) · [Actividades y subagentes](docs/asistentes.md#actividades-y-subagentes)
 
 ## Comandos útiles
 
@@ -154,6 +135,7 @@ Instalá el nuevo paquete con npm y ejecutá `nexo update` dentro de cada proyec
 | [Historias y validación funcional](docs/historias.md) | Jira, ACLI, Azure, auditoría y ejecución de pruebas. |
 | [Asistentes, memoria y agentes](docs/asistentes.md) | Codex, Claude Code, Engram, modelos y esfuerzo. |
 | [Utilidades complementarias](docs/utilidades.md) | Matrices, datos, testing web y mobile. |
+| [Memoria de conocimiento y aprobación funcional](docs/memoria-compartida.md) | Próxima evolución: aprendizaje de las auditorías, revisión del QA y memoria compartida. |
 
 Las pruebas locales y los recorridos sintéticos están verificados. Las integraciones reales, sesiones autenticadas y dispositivos requieren acceso autorizado y herramientas disponibles. No se considera aprobada una prueba que no se ejecutó.
 

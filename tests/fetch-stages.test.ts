@@ -1,8 +1,9 @@
+vi.mock('../src/learnings', () => ({ recall: async () => [], verifyKnowledge: async () => {} }))
 import { execFileSync } from 'node:child_process'
 import { mkdir, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { configureInventory, loadInventory } from '../src/repo-inventory'
 import { fetchCommand, freshness } from '../src/fetch-refs'
 import { mapCommand } from '../src/component-map'

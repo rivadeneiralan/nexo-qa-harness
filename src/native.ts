@@ -20,8 +20,9 @@ const guidance = [
   'Cuando el QA pida «Auditar QA-123», aplicá functional-audit a esa clave. Para retomar, consultá nexo work resume CLAVE y aprovechá el trabajo vigente. Atendé discovery del inicio o la reanudación: aplicá project-discovery en esta sesión si es inicial y revisá solo las fuentes afectadas si es parcial.',
   'Consultá el contexto de proyecto y las entradas, salidas, dependencias y permisos de la actividad en nexo activities --json. Conservá las notas en la historia y cerrá con el resultado y la siguiente decisión del QA.',
   'Cuando sea útil delegar, nexo delegate ACTIVIDAD [CLAVE] prepara las referencias para el agente nativo. Usá contexto independiente con el objetivo y las restricciones de esa actividad. Verificá sus fuentes antes de incorporar las conclusiones.',
-  'Recuperá reglas confirmadas mediante work context o nexo learning recall TEMA. Si Engram está habilitado y autorizado, verificá mem_current_project contra memory.project y buscá por proyecto y tema. Ante sincronización externa, captura automática, permisos insuficientes o ámbito distinto, usá los archivos locales.',
-  'Contrastá los antecedentes con las fuentes actuales. Para confirmar o corregir un hecho compartible usá nexo learning confirm con id, topic, text, source, confirmed y shareable tras acordarlo con el QA. Conservá ejecuciones, notas privadas y preguntas en su historia.'
+  'Al iniciar una auditoría verificá que nexo-engram esté autorizado en el host y que mem_current_project coincida con memory.project. Si falta autorización, el ámbito difiere o existe captura o sincronización no autorizada, registrá el bloqueo local y retomá después de repararlo.',
+  'Usá los antecedentes de work context o work resume. Reutilizá esa selección para la misma revisión, actividad y fuentes. Consultá nexo learning recall TEMA solo para temas adicionales. Al retomar o cambiar una regla, verificá la versión y la fuente.',
+  'Contrastá reglas con requisitos y validaciones. Documentá propuestas, correcciones, rechazos y postergaciones en la historia. Solo tras aprobación explícita del QA usá nexo learning confirm o retire con id, topic, text, source, confirmed y shareable. Para cambios indicá la versión aprobada en version.'
 ].join('\n\n')
 
 export async function localFile(root: string, name: string) {
