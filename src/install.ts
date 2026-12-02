@@ -54,10 +54,10 @@ export async function applyPlan(root: string, files: Files, originals: Files = n
   await withProjectLock(root, () => applyLocked(root, files, originals, executable, removals))
 }
 
-async function withProjectLock(root: string, operation: () => Promise<void>) {
+export async function withProjectLock<T>(root: string, operation: () => Promise<T>, namespace = 'write') {
   const location = await realpath(root)
   const identity = process.platform === 'win32' ? location.toLowerCase() : location
-  const lock = join(tmpdir(), 'nexo-write-' + createHash('sha256').update(identity).digest('hex') + '.lock')
+  const lock = join(tmpdir(), 'nexo-' + namespace + '-' + createHash('sha256').update(identity).digest('hex') + '.lock')
   // Serializá la comprobación y el reemplazo para detectar planes concurrentes basados en la misma revisión.
   const deadline = Date.now() + 5000
   for (;;) {
@@ -71,7 +71,7 @@ async function withProjectLock(root: string, operation: () => Promise<void>) {
     }
   }
   try {
-    await operation()
+    return await operation()
   } finally { await unlink(lock) }
 }
 

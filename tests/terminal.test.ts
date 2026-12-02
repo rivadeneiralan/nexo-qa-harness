@@ -6,12 +6,12 @@ import { pathToFileURL } from 'node:url'
 import { expect, test } from 'vitest'
 import { parse } from 'yaml'
 
-const cli = process.env.NEXO_TEST_CLI || resolve('dist/cli.js')
+const cli = [...(process.env.NEXO_TEST_REAL_ENGRAM ? [] : ['--require', resolve('tests/fixtures/engram.cjs')]), process.env.NEXO_TEST_CLI || resolve('dist/cli.js')]
 type Step = [prompt: string, keys: string]
 
 function terminal(cwd: string, configDir: string, command: string, steps: Step[] = []) {
   return new Promise<{ code: number | null; output: string }>((done, reject) => {
-    const proc = spawn(process.execPath, [cli, command], { cwd, timeout: 8000,
+    const proc = spawn(process.execPath, [...cli, command], { cwd, timeout: 8000,
       env: { ...process.env, APPDATA: configDir, XDG_CONFIG_HOME: configDir, NO_COLOR: '1' } })
     let output = '', pending = ''
     proc.on('error', reject)
@@ -83,7 +83,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       const project = parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8'))
       expect(project.mode).toBe(mode)
       if (mode === 'seed') {
-        const run = (...args: string[]) => JSON.parse(execFileSync(process.execPath, [cli, ...args], { cwd: root, encoding: 'utf8' }))
+        const run = (...args: string[]) => JSON.parse(execFileSync(process.execPath, [...cli, ...args], { cwd: root, encoding: 'utf8' }))
         await writeFile(join(root, 'historia.md'), '# Buscar\n## Criterios de aceptación\n- Ignorar mayúsculas')
         const story = run('work', 'start', 'local', 'historia.md')
         const brief = run('delegate', 'automation-review', story.key)
@@ -105,7 +105,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       }
       if (mode !== 'seed') {
         await writeFile(join(root, 'consulta.md'), '# Consulta\\n## Criterios de aceptación\\n- Mostrar el total')
-        const work = JSON.parse(execFileSync(process.execPath, [cli, 'work', 'start', 'local', 'consulta.md'], { cwd: root, encoding: 'utf8' }))
+        const work = JSON.parse(execFileSync(process.execPath, [...cli, 'work', 'start', 'local', 'consulta.md'], { cwd: root, encoding: 'utf8' }))
         expect(work.key).toMatch(/^[a-f0-9]{64}$/)
       }
       if (mode === 'libre') expect(project.integrations).toEqual({
@@ -196,7 +196,7 @@ test('onboarding y validación funcional con dos componentes y una revisión rep
     expect(init.code, init.output).toBe(0)
     expect(init.output).toContain('Clones conocidos: 2')
     expect(init.output).toContain('comando codex o claude')
-    const invoke = (args: string[], data?: object) => JSON.parse(execFileSync(process.execPath, [cli, ...args], {
+    const invoke = (args: string[], data?: object) => JSON.parse(execFileSync(process.execPath, [...cli, ...args], {
       cwd: root, encoding: 'utf8', input: data && JSON.stringify(data)
     }))
     await writeFile(join(root, 'buscar.md'), '# Búsqueda por prefijo\n\n## Criterios de aceptación\n- Mostrar Mate al buscar Ma o ma.')

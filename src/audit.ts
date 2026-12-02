@@ -1,3 +1,4 @@
+import { recall, verifyKnowledge } from './learnings.js'
 import { auditReport } from './report.js'
 import { readInput } from './stories.js'
 import { fetchHeadDate, freshness } from './fetch-refs.js'
@@ -9,7 +10,7 @@ import { progress } from './progress.js'
 import { readProject } from './project.js'
 import { digest, localFile } from './native.js'
 import { gitRead, readRepos, verifyRepo, branchRef, type Repo } from './repos.js'
-import { resolveKey, workCommand, workContext } from './work.js'
+import { resolveKey, storyTopics, workCommand, workContext } from './work.js'
 
 function commitFor(repo: Repo, ref: string) {
   const git = (...args: string[]) => gitRead(repo.path, args)
@@ -110,8 +111,9 @@ export async function auditCommand(args: string[], root = process.cwd()) {
     }
   }
   if (![1, 4].includes(args.length)) throw new Error('Usá nexo audit CLAVE [REPO auto|BASE CAMBIO].')
+  if (selected) await verifyKnowledge(root)
   const key = await storyKey(root, reference)
-  const context = await workContext(root, key, 'functional-audit')
+  const context = await workContext(root, key, 'functional-audit', false)
   const snapshot = JSON.parse((await localFile(root, context.references[0]))!.toString())
   const inventory = await loadInventory(root)
   const repos = await readRepos(root)
@@ -186,7 +188,7 @@ export async function auditCommand(args: string[], root = process.cwd()) {
       const integrated = row.commits.filter(commit => {
         try { gitRead(repo.path, ['merge-base', '--is-ancestor', commit, status!.sha]); return true } catch { return false }
       })
-      targets.push({ repo: repo.id, ref, sha: status.sha, changes: integrated })
+      targets.push({ component: row.component, repo: repo.id, ref, sha: status.sha, changes: integrated })
     } catch (error) { limitation = (error as Error).message }
     const item = map.components.find(c => c.id === row.component)
     const review = clone && item ? await sourceReview(root, clone, map, item) : undefined
@@ -212,6 +214,7 @@ export async function auditCommand(args: string[], root = process.cwd()) {
       })
     }
   }
+  if (!selected) context.antecedents = await recall(root, storyTopics(snapshot.story, scope.map(row => row.component)))
   if (context.stage === 1) await recordFirst(root, key, context.functional, targets)
   return JSON.stringify({
     ...context, scope, changes, dependencies, pending,

@@ -1,3 +1,5 @@
+import { migrateKnowledge } from './learnings.js'
+import { configureMemory, prepareEngram } from './memory.js'
 import { privacyPlan } from './private.js'
 import { confirm } from '@clack/prompts'
 import { applyPlan, checkPlan, type Files } from './install.js'
@@ -54,15 +56,21 @@ export async function inspectResources(root: string, config: { assistants: Host[
 export async function update(root = process.cwd()) {
   const project = await readProject(root)
   if (!project) throw new Error('Todavía no inicializaste Nexo en este proyecto. Ejecutá nexo init para comenzar.')
+  const checked = await prepareEngram(Boolean(process.stdin.isTTY && process.stdout.isTTY))
   const { files, originals, conflicts } = await inspectResources(root, project.config)
   if (conflicts.length) {
     if (files.size) console.log('Cambios pendientes:\n' + [...files.keys()].join('\n'))
     throw new Error('Revisá estos conflictos antes de actualizar:\n' + conflicts.join('\n'))
   }
-  if (!files.size) return 'Los recursos están al día.'
+  await configureMemory(root, project, files, originals, checked)
+  if (!files.size) {
+    await migrateKnowledge(root)
+    return 'Los recursos están al día.'
+  }
   await checkPlan(root, files, originals)
   console.log([...files.keys()].join('\n'))
   if (!answer(await confirm({ message: '¿Querés actualizar estos recursos?', initialValue: false }))) throw new Error('Operación cancelada.')
   await applyPlan(root, files, originals)
+  await migrateKnowledge(root)
   return 'Actualizamos los recursos de Nexo.'
 }

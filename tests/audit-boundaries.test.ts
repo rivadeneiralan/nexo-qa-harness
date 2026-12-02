@@ -1,8 +1,9 @@
+vi.mock('../src/learnings', () => ({ recall: async () => [], verifyKnowledge: async () => {} }))
 import { execFileSync } from 'node:child_process'
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { refreshPlan, refreshRepo } from '../src/refresh-repo'
 import { discoverRepos } from '../src/repos'
 import { writePrivate } from '../src/private'

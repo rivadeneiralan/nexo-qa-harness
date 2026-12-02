@@ -1,3 +1,4 @@
+import { migrateKnowledge } from './learnings.js'
 import { bootstrapSummary } from './capabilities.js'
 import { confirm, multiselect, text } from '@clack/prompts'
 import { parseDocument } from 'yaml'
@@ -11,7 +12,7 @@ import { privacyPlan, privatePlan } from './private.js'
 import { wizardInventory } from './repo-inventory.js'
 import { readRepos } from './repos.js'
 import { chooseIntegrations } from './stories.js'
-import { memoryPlan } from './memory.js'
+import { memoryPlan, mergeMemory, prepareEngram } from './memory.js'
 import { enabledUtilities, utilities } from './utilities.js'
 import { gettingStarted } from './destination.js'
 
@@ -19,6 +20,7 @@ export async function setup(root = process.cwd()) {
   const project = await readProject(root)
   if (!project) throw new Error('Ejecutá nexo init para preparar el proyecto.')
   const { config, raw } = project
+  const version = await prepareEngram(true)
   const before = structuredClone(config)
   const previous: Host[] = config.assistants
   const repos = await readRepos(root)
@@ -29,12 +31,11 @@ export async function setup(root = process.cwd()) {
   'Ambientes: ' + (environments.map(e => e.name + ' (' + e.scope + (e.window ? ', UTC ' + e.window : '') + ')').join(', ') || 'ninguno'), 'Utilidades: ' + (enabled.join(', ') || 'ninguna')].join(' · '))
   const sections = answer(await multiselect({
     message: '¿Qué querés cambiar?', required: false, options: [
-      ['hosts', 'Asistentes'], ['integrations', 'Integraciones de historias'], ['memory', 'Memoria local'],
+      ['hosts', 'Asistentes'], ['integrations', 'Integraciones de historias'], ['memory', 'Verificar memoria local'],
       ['repos', 'Repositorios y ramas'], ['environments', 'Ambientes de prueba'], ['utilities', 'Capacidades bajo demanda']
     ].map(([value, label]) => ({ value, label }))
   }))
   const next = () => gettingStarted(root, config.assistants)
-  if (!sections.length) return await bootstrapSummary(root) + '\n' + next()
   const files: Files = new Map(), originals: Files = new Map()
   const removals: Files = new Map()
   if (sections.includes('hosts')) {
@@ -63,25 +64,14 @@ export async function setup(root = process.cwd()) {
     originals.set(manifestName, installed.raw)
   }
   if (sections.includes('integrations')) {
-    const pending = config.integrations?.engram
-    config.integrations = await chooseIntegrations(false, config.integrations)
-    if (pending) config.integrations.engram = true
+    config.integrations = await chooseIntegrations(config.integrations)
   }
-  if (sections.includes('memory') || sections.includes('hosts') && config.memory) {
-    const enable = sections.includes('memory') ? answer(await confirm({ message: '¿Querés conectar Engram?', initialValue: !!config.memory })) : true
-    const removed = previous.filter(h => !enable || !config.assistants.includes(h))
-    const merge = (plan: Awaited<ReturnType<typeof memoryPlan>>) => {
-      for (const [name, body] of plan.files) files.set(name, body)
-      for (const [name, body] of plan.originals) originals.set(name, body)
-    }
-    if (removed.length && config.memory) merge(await memoryPlan(root, removed, config.memory, true))
-    if (enable) {
-      const plan = await memoryPlan(root, config.assistants, config.memory)
-      merge(plan)
-      config.memory = plan.memory
-    } else delete config.memory
-    if (config.integrations) delete config.integrations.engram
-  }
+  const removed = previous.filter(h => !config.assistants.includes(h))
+  if (removed.length && config.memory) mergeMemory(await memoryPlan(root, removed, config.memory, true), files, originals)
+  const plan = await memoryPlan(root, config.assistants, config.memory, false, version)
+  mergeMemory(plan, files, originals)
+  config.memory = plan.memory
+  if (config.integrations) delete config.integrations.engram
   if (sections.includes('repos')) await wizardInventory(root,files,originals)
   if (sections.includes('utilities')) {
     const ids = answer(await multiselect({
@@ -115,7 +105,12 @@ export async function setup(root = process.cwd()) {
     files.set(configName,doc.toString())
     originals.set(configName,raw)
   }
+  if (!files.size && !removals.size) {
+    await migrateKnowledge(root)
+    return await bootstrapSummary(root) + '\n' + next()
+  }
   if (!answer(await confirm({ message: '¿Querés guardar los cambios elegidos?', initialValue: false }))) throw new Error('Operación cancelada.')
   await applyPlan(root, files, originals, undefined, removals)
+  await migrateKnowledge(root)
   return await bootstrapSummary(root) + '\n' + next()
 }

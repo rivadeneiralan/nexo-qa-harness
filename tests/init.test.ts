@@ -1,3 +1,4 @@
+vi.mock('../src/memory', async importOriginal => ({ ...await importOriginal<typeof import('../src/memory')>(), prepareEngram: async () => '3.7.2' }))
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
@@ -89,7 +90,7 @@ test.each(['pytest', 'playwright', 'mobile', 'nueva'])('Seed copia solo %s y reg
   }
   expect(config.discovery).toEqual(await discover(root, new Map()))
   const expected = await readdir(join(repo, id))
-  expect((await readdir(root)).sort()).toEqual([...expected, '.nexo', '.agents', '.codex', 'AGENTS.md'].sort())
+  expect((await readdir(root)).sort()).toEqual([...expected, '.engram', '.nexo', '.agents', '.codex', 'AGENTS.md'].sort())
 })
 
 test('colisión y cancelación conservan el destino', async () => {

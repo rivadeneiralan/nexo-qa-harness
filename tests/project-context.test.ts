@@ -1,7 +1,8 @@
+vi.mock('../src/learnings', () => ({ recall: async () => [], verifyKnowledge: async () => {} }))
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { capabilitiesCommand } from '../src/capabilities'
 import { contextStatus, confirmContext } from '../src/context'
 import { saveSnapshot, workContext } from '../src/work'

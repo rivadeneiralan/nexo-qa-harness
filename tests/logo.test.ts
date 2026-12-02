@@ -67,3 +67,14 @@ test('el README muestra el logo original como imagen con ancho limitado', () => 
   expect(manifest.files).toContain('docs/nexo.png')
   expect(readFileSync('docs/nexo.png').subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
 })
+
+test('los diagramas del README son imágenes PNG incluidas en el paquete', () => {
+  const readme = readFileSync('README.md', 'utf8')
+  const manifest = JSON.parse(readFileSync('package.json', 'utf8')) as { files: string[] }
+  for (const path of ['docs/flujo-inicio.png', 'docs/flujo-historia.png']) {
+    expect(readme).toContain('https://cdn.jsdelivr.net/npm/nexo-qa-harness@beta/' + path)
+    expect(manifest.files).toContain(path)
+    expect(readFileSync(path).subarray(0, 8)).toEqual(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
+  }
+  expect(readme).not.toContain('```mermaid')
+})

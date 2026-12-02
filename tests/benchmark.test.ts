@@ -32,3 +32,22 @@ test('compara observaciones trazables sin completar el consumo ausente', async (
     await rm(root, { recursive: true, force: true })
   }
 })
+
+test('compara la entrega de memoria solo con perfiles y permisos equivalentes', async () => {
+  const input = await prepare('memory-followup')
+  try {
+    const a = join(input.directory, 'primera.json'), b = join(input.directory, 'segunda.json')
+    const run = { case: input.case, fingerprint: input.fingerprint, workflow: 'legacy-memory', host: 'fixture', hostVersion: '1',
+      permissions: 'lectura', conditions: 'misma historia', agents: [{ role: 'principal', model: 'fixture', effort: 'medio', inputTokens: null, outputTokens: null }],
+      started: '2026-12-01T12:00:00Z', finished: '2026-12-01T12:00:01Z', corrections: 0, findings: [],
+      evidence: ['decision.md'], context: { bytes: 120, queries: 2, repeatedReads: 1 } }
+    await writeFile(a, JSON.stringify(run))
+    const after = { ...run, workflow: 'unified-memory', context: { bytes: 131, queries: 1, repeatedReads: 0 } }
+    await writeFile(b, JSON.stringify(after))
+    expect((await compare([a, b]))[1]).toMatchObject({ context: after.context, recall: 0, quota: null })
+    await writeFile(b, JSON.stringify({ ...after, host: 'otro' }))
+    await expect(compare([a, b])).rejects.toThrow('host')
+    await writeFile(b, JSON.stringify({ ...after, context: {} }))
+    await expect(score(b)).rejects.toThrow('bytes')
+  } finally { await rm(input.directory, { recursive: true, force: true }) }
+})

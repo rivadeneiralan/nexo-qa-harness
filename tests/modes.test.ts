@@ -1,3 +1,4 @@
+vi.mock('../src/memory', async importOriginal => ({ ...await importOriginal<typeof import('../src/memory')>(), prepareEngram: async () => '3.7.2' }))
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -56,7 +57,7 @@ test('ambos asistentes reciben la misma skill y preservan sus instrucciones', as
 test('Libre, reinstalación y paso a Adopt conservan contexto', async () => {
   vi.mocked(prompts.select).mockResolvedValueOnce('libre').mockResolvedValueOnce('libre').mockResolvedValueOnce('adopt')
   await init(root)
-  expect((await readdir(root)).sort()).toEqual(['.claude', '.nexo', 'CLAUDE.md'])
+  expect((await readdir(root)).sort()).toEqual(['.claude', '.engram', '.mcp.json', '.nexo', 'CLAUDE.md'])
   const path = join(root, '.nexo/context/testing.md')
   await writeFile(path, 'contexto propio')
   expect(await init(root)).toContain('Ya configuraste este proyecto para trabajar con QA funcional')

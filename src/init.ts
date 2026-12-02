@@ -1,7 +1,8 @@
+import { migrateKnowledge } from './learnings.js'
 import { bootstrapSummary } from './capabilities.js'
-import { privatePlan, privacyPlan } from './private.js'
+import { privacyPlan } from './private.js'
 import { wizardInventory } from './repo-inventory.js'
-import { memoryPlan, prepareEngram } from './memory.js'
+import { configureMemory, memoryPlan, mergeMemory, prepareEngram } from './memory.js'
 import { confirm, multiselect, select, text } from '@clack/prompts'
 import { stringify } from 'yaml'
 import { chooseDestination, gettingStarted, installAt, namePackage } from './destination.js'
@@ -16,19 +17,31 @@ import { collectSeed } from './seeds.js'
 import { answer, workModes } from './ui.js'
 
 export async function init(root = process.cwd()) {
+  const version = await prepareEngram(true)
   const originals: Files = new Map()
   const project = await readProject(root)
   const previous = project?.config
   let hashes: Record<string, string> = {}
+  async function existing(message: string) {
+    const files: Files = new Map(), originals: Files = new Map()
+    await configureMemory(root, project!, files, originals, version)
+    if (files.size) {
+      console.log([...files.keys()].join('\n'))
+      if (!answer(await confirm({ message: '¿Querés conectar Engram en este proyecto?', initialValue: false }))) throw new Error('Operación cancelada.')
+      await applyPlan(root, files, originals)
+    }
+    await migrateKnowledge(root)
+    return message + '\n' + gettingStarted(root, previous.assistants)
+  }
   if (project) {
-    if (previous.mode !== 'libre') return 'Ya inicializaste Nexo en este proyecto.\n' + gettingStarted(root, previous.assistants)
+    if (previous.mode !== 'libre') return existing('Ya inicializaste Nexo en este proyecto.')
     originals.set(configName, project.raw)
     const installed = await readManifest(root)
     originals.set(manifestName, installed.raw)
     hashes = installed.resources
   }
   const mode = answer(await select({ message: '¿Cómo querés trabajar en este proyecto?', options: workModes }))
-  if (previous && mode !== 'adopt') return 'Ya configuraste este proyecto para trabajar con QA funcional. Si querés incorporar automatización, elegí «Integrar un framework existente».\n' + gettingStarted(root, previous.assistants)
+  if (previous && mode !== 'adopt') return existing('Ya configuraste este proyecto para trabajar con QA funcional. Si querés incorporar automatización, elegí «Integrar un framework existente».')
   const assistants: Host[] = previous?.assistants ?? answer(await multiselect<Host>({ message: '¿Con qué asistentes vas a trabajar?', required: true, options: [
     { value: 'codex', label: 'Codex' }, { value: 'claude', label: 'Claude Code' }
   ] }))
@@ -67,24 +80,10 @@ export async function init(root = process.cwd()) {
     if (!previous || !await statIfPresent(join(root, path))) files.set(path, body)
   }
   const integrations = previous?.integrations ?? await chooseIntegrations()
-  let memory = previous?.memory
-  if (integrations.engram) {
-    try {
-      const version = await prepareEngram(true)
-      if (version) {
-        const plan = await memoryPlan(root, assistants, undefined, false, version)
-        for (const path of plan.files.keys()) if (files.has(path)) throw new Error('Colisión en ' + path)
-        for (const [path, content] of plan.files) files.set(path, content)
-        for (const [path, data] of plan.originals) originals.set(path, data)
-        memory = plan.memory
-        delete integrations.engram
-      }
-    } catch (err) {
-      if ((err as Error).message === 'Operación cancelada.') throw err
-      console.log((err as Error).message)
-    }
-    if (integrations.engram) console.log('Engram quedó pendiente. Cuando esté disponible, ejecutá nexo memory enable.')
-  }
+  const memorySetup = await memoryPlan(root, assistants, previous?.memory, false, version)
+  mergeMemory(memorySetup, files, originals)
+  const memory = memorySetup.memory
+  delete integrations.engram
   if (!previous) {
     await wizardInventory(root, files, originals)
   }
@@ -105,5 +104,6 @@ export async function init(root = process.cwd()) {
   const install = () => applyPlan(root, files, originals, executable)
   if (destination) await installAt(destination, install)
   else await install()
+  if (previous) await migrateKnowledge(root)
   return 'Nexo ya está configurado en este proyecto.\n' + await bootstrapSummary(root) + '\n' + gettingStarted(root, assistants, destination ? files : undefined)
 }

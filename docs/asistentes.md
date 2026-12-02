@@ -14,21 +14,21 @@ Los conectores se configuran mediante los mecanismos nativos del asistente. No n
 
 [Codex](https://developers.openai.com/codex/) · [Claude Code](https://code.claude.com/docs/en/overview)
 
-## Memoria opcional con Engram
+## Memoria local con Engram
 
-Engram permite recordar aprendizajes y decisiones entre sesiones. No reemplaza los requisitos originales ni los archivos de trabajo de Nexo.
+Los tres modos de Nexo usan Engram 3.7.2. Al empezar `nexo init`, Nexo comprueba que el ejecutable arranque y que el servidor MCP ofrezca búsqueda, lectura, escritura y actualización con ámbito de proyecto. Si falta Engram, elegí la descarga oficial, instalalo manualmente o cancelá y retomá la configuración después. [Release y huellas oficiales](https://github.com/Gentleman-Programming/engram/releases/tag/v3.7.2).
 
-1. Elegí **Memoria local con Engram** en `nexo init` o ejecutá `nexo memory enable`.
-2. Si falta el binario en Windows x64 o ARM64, podés elegir **Descargar Engram 3.7.2 desde GitHub**. Nexo verifica el SHA-256 y coloca `engram.exe` en `%APPDATA%\npm` si esa carpeta ya está en tu PATH y permite escritura. Revisá el destino antes de elegir. También podés instalarlo con Homebrew o Go cuando el asistente detecta uno de esos gestores. También podés descargar la versión estable para tu sistema, colocar el ejecutable en una carpeta de tu PATH y elegir **Ya lo instalé, volver a comprobar**. En Windows el archivo es `engram.exe`. Si cambiaste el PATH, elegí **Recordarme que lo conecte después**, abrí otra terminal y ejecutá `nexo memory enable`. [Instalación oficial](https://github.com/Gentleman-Programming/engram/blob/main/docs/INSTALLATION.md).
-3. Reiniciá el asistente, autorizá el servidor `nexo-engram` cuando corresponda y revisá su estado con `/mcp` y `nexo doctor`.
+La descarga directa admite Windows, Linux/WSL y macOS en x64 y ARM64. Nexo verifica SHA-256, extrae el ejecutable con tar y comprueba su MCP antes de colocarlo en la carpeta mostrada. En Windows usa `%APPDATA%\\npm`. En Unix busca `~/.local/bin` o `~/bin` en el PATH. Si la carpeta aún no está en el PATH, agregala y abrí una terminal nueva. Si la política de tu equipo bloquea la descarga, usá una instalación autorizada de la misma versión. El wizard también reconoce Go y Homebrew cuando están disponibles.
 
-Probá guardar un aprendizaje no sensible, cerrá la sesión y pedile al asistente que lo recupere. Comprobá que `mem_current_project` coincida con el proyecto configurado antes de consultar o guardar memorias.
+Reiniciá Codex o Claude Code desde el proyecto, autorizá `nexo-engram` y verificá con `mem_current_project` que su identidad coincida con `memory.project` en `.nexo/config.yaml`. Nexo usa el transporte local stdio, con sincronización automática desactivada. La integración del host expone la consulta de identidad. Los comandos de Nexo consultan y guardan las reglas por el mismo protocolo. Si el host deniega acceso, resolvé el permiso antes de retomar. `nexo doctor` comprueba el registro y el transporte local. La autorización del host se verifica en su sesión. En Codex, la configuración MCP del proyecto requiere que confíes en esa carpeta. [OpenAI Docs sobre MCP](https://developers.openai.com/codex/mcp/).
 
-Engram utiliza almacenamiento local (por defecto `~/.engram`). Nexo registra el transporte stdio, verifica soporte de `--tools` y `--project`, y establece `ENGRAM_CLOUD_AUTOSYNC=0` para ese servidor. No instala hooks ni plugins de captura automática. Revisá las otras sincronizaciones que hayas configurado.
+### Actualizar un proyecto y sus reglas
 
-Para desconectarlo, ejecutá `nexo memory disable` y reiniciá el asistente. Los recuerdos no se eliminan y podés seguir trabajando con archivos locales.
+Ejecutá `nexo update` para actualizar los recursos o `nexo memory enable` para reparar la conexión. Nexo verifica las reglas anteriores de `.nexo/context/reglas.json` y conserva el archivo como respaldo. Cada lectura aprobada debe coincidir con su texto, identidad, tema y huella original. Si hay una colisión, la migración se detiene. Revisá las fuentes y reintentá con `nexo learning migrate`. La configuración, las revisiones, los resultados y la matriz conservan sus ubicaciones.
 
-[Guía oficial de Engram](https://github.com/Gentleman-Programming/engram/blob/main/docs/AGENT-SETUP.md)
+Pedile al asistente que te muestre la regla propuesta, su alcance, su fuente y la validación que la respalda. Podés corregirla, rechazarla o postergarla. La propuesta queda en la historia. Tras tu aprobación, `nexo learning confirm` recibe por entrada estándar un objeto JSON con `id`, `topic`, `text`, `source` (archivo relativo), `confirmed: true` y `shareable: true`. Para cambiarla o retirarla, consultá `nexo learning show ID` y agregá la `version` vigente. `nexo learning retire` acepta los mismos campos y conserva las versiones en Engram. Si cambió el requisito, citá la nueva fuente.
+
+Para una consulta específica usá `nexo learning recall TEMA`. Las actividades de auditoría, requisitos, diseño y regresión reciben hasta ocho reglas pertinentes con versión, alcance, fuente y estado de esa fuente. Una selección vacía permite continuar con los criterios de la historia. Una fuente modificada requiere revisión con el QA.
 
 ## Actividades y subagentes
 

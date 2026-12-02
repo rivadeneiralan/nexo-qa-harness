@@ -7,10 +7,10 @@ import { pathToFileURL } from 'node:url'
 import { tmpdir } from 'node:os'
 import { expect, test } from 'vitest'
 
-const cli = process.env.NEXO_TEST_CLI || resolve('dist/cli.js')
+const cli = [...(process.env.NEXO_TEST_REAL_ENGRAM ? [] : ['--require', resolve('tests/fixtures/engram.cjs')]), process.env.NEXO_TEST_CLI || resolve('dist/cli.js')]
 async function wizard(root: string, command: string, steps: [string, string][]) {
   await new Promise<void>((done, fail) => {
-    const child = spawn(process.execPath, [cli, command], { cwd: root, timeout: 20000, windowsHide: true,
+    const child = spawn(process.execPath, [...cli, command], { cwd: root, timeout: 20000, windowsHide: true,
       env: {...process.env, APPDATA:root, XDG_CONFIG_HOME:root} })
     let output = ''
     child.on('error', fail)
@@ -32,7 +32,7 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
   const root = join(temp, 'qa')
   const clones = join(temp, 'clones')
   const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=QA', '-c', 'user.email=qa@example.invalid', ...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim()
-  const command = (args: string[], data?: unknown) => execFileSync(process.execPath, [cli, ...args], { cwd: root, input: data === undefined ? '' : JSON.stringify(data), stdio: ['pipe', 'pipe', 'pipe'], encoding: 'utf8' }).trim()
+  const command = (args: string[], data?: unknown) => execFileSync(process.execPath, [...cli, ...args], { cwd: root, input: data === undefined ? '' : JSON.stringify(data), stdio: ['pipe', 'pipe', 'pipe'], encoding: 'utf8' }).trim()
   const json = (args: string[], data?: unknown) => JSON.parse(command(args, data))
   const key = 'QA-123', site = 'https://piloto.example'
   try {
@@ -207,7 +207,7 @@ test('Seed sin login conserva la matriz durante la autenticación directa del QA
     } else if (request.headers.cookie === session) response.end('<output>Precio 12</output>')
     else { response.statusCode = 403; response.end('Requiere acceso de prueba') }
   })
-  const run = (args: string[], input?: unknown) => execFileSync(process.execPath, [cli,...args], {
+  const run = (args: string[], input?: unknown) => execFileSync(process.execPath, [...cli,...args], {
     cwd:root,encoding:'utf8',env: { ...process.env, BASE_URL: undefined },input: input === undefined ? '' : JSON.stringify(input),stdio:['pipe','pipe','pipe']
   }).trim()
   const web = async (url: string) => (await promisify(execFile)(process.env.NEXO_TEST_CHROME!,

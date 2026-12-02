@@ -31,7 +31,7 @@ export async function prepare(id) {
 export async function score(file) {
   const run = JSON.parse(await readFile(file, 'utf8'))
   const { item, fingerprint } = await material(run.case)
-  if (run.fingerprint !== fingerprint || !['chat', 'nexo'].includes(run.workflow) ||
+  if (run.fingerprint !== fingerprint || !(item.id.startsWith('memory-') ? ['legacy-memory', 'unified-memory'] : ['chat', 'nexo']).includes(run.workflow) ||
       ![run.host, run.hostVersion, run.permissions, run.conditions].every(text))
     throw new Error('Revisá la huella del caso, el flujo y las condiciones de ejecución.')
   if (!Array.isArray(run.findings) || !Array.isArray(run.evidence) || !run.evidence.length ||
@@ -56,8 +56,15 @@ export async function score(file) {
   }
   if (run.quota != null && (!text(run.quota.unit) || !Number.isFinite(run.quota.value) || run.quota.value < 0))
     throw new Error('Indicá el valor y la unidad de cuota informados por el host.')
+  let context
+  if (item.id.startsWith('memory-')) {
+    context = run.context
+    if (!context || !['bytes', 'queries', 'repeatedReads'].every(k => Number.isSafeInteger(context[k]) && context[k] >= 0))
+      throw new Error('Registrá los bytes UTF-8 entregados, las consultas y las lecturas repetidas observadas.')
+    if (run.agents.some(a => !text(a.model) || !text(a.effort))) throw new Error('Identificá el modelo y el esfuerzo para comparar memoria bajo las mismas condiciones.')
+  }
   return { case: item.id, fingerprint, workflow: run.workflow, host: run.host, hostVersion: run.hostVersion,
-    permissions: run.permissions, conditions: run.conditions, agents: run.agents,
+    context, permissions: run.permissions, conditions: run.conditions, agents: run.agents,
     quota: run.quota ?? null, seconds: (end - start) / 1000, corrections: run.corrections,
     evidence: run.evidence, hits, falsePositives, falseNegatives,
     precision: found.size ? hits.length / found.size : null, recall: hits.length / expected.length }
@@ -71,6 +78,11 @@ export async function compare(files) {
   if (results.some(r => r.fingerprint !== first.fingerprint || r.conditions !== first.conditions || r.permissions !== first.permissions ||
       r.hostVersion !== versions.get(r.host)))
     throw new Error('Compará el mismo caso, permisos, condiciones y versión de cada host.')
+  if (first.case.startsWith('memory-')) {
+    const profiles = run => JSON.stringify(run.agents.map(a => [a.role, a.model, a.effort]))
+    if (new Set(results.map(r => r.workflow)).size !== 2 || results.some(r => r.host !== first.host || profiles(r) !== profiles(first)))
+      throw new Error('Compará ambos flujos con el mismo host, modelo y esfuerzo.')
+  }
   return results
 }
 

@@ -1,3 +1,4 @@
+import { withEngram } from './engram-mcp.js'
 import { contextStatus } from './context.js'
 import { utilitiesReport } from './utilities.js'
 import { loadInventory } from './repo-inventory.js'
@@ -44,9 +45,10 @@ export async function doctor(version: string, verbose = false) {
     if (project.config.memory) {
       try {
         const plan = await memoryPlan(root, project.config.assistants, project.config.memory)
+        if (!plan.files.size) await withEngram(root, plan.memory.project, async () => {})
         report.push('Engram ' + plan.version + (plan.files.size ? ': revisá los registros con nexo memory enable.' : ': registros locales presentes. Verificá mem_current_project en el asistente.'))
-      } catch (err) { report.push('Memoria opcional: ' + (err as Error).message) }
-    } else report.push(integrations?.engram ? 'Engram pendiente. Ejecutá nexo memory enable para conectarlo.' : 'Memoria local deshabilitada.')
+      } catch (err) { report.push('Engram bloqueado: ' + (err as Error).message) }
+    } else report.push('Falta la memoria obligatoria. Ejecutá nexo memory enable para conectarla.')
     try {
       const inventory = await loadInventory(root)
       if (inventory) report.push('Clones conocidos: ' + inventory.clones.length + '. Ausentes: ' + inventory.clones.filter(c => c.absent).length +
