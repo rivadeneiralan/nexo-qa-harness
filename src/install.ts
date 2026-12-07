@@ -7,6 +7,7 @@ import { dirname, join, relative, sep } from 'node:path'
 
 export type Files = Map<string, string | Buffer>
 
+// Rechaza rutas que saldrían del plan o chocarían con nombres reservados.
 export function pathParts(path: string) {
   const parts = path.split('/')
   if (parts.some(p => !p || p === '.' || p === '..' || /[<>:"\\|?*\x00-\x1f]|[. ]$/.test(p) ||
@@ -15,12 +16,14 @@ export function pathParts(path: string) {
   return parts
 }
 
+// Distingue una ruta ausente de un error de acceso sin seguir enlaces.
 export async function statIfPresent(path: string) {
   try { return await lstat(path) } catch (err) {
     if ((err as NodeJS.ErrnoException).code !== 'ENOENT') throw err
   }
 }
 
+// Contrasta los originales y detecta colisiones antes de escribir.
 export async function checkPlan(root: string, files: Files, originals: Files = new Map()) {
   const names = new Set<string>()
   for (const name of files.keys()) {
@@ -49,11 +52,13 @@ async function replace(path: string, content: string | Buffer) {
   } finally { await rm(temp, { force: true }) }
 }
 
+// Aplica el conjunto confirmado y revierte cambios propios ante un fallo.
 export async function applyPlan(root: string, files: Files, originals: Files = new Map(), executable = new Set<string>(), removals: Files = new Map()) {
   if (!files.size && !removals.size) return
   await withProjectLock(root, () => applyLocked(root, files, originals, executable, removals))
 }
 
+// Evita que dos operaciones modifiquen al mismo tiempo el mismo recurso.
 export async function withProjectLock<T>(root: string, operation: () => Promise<T>, namespace = 'write') {
   const location = await realpath(root)
   const identity = process.platform === 'win32' ? location.toLowerCase() : location

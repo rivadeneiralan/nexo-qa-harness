@@ -18,6 +18,8 @@
     "dist/*.js",
     "skills/*/SKILL.md",
     "resources/activities.yaml",
+    "resources/wizard/*",
+    "resources/windows-folder-picker.ps1",
     "docs/asistentes.md",
     "docs/historias.md",
     "docs/mantenimiento.md",
@@ -26,6 +28,7 @@
     "docs/nexo.png",
     "docs/flujo-inicio.png",
     "docs/flujo-historia.png",
+    "NEXO logo localhost.jpg",
     "nexo logo ascii.txt"
   ],
   "scripts": {

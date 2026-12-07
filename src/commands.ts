@@ -1,5 +1,7 @@
+import { setTimeout as delay } from 'node:timers/promises'
 import { learningCommand } from './learnings.js'
 import { issueCommand } from './issues.js'
+import { hasDesktop, browserSetup } from './web-setup.js'
 import { setup } from './setup.js'
 import { confirmContext } from './context.js'
 import { utilitiesCommand } from './utilities.js'
@@ -8,7 +10,7 @@ import { auditCommand } from './audit.js'
 import { capabilitiesCommand } from './capabilities.js'
 import { reposCommand } from './repos.js'
 import { delegation } from './agents.js'
-import { activitiesCommand } from './activities.js'
+import { projectActivities } from './activities.js'
 import { workCommand } from './work.js'
 import { memoryCommand } from './memory.js'
 import { chooseJira } from './jira.js'
@@ -25,8 +27,8 @@ export { version }
 
 const help = `Uso: nexo <comando>
   configure  Configurar el catálogo predeterminado de plantillas
-  init       Preparar el proyecto
-  setup      Reconfigurar las secciones que elijas
+  init [--headless]   Preparar el proyecto
+  setup [--headless]  Reconfigurar las secciones que elijas
   memory enable  Conectar o reparar la memoria local obligatoria
   jira configure  Elegir la instancia y el método de lectura de Jira
   utilities [acción]  Consultar o habilitar utilidades complementarias
@@ -34,7 +36,7 @@ const help = `Uso: nexo <comando>
   audit IDENTIDAD [REPO BASE CAMBIO]  Comparar cambios funcionales de una historia
   capabilities [refresh|repo ID]  Consultar capacidades y comandos existentes
   repos [inventory|add|configure|map|fetch]  Administrar raíces, componentes y referencias de validación
-  doctor [--verbose]  Comprobar la instalación y opcionalmente detallar los recursos
+  doctor [--verbose] [--json]  Comprobar la instalación y detallar los recursos
   delegate ACTIVIDAD [IDENTIDAD]  Preparar el contexto para el agente nativo
   activities [actividad]  Consultar actividades y recomendaciones del proyecto
   work       Iniciar o retomar una historia y consultar su contexto
@@ -46,6 +48,7 @@ const help = `Uso: nexo <comando>
   --help     Mostrar esta ayuda
   --version  Mostrar la versión`
 
+// Interpreta los argumentos antes de entregar el control al comando elegido.
 export async function run(args: string[]) {
   const [command, ...extra] = args
   if (extra.length === 1 && extra[0] === '--help') {
@@ -80,14 +83,26 @@ export async function run(args: string[]) {
   if (command === 'activities') {
     const args = extra.filter(s => s !== '--json')
     if (args.length > 1) throw new Error('Usá nexo activities [actividad] [--json].')
-    const data = await activitiesCommand(args[0])
-    if (!process.stdout.isTTY || extra.includes('--json')) return data
-    return JSON.parse(data).activities.map((a: { id: string; name: string }) => a.id + ' · ' + a.name).join('\n') + '\nUtilidades bajo demanda: nexo utilities for matrix|data|web|mobile.'
+    const data = await projectActivities(args[0])
+    if (!process.stdout.isTTY || extra.includes('--json')) return JSON.stringify(data, null, 2)
+    return data.activities.map((a) => a.id + ' · ' + a.name).join('\n') + '\nUtilidades bajo demanda: nexo utilities for matrix|data|web|mobile.'
   }
   if (command === 'work') return workCommand(extra)
   if (command === 'story') return storyCommand(extra)
   if (command === 'results' && extra.length === 1) return resultsCommand(extra[0])
-  if (command === 'doctor' && extra.length === 1 && extra[0] === '--verbose') return doctor(version, true)
+  if (command === 'doctor' && extra.every(flag => flag === '--verbose' || flag === '--json') && new Set(extra).size === extra.length)
+    return doctor(version, extra.includes('--verbose'), extra.includes('--json'))
+  if ((command === 'init' || command === 'setup') && (!extra.length || extra.join(' ') === '--headless')) {
+    if (command === 'init') {
+      const logo = helpLogo()
+      if (logo) {
+        console.log(logo)
+        await delay(3000)
+      }
+    }
+    const flow = command === 'init' ? init : setup
+    return !extra.length && hasDesktop() ? browserSetup(command, ui => flow(process.cwd(), ui)) : flow()
+  }
   if (extra.length) throw new Error('Argumentos inesperados. Consultá nexo --help.')
   switch (command) {
     case undefined:
@@ -97,13 +112,6 @@ export async function run(args: string[]) {
     }
     case '--version': return version
     case 'configure': return configure()
-    case 'doctor': return doctor(version)
-    case 'init': {
-      const logo = helpLogo()
-      if (logo) console.log(logo)
-      return init()
-    }
-    case 'setup': return setup()
     case 'update': return update()
     default: throw new Error('Comando desconocido. Consultá nexo --help.')
   }

@@ -1,75 +1,136 @@
 import { withEngram } from './engram-mcp.js'
-import { contextStatus } from './context.js'
-import { utilitiesReport } from './utilities.js'
+import { contextCheck } from './context.js'
+import { utilityChecks } from './utilities.js'
 import { loadInventory } from './repo-inventory.js'
-import { readRepos, repoReport, summarizeRepos } from './repos.js'
-import { memoryPlan } from './memory.js'
+import { readRepos, repoReport } from './repos.js'
+import { memoryPlan } from './memory-plan.js'
 import { checkSession, methodOf } from './jira.js'
-import { spawnSync } from 'node:child_process'
 import { readSource } from './config.js'
-import { localFile } from './native.js'
-import { nodeRange, readProject } from './project.js'
+import { localFile } from './local-files.js'
+import { readProject, type ProjectConfig } from './project.js'
 import { inspectResources } from './update.js'
+import { preflight, toolCheck, type Check } from './checks.js'
 import { workModes } from './ui.js'
 
-export async function doctor(version: string, verbose = false) {
-  const root = process.cwd()
-  const report = [`Nexo ${version} · Node ${process.version} · requiere Node ${nodeRange}`]
-  const project = await readProject(root)
-  for (const tool of ['git', 'codex', 'claude']) {
-    const found = spawnSync(process.platform === 'win32' ? 'where.exe' : 'which', [tool], { stdio: 'ignore' }).status === 0
-    const required = tool === 'git' ? project?.config.mode === 'seed' : project?.config.assistants.includes(tool)
-    report.push(`${tool}: ${found ? 'disponible' : 'ausente'}${required ? ' (requerido por el proyecto)' : ''}`)
+function unchecked(id: string, message: string): Check { return { id, status: 'not-checked', message } }
+
+function jiraChecks(config: ProjectConfig): Check[] {
+  const jira = config.integrations?.jira
+  if (!jira) return [unchecked('integration.jira', 'Jira sin seleccionar.')]
+  if (jira.instance) {
+    try {
+      const method = methodOf(jira)
+      if (method === 'acli') {
+        const cli = toolCheck('acli', true)
+        if (cli.status === 'block') return [cli, unchecked('integration.jira', 'Sesión de ACLI sin comprobar.')]
+        checkSession(jira)
+        return [cli, { id: 'integration.jira', status: 'ok', message: 'Jira por ACLI: cuenta y sitio verificados.' }]
+      }
+      return [unchecked('integration.jira', 'Jira por MCP: comprobá el acceso desde tu asistente.' +
+        (method === 'mcp-acli' ? ' ACLI se verifica solo si necesitás usarlo porque MCP no está disponible.' : ''))]
+    } catch { /* La salida de ACLI puede contener datos de la cuenta. */ }
   }
+  return [{ id: 'integration.jira', status: 'block', message: 'No pudimos verificar la configuración o la sesión de Jira.',
+    action: 'Revisá nexo jira configure y, si usás ACLI, acli jira auth status.' }]
+}
+
+async function inventoryCheck(root: string): Promise<Check> {
+  const id = 'repos.inventory'
   try {
-    report.push((await readSource()) ? 'El catálogo predeterminado está configurado.' : 'Sin catálogo predeterminado. Podés indicar uno al elegir una plantilla.')
-  } catch { report.push('La configuración del catálogo es inválida. Revisala con nexo configure.') }
-  if (project) {
-    const { mode, integrations } = project.config
-    report.push(await contextStatus(root))
-    report.push('Modo: ' + workModes.find(option => option.value === mode)?.label)
-    for (const name of ['.nexo/context/project.md', '.nexo/context/testing.md'])
-      report.push(name + (await localFile(root, name) ? ' disponible' : ' ausente'))
-    if (integrations?.jira) {
-      try {
-        const method = methodOf(integrations.jira)
-        if (method === 'acli') {
-          checkSession(integrations.jira)
-          report.push('Jira por ACLI: cuenta y sitio verificados.')
-        } else {
-          report.push('Jira por MCP: comprobá el acceso a ' + integrations.jira.instance + ' desde tu asistente.')
-          if (method === 'mcp-acli') report.push('ACLI se verifica solo si necesitás usarlo porque MCP no está disponible.')
-        }
-      } catch (err) { report.push('Jira: ' + (err as Error).message) }
+    const data = await loadInventory(root)
+    if (data) {
+      const absent = data.clones.filter(c => c.absent).length
+      const warnings = data.warnings.length
+      return { id, status: absent || warnings ? 'warn' : 'ok',
+        message: 'Clones conocidos: ' + data.clones.length + '. Ausentes: ' + absent + '. Avisos de discovery: ' + warnings +
+          '. Marcadores .git inválidos o inaccesibles: ' + data.warnings.filter(m => m.includes('.git')).length + '.',
+        action: absent || warnings ? 'Revisá el detalle local con nexo repos.' : undefined }
     }
-    if (project.config.memory) {
-      try {
-        const plan = await memoryPlan(root, project.config.assistants, project.config.memory)
-        if (!plan.files.size) await withEngram(root, plan.memory.project, async () => {})
-        report.push('Engram ' + plan.version + (plan.files.size ? ': revisá los registros con nexo memory enable.' : ': registros locales presentes. Verificá mem_current_project en el asistente.'))
-      } catch (err) { report.push('Engram bloqueado: ' + (err as Error).message) }
-    } else report.push('Falta la memoria obligatoria. Ejecutá nexo memory enable para conectarla.')
+    const rows = await repoReport(await readRepos(root))
+    const failed = rows.some(row => 'error' in row || row.branches.some(branch => 'error' in branch))
+    return { id, status: failed ? 'warn' : 'ok', message: rows.length ? 'Repositorios del producto seleccionados: ' + rows.length + '.' : 'Sin repositorios del producto seleccionados.',
+      action: failed ? 'Revisá las ramas y ubicaciones con nexo repos.' : undefined }
+  } catch { return { id, status: 'warn', message: 'El inventario local requiere revisión.', action: 'Revisá nexo repos configure.' } }
+}
+
+async function registration(root: string, config: ProjectConfig, version?: string): Promise<Check> {
+  const id = 'memory.registration'
+  const action = 'Revisá los registros con nexo memory enable.'
+  if (!config.memory) return { id, status: 'block', message: 'Falta la memoria obligatoria.', action }
+  if (!version) return unchecked(id, 'Registro local pendiente de verificar con Engram disponible.')
+  try {
+    const plan = await memoryPlan(root, config.assistants, config.memory, false, version)
+    if (!plan.files.size) {
+      await withEngram(root, plan.memory.project, async () => {})
+      return { id, status: 'ok', message: 'Registros locales de Engram presentes. Ámbito del proyecto verificado por MCP.' }
+    }
+  } catch { /* El detalle de archivos MCP ajenos queda en el proyecto. */ }
+  return { id, status: 'block', message: 'Los registros de Engram están incompletos o difieren del proyecto.', action }
+}
+
+async function resourceCheck(root: string, config: ProjectConfig, verbose: boolean): Promise<Check> {
+  const id = 'resources.managed'
+  try {
+    const result = await inspectResources(root, config)
+    const conflict = result.conflicts.length > 0
+    const version = /^\d+\.\d+\.\d+(?:[-+][\w.-]{1,48})?$/.test(result.installedVersion) ? result.installedVersion : 'desconocida'
+    const lines = ['Versión de los recursos: ' + version]
+    if (verbose) lines.push(...result.report)
+    lines.push(...result.conflicts.map(name => 'Conflicto: ' + name))
+    if (!conflict && !result.files.size) lines.push('Los recursos están al día.')
+    return { id, status: conflict ? 'block' : result.files.size ? 'warn' : 'ok', message: lines.join('\n'),
+      action: conflict ? 'Revisá los conflictos antes de actualizar.' : result.files.size ? 'Hay recursos para actualizar. Revisalos con nexo update.' : undefined }
+  } catch { return { id, status: 'block', message: 'Recursos incompatibles o incompletos.', action: 'Revisá .nexo/managed.json y las rutas nativas.' } }
+}
+
+// Inspecciona cada área por separado para que un archivo inválido no oculte los demás problemas.
+export async function diagnose(version: string, root = process.cwd(), verbose = false) {
+  let project: Awaited<ReturnType<typeof readProject>>
+  let initialization: 'initialized' | 'not-initialized' | 'invalid' = 'not-initialized'
+  try { project = await readProject(root); if (project) initialization = 'initialized' }
+  catch { initialization = 'invalid' }
+  const { checks, engram } = await preflight(project?.config)
+  try {
+    const source = await readSource()
+    checks.push({ id: 'seed.catalog', status: source ? 'ok' : 'not-checked', message: source ?
+      'El catálogo predeterminado está configurado. Acceso remoto sin comprobar.' : 'Sin catálogo predeterminado. Podés indicar uno al elegir una plantilla.' })
+  } catch { checks.push({ id: 'seed.catalog', status: 'warn', message: 'La configuración del catálogo es inválida.', action: 'Revisala con nexo configure.' }) }
+
+  if (project) {
+    const { config } = project
+    checks.push({ id: 'project.config', status: 'ok', message: 'Modo: ' + workModes.find(option => option.value === config.mode)?.label })
+    try { checks.push(await contextCheck(root)) }
+    catch { checks.push({ id: 'context.review', status: 'warn', message: 'Contexto ilegible.', action: 'Revisá el registro de discovery.' }) }
+    for (const name of ['project', 'testing']) {
+      const path = '.nexo/context/' + name + '.md'
+      const exists = await localFile(root, path).then(Boolean, () => false)
+      checks.push({ id: 'context.' + name, status: exists ? 'ok' : 'warn', message: path + (exists ? ' disponible' : ' ausente o ilegible'),
+        action: exists ? undefined : 'Revisá los documentos de contexto del proyecto.' })
+    }
+    checks.push(...jiraChecks(config), unchecked('integration.azure', config.integrations?.azure ? 'Azure seleccionado. Acceso remoto sin comprobar.' : 'Azure sin seleccionar.'))
+    checks.push(await registration(root, config, engram.version), unchecked('memory.host', 'Verificá mem_current_project desde el asistente autorizado.'))
+    checks.push(await inventoryCheck(root))
     try {
-      const inventory = await loadInventory(root)
-      if (inventory) report.push('Clones conocidos: ' + inventory.clones.length + '. Ausentes: ' + inventory.clones.filter(c => c.absent).length +
-        '. Avisos de discovery: ' + inventory.warnings.length + '. Marcadores .git inválidos o inaccesibles: ' +
-        inventory.warnings.filter(message=>message.includes('.git')).length + '. Detalle local en nexo repos.')
-      else report.push(summarizeRepos(await repoReport(await readRepos(root))))
-    } catch (err) { report.push((err as Error).message) }
-    try {
-      for (const u of await utilitiesReport(root)) report.push(u.id + ': ' + u.status)
-      report.push('Utilidades bajo demanda: consultá nexo utilities for matrix, data, web o mobile.')
-    } catch { report.push('Revisá la selección local de utilidades.') }
-    if (integrations?.azure) report.push('Azure seleccionado. Acceso remoto sin comprobar.')
-    try {
-      const status = await inspectResources(root, project.config)
-      report.push('Versión de los recursos: ' + status.installedVersion)
-      if (verbose) report.push(...status.report)
-      if (status.files.size) report.push('Hay recursos para actualizar. Revisalos con nexo update.')
-      else if (!status.conflicts.length) report.push('Los recursos están al día.')
-      report.push(...status.conflicts.map(name => 'Conflicto: ' + name))
-    } catch { report.push('Recursos incompatibles. Revisá .nexo/managed.json y las rutas nativas.') }
-  } else report.push('Todavía no inicializaste Nexo en este proyecto. Ejecutá nexo init para comenzar.')
-  report.push('Autenticación de asistentes sin comprobar.')
-  return report.join('\n')
+      const utilities = await utilityChecks(root)
+      checks.push({ id: 'utilities.selection', status: 'ok', message: 'Utilidades bajo demanda: consultá nexo utilities for matrix, data, web o mobile.' }, ...utilities)
+    } catch { checks.push({ id: 'utilities.selection', status: 'warn', message: 'Selección local de utilidades inválida.', action: 'Revisala con nexo setup.' }) }
+    checks.push(await resourceCheck(root, config, verbose))
+  } else {
+    const invalid = initialization === 'invalid'
+    checks.push({ id: 'project.config', status: invalid ? 'block' : 'warn', message: invalid ? 'Configuración de proyecto inválida.' : 'Todavía no inicializaste Nexo en este proyecto.',
+      action: invalid ? 'Revisá .nexo/config.yaml.' : 'Ejecutá nexo init para comenzar.' })
+    for (const id of ['context.review', 'context.project', 'context.testing', 'memory.registration', 'memory.host', 'integration.jira', 'integration.azure', 'repos.inventory', 'utilities.selection', 'resources.managed'])
+      checks.push(unchecked(id, 'Pendiente de una configuración de proyecto válida.'))
+  }
+  checks.push(unchecked('hosts.authentication', 'Autenticación de asistentes sin comprobar.'))
+  const status = checks.some(c => c.status === 'block') ? 'blocked' : checks.some(c => c.status === 'warn' && c.action) ? 'needs-action' : 'ok'
+  return { schemaVersion: 1, nexoVersion: version, status, initialization, checks }
+}
+
+// Formatea el mismo diagnóstico para la terminal o para un consumidor de JSON.
+export async function doctor(version: string, verbose = false, json = false) {
+  const report = await diagnose(version, process.cwd(), verbose)
+  if (json) return JSON.stringify(report, null, 2)
+  return ['Nexo ' + version, ...report.checks.filter(c => report.initialization === 'initialized' || c.status !== 'not-checked' || ['seed.catalog', 'hosts.authentication'].includes(c.id))
+    .map(c => [c.message, c.action].filter(Boolean).join(' '))].join('\n')
 }

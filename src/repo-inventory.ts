@@ -1,12 +1,11 @@
-import { text } from '@clack/prompts'
+import { terminalWizard, type Wizard } from './wizard.js'
 import { basename, join } from 'node:path'
-import { localFile, digest } from './native.js'
+import { localFile, digest } from './local-files.js'
 import { privateDir, privatePlan } from './private.js'
 import { applyPlan, statIfPresent, type Files } from './install.js'
-import { discoverRepos, gitRead, readLegacyRepos, realFolder, verifyRepo, type Repo } from './repos.js'
+import { discoverRepos, gitRead, readLegacyRepos, realFolder, verifyRepo, type Repo } from './git-repo.js'
 import { repoFolder } from './wsl.js'
-import { answer } from './ui.js'
-import { readInput } from './stories.js'
+import { readInput } from './json-input.js'
 
 export interface Remote { name: string; identity?: string; endpoint: string }
 export interface Clone extends Repo {
@@ -17,6 +16,7 @@ export interface Inventory {
 }
 const key = 'inventory'
 export const inventoryFile = privateDir + key + '.json'
+// Distingue un inventario ausente de uno que necesita revisión.
 export async function loadInventory(root: string): Promise<Inventory | undefined> {
   const raw = await localFile(root, inventoryFile)
   if (!raw) return
@@ -30,6 +30,7 @@ export async function loadInventory(root: string): Promise<Inventory | undefined
   throw new Error('Revisá el inventario privado de clones en .nexo/local/inventory.json.')
 }
 
+// Normaliza identidades remotas compartibles sin incluir datos de acceso.
 export function remoteIdentity(address: string) {
   if (/[?#\\\s]/.test(address)) return
   const scp = /^(?:[\w.-]+@)?([\w.-]+):([\w.-]+\/[\w./-]+)$/.exec(address)
@@ -43,6 +44,7 @@ export function remoteIdentity(address: string) {
   } catch { return }
 }
 
+// Conserva una huella local para detectar cambios en el destino del remoto.
 export function listRemotes(repo: Repo): Remote[] {
   return gitRead(repo.path, ['remote']).split(/\r?\n/).filter(Boolean).map(name => {
     if (!/^[\w][\w.-]*$/.test(name)) throw new Error('Revisá el nombre del remoto.')
@@ -69,10 +71,12 @@ async function inspect(repo: Repo): Promise<Clone> {
   const roleHint = /(?:^|[-_.])(bff|frontend|backend|service|config|microfrontend)(?:$|[-_.])/i.exec(basename(repo.path))?.[1]
   return { ...repo, refs, commits, remotes: listRemotes(repo), technologies, roleHint }
 }
+// Rechaza campos ajenos a la propuesta que se está validando.
 export function objectFields(value: unknown, fields: string[]): asserts value is Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value) || Object.keys(value).some(k => !fields.includes(k)))
     throw new Error('Revisá los campos de la propuesta.')
 }
+// Exige valores de texto únicos en una selección recibida.
 export function strings(value: unknown): string[] {
   if (!Array.isArray(value) || value.some(v => typeof v !== 'string' || !v.trim()) || new Set(value).size !== value.length)
     throw new Error('Indicá una lista de valores únicos.')
@@ -85,6 +89,7 @@ function order(value: unknown, clones: Clone[]) {
   return refs
 }
 
+// Reconcilia los clones encontrados con identidades, excepciones y exclusiones previas.
 export async function buildInventory(root: string, input: unknown) {
   objectFields(input, ['roots', 'order', 'exceptions', 'exclude', 'include'])
   const old = await loadInventory(root)
@@ -146,6 +151,7 @@ export async function buildInventory(root: string, input: unknown) {
   return { roots: [...roots], clones, order: common, exceptions, warnings }
 }
 
+// Resume las convenciones de ramas y sus excepciones entre los clones activos.
 export function inventoryReport(data: Inventory) {
   const counts = new Map<string, number>()
   const active = data.clones.filter(c => !c.absent && !c.excluded)
@@ -156,32 +162,38 @@ export function inventoryReport(data: Inventory) {
   }))
   return { ...data, conventions, known: data.clones.length, active: active.length }
 }
+// Prepara el inventario privado para guardarlo con el resto del plan.
 export async function stageInventory(root: string, data: Inventory, files: Files, originals: Files) {
   await privatePlan(root, key, data, files, originals)
 }
 
-export async function wizardInventory(root: string, files: Files, originals: Files) {
+// Releva raíces autorizadas y muestra el alcance antes de guardar.
+export async function wizardInventory(root: string, files: Files, originals: Files, ui: Wizard = terminalWizard) {
   const roots: string[] = []
   for (; ;) {
-    const folder = answer(await text({
+    const folder = await ui.text({
+      browseFolders: true,
       message: roots.length ? '¿Querés agregar otra carpeta o repositorio? Dejalo vacío para seguir.' :
-        '¿Dónde tenés clonados los repositorios del producto que validás? Podés indicar una raíz o dejarla vacía.', defaultValue: ''
-    }))
+        '¿Dónde tenés clonados los repositorios del producto que validás? Podés indicar una raíz o dejarla vacía.', required: false, defaultValue: ''
+    })
     if (!folder.trim()) break
     try { const path = await realFolder(repoFolder(root, folder)); if (!roots.includes(path)) roots.push(path) }
-    catch { console.log('No pudimos abrir la carpeta. Revisá la ruta.') }
+    catch { ui.note('No pudimos abrir la carpeta. Revisá la ruta.', 'block') }
   }
   if (!roots.length && !await loadInventory(root) && !(await readLegacyRepos(root)).length) return
   const data = await buildInventory(root, { roots })
   const report = inventoryReport(data)
-  console.log('Clones conocidos: ' + report.known + '. ' + data.warnings.join('\n'))
+  ui.note('Clones conocidos: ' + report.known + '.', 'ok')
+  if (data.warnings.length) ui.note(data.warnings.join('\n'), 'warn')
+  if (data.order.length) ui.note('Orden de validación confirmado: ' + data.order.join(' → '))
   for (const row of report.conventions.slice(0, 5)) {
     const exceptions = data.clones.filter(c => row.exceptions.includes(c.id)).map(c => basename(c.path))
-    console.log(row.ref + ' · ' + row.count + '/' + report.active + (exceptions.length ? ' · Excepciones: ' + exceptions.join(', ') : ''))
+    ui.note(row.ref + ' · ' + row.count + '/' + report.active + (exceptions.length ? ' · Excepciones: ' + exceptions.join(', ') : ''))
   }
   await stageInventory(root, data, files, originals)
 }
 
+// Vincula la confirmación con la propuesta y el estado previo del inventario.
 export async function configureInventory(root: string, args: string[], proposal?: unknown) {
   const apply = args.indexOf('--apply')
   const base = apply < 0 ? args : args.slice(0, apply)

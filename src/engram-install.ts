@@ -11,6 +11,7 @@ const hashes = {
   darwin: { x64: 'd35623443a5d85e8f78338cda5d0bb73b2f7ec6217a57e4abb71904a3e0d6287', arm64: 'f96e08db8f47ca49ebc034eba30e468db81eb56df98f9bf21a73366b510695e4' }
 }
 
+// Identifica el archivo oficial y su huella para una plataforma compatible.
 export function releaseArchive(platform: string, arch: string) {
   if ((platform !== 'win32' && platform !== 'linux' && platform !== 'darwin') || (arch !== 'x64' && arch !== 'arm64')) return
   const windows = platform === 'win32'
@@ -18,6 +19,7 @@ export function releaseArchive(platform: string, arch: string) {
   return { name, sha: hashes[platform][arch], binary: windows ? 'engram.exe' : 'engram' }
 }
 
+// Ofrece descarga directa solo si hay un destino personal en el PATH.
 export function binaryInstaller() {
   const archive = releaseArchive(process.platform, process.arch)
   if (!archive || process.platform === 'win32' && !process.env.SystemRoot) return
@@ -41,6 +43,7 @@ export function binaryInstaller() {
   }
 }
 
+// Verifica la huella y el protocolo MCP antes de incorporar el ejecutable al PATH.
 export async function installArchive(dir: string, tar: string, archive: NonNullable<ReturnType<typeof releaseArchive>>, bytes: Buffer) {
   if (createHash('sha256').update(bytes).digest('hex') !== archive.sha) throw new Error('La descarga no coincide con el SHA-256 del release.')
   await mkdir(dir, { recursive: true })

@@ -1,4 +1,4 @@
-vi.mock('../src/memory', async importOriginal => ({ ...await importOriginal<typeof import('../src/memory')>(), prepareEngram: async () => '3.7.2' }))
+vi.mock('../src/memory', async importOriginal => ({ ...await importOriginal<typeof import('../src/memory')>(), prepareWizard: async () => ({ version: '3.7.2', availableHosts: ['codex', 'claude'] }) }))
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { cp, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -61,9 +61,9 @@ test('Libre, reinstalación y paso a Adopt conservan contexto', async () => {
   const path = join(root, '.nexo/context/testing.md')
   await writeFile(path, 'contexto propio')
   expect(await init(root)).toContain('Ya configuraste este proyecto para trabajar con QA funcional')
-  vi.mocked(prompts.text).mockResolvedValueOnce('Otro runner')
   await init(root)
   const config = parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8'))
-  expect(config.discovery.framework).toBe('Otro runner')
+  expect(config.discovery.framework).toBeUndefined()
+  expect(vi.mocked(prompts.text).mock.calls.some(([q]) => q.message.includes('framework'))).toBe(false)
   expect(await readFile(path, 'utf8')).toBe('contexto propio')
 })
