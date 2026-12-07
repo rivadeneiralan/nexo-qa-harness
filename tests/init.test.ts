@@ -1,4 +1,4 @@
-vi.mock('../src/memory', async importOriginal => ({ ...await importOriginal<typeof import('../src/memory')>(), prepareWizard: async () => ({ version: '3.7.2', availableHosts: ['codex', 'claude'] }) }))
+vi.mock('../src/memory', async importOriginal => ({ ...await importOriginal<typeof import('../src/memory')>(), prepareEngram: async () => '3.7.2', prepareWizard: async () => ({ version: '3.7.2', availableHosts: ['codex', 'claude'] }) }))
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
@@ -7,9 +7,17 @@ import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
 import { parse } from 'yaml'
 import * as prompts from '@clack/prompts'
-import { readSource, saveSource } from '../src/config'
+import { version } from '../src/project'
+import { update } from '../src/update'
+import { browserSetup } from '../src/web-setup'
+import { setTimeout as delay } from 'node:timers/promises'
 import { init } from '../src/init'
 import { discover } from '../src/discovery'
+
+vi.mock('../src/seeds', async importOriginal => {
+  const original = await importOriginal<typeof import('../src/seeds')>()
+  return { ...original, collectSeed: (choose: Parameters<typeof original.collectSeed>[0]) => original.collectSeed(choose, repo) }
+})
 
 vi.mock('@clack/prompts', { spy: true })
 let temp: string, repo: string, root: string
@@ -17,8 +25,8 @@ function git(...args: string[]) {
   return execFileSync('git', ['-c', 'core.autocrlf=false', '-c', 'user.name=Nexo', '-c', 'user.email=test@example.invalid', ...args], { cwd: repo, encoding: 'utf8' }).trim()
 }
 
-function useDefaultCatalog() {
-  return vi.mocked(prompts.select).mockResolvedValueOnce('seed').mockResolvedValueOnce('default')
+function chooseSeed() {
+  return vi.mocked(prompts.select).mockResolvedValueOnce('seed')
 }
 
 beforeEach(async () => {
@@ -33,9 +41,8 @@ beforeEach(async () => {
   const catalog = join(repo, 'catalog.yaml')
   await writeFile(catalog, (await readFile(catalog, 'utf8')) + '\n  - {id: nueva, name: Nueva, path: nueva}\n')
   git('init', '-q')
-  git('add', '.')
-  git('commit', '-qm', 'fixture')
-  await saveSource({ repository: pathToFileURL(repo).href })
+  await mkdir(join(temp, 'nexo'))
+  await writeFile(join(temp, 'nexo/config.json'), 'configuración legada ilegible')
   vi.mocked(prompts.select).mockResolvedValue('current')
   vi.mocked(prompts.multiselect).mockResolvedValue(['codex'])
   vi.mocked(prompts.text).mockResolvedValue('')
@@ -55,26 +62,21 @@ test.each([
   const catalog = join(repo, 'catalog.yaml')
   const invalid = { id: 'invalida', name: 'Inválida', path: 'nueva', [String(field)]: value }
   await writeFile(catalog, (await readFile(catalog, 'utf8')) + '  - ' + JSON.stringify(invalid) + '\n')
-  git('commit', '-qam', 'metadatos inválidos')
-  const select = useDefaultCatalog()
+  const select = chooseSeed()
   await expect(init(root)).rejects.toThrow(String(field) + ' de invalida')
-  expect(select).toHaveBeenCalledTimes(2)
+  expect(select).toHaveBeenCalledTimes(1)
   expect(await readdir(root)).toEqual([])
 })
 
-test('cancelar el cambio de catálogo conserva el proyecto y el predeterminado', async () => {
-  const original = await readSource()
-  vi.mocked(prompts.select).mockResolvedValueOnce('seed').mockResolvedValueOnce(prompts.CANCEL_SYMBOL)
+test('cancelar la selección conserva el proyecto y la configuración global legada', async () => {
+  chooseSeed().mockResolvedValueOnce(prompts.CANCEL_SYMBOL)
   await expect(init(root)).rejects.toThrow('cancelada')
-  vi.mocked(prompts.select).mockResolvedValueOnce('seed').mockResolvedValueOnce('project')
-  vi.mocked(prompts.text).mockResolvedValueOnce('https://example.org/otro').mockResolvedValueOnce(prompts.CANCEL_SYMBOL)
-  await expect(init(root)).rejects.toThrow('cancelada')
-  expect(await readSource()).toEqual(original)
+  expect(await readFile(join(temp, 'nexo/config.json'), 'utf8')).toBe('configuración legada ilegible')
   expect(await readdir(root)).toEqual([])
 })
 
-test.each(['pytest', 'playwright', 'mobile', 'nueva'])('Seed copia solo %s y registra el commit', async id => {
-  useDefaultCatalog().mockImplementationOnce(async options => {
+test.each(['pytest', 'playwright', 'mobile', 'nueva'])('Seed copia solo %s y registra la versión de Nexo', async id => {
+  chooseSeed().mockImplementationOnce(async options => {
     expect(options.options.map(o => o.value)).toContain(id)
     const option = options.options.find(o => o.value === id)
     if (id === 'nueva') expect(option?.hint).toBeFalsy()
@@ -83,68 +85,96 @@ test.each(['pytest', 'playwright', 'mobile', 'nueva'])('Seed copia solo %s y reg
   })
   await init(root)
   const config = parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8'))
-  expect(config.seed).toMatchObject({ id, commit: git('rev-parse', 'HEAD') })
+  expect(config.seed).toMatchObject({ id, nexoVersion: version })
+  for (const field of ['repository', 'ref', 'commit']) expect(config.seed).not.toHaveProperty(field)
   if (id === 'nueva') {
     expect(config.seed).not.toHaveProperty('technologies')
     expect(config.seed).not.toHaveProperty('description')
   }
   expect(config.discovery).toEqual(await discover(root, new Map()))
-  const expected = await readdir(join(repo, id))
+  const expected = (await readdir(join(repo, id))).map(name => name === '.gitignore.template' ? '.gitignore' : name)
   expect((await readdir(root)).sort()).toEqual([...expected, '.engram', '.nexo', '.agents', '.codex', 'AGENTS.md'].sort())
 })
 
+test('el configurador web ofrece el catálogo completo y aplica una plantilla nueva', async () => {
+  let open!: (url: string) => void
+  const ready = new Promise<string>(resolve => { open = resolve })
+  const done = browserSetup('init', ui => init(root, ui), open)
+  const url = new URL(await ready)
+  const headers = { Authorization: 'Bearer ' + url.hash.slice(1), Origin: url.origin, 'Content-Type': 'application/json' }
+  const post = (path: string, body: object) => fetch(url.origin + path, { headers, method: 'POST', body: JSON.stringify(body) })
+  const answers = ['0', ['0'], '', '0', '0', [], '', true]
+  for (let step = 0; step <= answers.length;) {
+    const state = await fetch(url.origin + '/state', { headers }).then(r => r.json())
+    if (state.final) {
+      expect(step).toBe(answers.length)
+      expect(state.final.failed).toBe(false)
+      await post('/received', {})
+      break
+    }
+    if (!state.question || state.step <= step) { await delay(15); continue }
+    expect(state.question.message).not.toMatch(/URL Git|rama, tag|¿Qué catálogo/)
+    if (state.question.message.includes('Qué plantilla')) {
+      const options: { value: string; label: string; hint?: string }[] = state.question.options
+      expect(options.map(o => o.label)).toEqual(expect.arrayContaining(['Backend QA', 'Full Stack QA', 'Mobile QA', 'Nueva']))
+      expect(options.find(o => o.label === 'Backend QA')?.hint).toContain('Validá APIs')
+      answers[step] = options.find(o => o.label === 'Nueva')!.value
+    }
+    expect((await post('/answer', { id: state.step, value: answers[step++] })).status).toBe(204)
+  }
+  expect(await done).toContain('Nexo está listo')
+  expect(await readFile(join(root, 'nuevo.txt'), 'utf8')).toBe('contenido')
+})
+
 test('colisión y cancelación conservan el destino', async () => {
-  useDefaultCatalog().mockResolvedValueOnce('nueva')
+  chooseSeed().mockResolvedValueOnce('nueva')
   vi.mocked(prompts.confirm).mockResolvedValueOnce(false)
   await expect(init(root)).rejects.toThrow('cancelada')
   expect(await readdir(root)).toEqual([])
   await writeFile(join(root, 'nuevo.txt'), 'original')
-  useDefaultCatalog().mockResolvedValueOnce('nueva')
+  chooseSeed().mockResolvedValueOnce('nueva')
   await expect(init(root)).rejects.toThrow('Colisión')
   expect(await readFile(join(root, 'nuevo.txt'), 'utf8')).toBe('original')
   expect(await readdir(root)).toEqual(['nuevo.txt'])
 })
 
 test('catálogo inválido y fuente inaccesible conservan el destino', async () => {
-  useDefaultCatalog()
+  chooseSeed()
   await writeFile(join(repo, 'catalog.yaml'), 'seeds: [{id: x, name: X, path: ../otro}]')
-  git('commit', '-qam', 'catálogo inválido')
   await expect(init(root)).rejects.toThrow('Ruta')
-  useDefaultCatalog()
+  chooseSeed()
   await rm(repo, { recursive: true })
-  await expect(init(root)).rejects.toThrow('Git')
+  await expect(init(root)).rejects.toThrow('catalog.yaml')
   expect(await readdir(root)).toEqual([])
 })
 
 test('Seed preserva las instrucciones existentes si la semilla trae el mismo archivo', async () => {
   await writeFile(join(repo, 'nueva/AGENTS.md'), 'regla semilla')
-  git('add', '.')
-  git('commit', '-qm', 'instrucciones de semilla')
   await writeFile(join(root, 'AGENTS.md'), 'regla del equipo')
-  useDefaultCatalog().mockResolvedValueOnce('nueva')
+  chooseSeed().mockResolvedValueOnce('nueva')
   await expect(init(root)).rejects.toThrow('Colisión')
   expect(await readFile(join(root, 'AGENTS.md'), 'utf8')).toBe('regla del equipo')
   expect(await readdir(root)).toEqual(['AGENTS.md'])
 })
 
-test.each(['rama', 'tag', 'commit'])('Seed materializa el contenido de la referencia %s', async tipo => {
-  const commit = git('rev-parse', 'HEAD')
-  git('branch', 'base', commit)
-  git('tag', 'v1', commit)
-  await writeFile(join(repo, 'nueva/nuevo.txt'), 'contenido posterior')
-  git('commit', '-qam', 'siguiente')
-  const ref = tipo === 'rama' ? 'base' : tipo === 'tag' ? 'v1' : commit
-  await saveSource({ repository: pathToFileURL(repo).href, ref })
-  useDefaultCatalog().mockResolvedValueOnce('nueva')
+test.each(['stable', 'v1', 'a'.repeat(40)])('conserva la procedencia histórica %s y el framework al actualizar', async ref => {
+  chooseSeed().mockResolvedValueOnce('nueva')
   await init(root)
-  expect(await readFile(join(root, 'nuevo.txt'), 'utf8')).toBe('contenido')
-  expect(parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8')).seed).toMatchObject({ ref, commit })
+  const configPath = join(root, '.nexo/config.yaml')
+  const config = parse(await readFile(configPath, 'utf8'))
+  const legacy = { id: 'retirada', repository: pathToFileURL(repo).href, ref, commit: 'a'.repeat(40) }
+  await writeFile(configPath, JSON.stringify({ ...config, seed: legacy }))
+  await writeFile(join(root, 'nuevo.txt'), 'edición del equipo')
+  expect(await init(root)).toContain('Ya inicializaste')
+  expect(await update(root)).toContain('al día')
+  expect(parse(await readFile(configPath, 'utf8')).seed).toEqual(legacy)
+  expect(await readFile(join(root, 'nuevo.txt'), 'utf8')).toBe('edición del equipo')
 })
 
 test('crea otro destino con Git propio y procedencia, o cancela antes de crearlo', async () => {
   const target = join(temp, 'qa-equipo')
   for (const apply of [false, true]) {
-    useDefaultCatalog().mockResolvedValueOnce('playwright').mockResolvedValueOnce('new').mockResolvedValueOnce('git')
+    chooseSeed().mockResolvedValueOnce('playwright').mockResolvedValueOnce('new').mockResolvedValueOnce('git')
     vi.mocked(prompts.text).mockResolvedValueOnce('qa-equipo').mockResolvedValueOnce('..')
     vi.mocked(prompts.confirm).mockResolvedValueOnce(apply)
     if (!apply) {
@@ -159,7 +189,7 @@ test('crea otro destino con Git propio y procedencia, o cancela antes de crearlo
         expect(data.name).toBe('qa-equipo')
         if (name === 'package-lock.json') expect(data.packages[''].name).toBe('qa-equipo')
       }
-      expect(parse(await readFile(join(target, '.nexo/config.yaml'), 'utf8')).seed.commit).toBe(git('rev-parse', 'HEAD'))
+      expect(parse(await readFile(join(target, '.nexo/config.yaml'), 'utf8')).seed.nexoVersion).toBe(version)
       expect(git('-C', target, 'remote')).toBe('')
       expect(git('-C', target, 'branch', '--list')).toBe('')
     }
@@ -169,7 +199,7 @@ test('crea otro destino con Git propio y procedencia, o cancela antes de crearlo
 
 test('rechaza nombres, destinos ocupados y repositorios anidados', async () => {
   for (const [name, parent] of [['../qa', '..'], ['project', '..'], ['qa', repo]]) {
-    useDefaultCatalog().mockResolvedValueOnce('nueva').mockResolvedValueOnce('new')
+    chooseSeed().mockResolvedValueOnce('nueva').mockResolvedValueOnce('new')
     vi.mocked(prompts.text).mockResolvedValueOnce(name)
     if (name !== '../qa') vi.mocked(prompts.text).mockResolvedValueOnce(parent)
     await expect(init(root)).rejects.toThrow()
@@ -182,7 +212,7 @@ test('la carpeta actual conserva su historial, rama y remoto', async () => {
   git('-C', root, 'commit', '--allow-empty', '-qm', 'inicio')
   git('-C', root, 'remote', 'add', 'origin', 'example.invalid')
   const head = git('-C', root, 'rev-parse', 'HEAD')
-  useDefaultCatalog().mockResolvedValueOnce('nueva')
+  chooseSeed().mockResolvedValueOnce('nueva')
   await init(root)
   expect(git('-C', root, 'rev-parse', 'HEAD')).toBe(head)
   expect(git('-C', root, 'branch', '--show-current')).toBe('equipo')
@@ -193,7 +223,7 @@ test('protege el directorio interno de Git al usar la carpeta actual', async () 
   git('-C', root, 'init', '-q')
   const metadata = join(root, '.git')
   const before = await readdir(metadata)
-  useDefaultCatalog().mockResolvedValueOnce('nueva')
+  chooseSeed().mockResolvedValueOnce('nueva')
   await expect(init(metadata)).rejects.toThrow('archivos internos de Git')
   expect(await readdir(metadata)).toEqual(before)
 })

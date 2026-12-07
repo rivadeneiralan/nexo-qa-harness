@@ -1,64 +1,43 @@
-import { spawn, execFileSync } from 'node:child_process'
-import { cp, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { execFileSync } from 'node:child_process'
+import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { expect, test } from 'vitest'
 import { parse } from 'yaml'
+import { version } from '../src/project'
 
-const cli = ['--require', resolve('tests/fixtures/hosts.cjs'), ...(process.env.NEXO_TEST_REAL_ENGRAM ? [] : ['--require', resolve('tests/fixtures/engram.cjs')]), process.env.NEXO_TEST_CLI || resolve('dist/cli.js')]
-type Step = [prompt: string, keys: string]
-
-function terminal(cwd: string, configDir: string, command: string, steps: Step[] = []) {
-  return new Promise<{ code: number | null; output: string }>((done, reject) => {
-    const proc = spawn(process.execPath, [...cli, command], { cwd, timeout: 8000,
-      env: { ...process.env, APPDATA: configDir, XDG_CONFIG_HOME: configDir, NO_COLOR: '1' } })
-    let output = '', pending = ''
-    proc.on('error', reject)
-    proc.stderr.on('data', data => { output += data })
-    proc.stdout.on('data', data => {
-      output += data
-      pending += data
-      const next = steps[0]
-      if (next && pending.includes(next[0])) {
-        steps.shift()
-        pending = ''
-        proc.stdin.write(next[1])
-        if (!steps.length) proc.stdin.end()
-      }
-    })
-    proc.on('close', code => done({ code, output }))
-  })
-}
+import { cli, terminal, type Step } from './fixtures/terminal'
 
 function git(cwd: string, ...args: string[]) {
   return execFileSync('git', ['-c', 'core.autocrlf=false', '-c', 'user.name=QA', '-c', 'user.email=qa@example.invalid', ...args], { cwd, encoding: 'utf8' }).trim()
 }
 
-function commitCatalog(repo: string) {
+function initProduct(repo: string) {
   git(repo, 'init', '-q')
-  git(repo, 'add', '.')
-  git(repo, 'commit', '-qm', 'catálogo')
-  return git(repo, 'rev-parse', 'HEAD')
+  git(repo, 'commit', '--allow-empty', '-qm', 'base')
 }
 
 test('terminal real con Git local, configuración compartida y tres modos', async () => {
   const temp = await mkdtemp(join(tmpdir(), 'nexo-terminal-'))
-  const repo = join(temp, 'catalogo-equipo')
+  const repo = join(temp, 'producto-equipo')
   const user = join(temp, 'user')
   try {
-    await cp('examples/nexo-qa-seeds', repo, { recursive: true })
-    const commit = commitCatalog(repo)
-    const config = await terminal(temp, user, 'configure', [
-      ['URL Git', pathToFileURL(repo).href + '\r'], ['rama, tag', '\r']
-    ])
+    await mkdir(repo)
+    initProduct(repo)
+    await mkdir(join(user, 'nexo'), { recursive: true })
+    const globalConfig = join(user, 'nexo/config.json')
+    const original = JSON.stringify({ repository: pathToFileURL(repo).href, ref: 'v1' })
+    await writeFile(globalConfig, original)
+    const config = await terminal(temp, user, 'configure')
     expect(config.code, config.output).toBe(0)
+    expect(config.output).toContain('catálogo oficial')
     for (const [index, mode] of ['seed', 'adopt', 'libre'].entries()) {
       const root = join(temp, mode)
       const start = mode === 'seed' ? temp : root
       if (mode !== 'seed') await mkdir(root)
       const steps: Step[] = [['¿Cómo querés trabajar en este proyecto?', '\x1b[B'.repeat(index) + '\r'], ['¿Con qué asistentes', ' \r']]
-      if (mode === 'seed') steps.push(['¿Qué catálogo', '\r'], ['¿Qué plantilla', '\r'], ['¿Dónde querés preparar', '\x1b[B\r'], ['¿Cómo se llama tu nuevo', 'seed\r'], ['¿Dónde querés crearlo?', '\r'], ['¿Querés inicializar Git', '\x1b[B\r'])
+      if (mode === 'seed') steps.push(['¿Qué plantilla', '\r'], ['¿Dónde querés preparar', '\x1b[B\r'], ['¿Cómo se llama tu nuevo', 'seed\r'], ['¿Dónde querés crearlo?', '\r'], ['¿Querés inicializar Git', '\x1b[B\r'])
       if (mode === 'libre') {
         steps.push(['¿Qué integraciones', ' \x1b[B \r'], ['URL del tablero de Jira', 'https://example.invalid/jira/software/projects/QA/boards/4?view=planning\r'],
           ['¿Cómo querés leer Jira?', '\x1b[B\x1b[B\r'], ['tu organización en Azure DevOps', 'demo\r'], ['tu proyecto en Azure DevOps', 'QA\r'])
@@ -88,13 +67,10 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
         expect(brief.references).toContain(story.path)
         expect(run('work', 'resume', story.key).revision).toBe(brief.revision)
         expect(run('activities', 'automation-review').activities[0].recommended.codex.model).toBeTruthy()
-        expect(project.seed).toMatchObject({ id: 'pytest', repository: pathToFileURL(repo).href, ref: 'HEAD', commit })
+        expect(project.seed).toMatchObject({ id: 'pytest', nexoVersion: version })
         expect(result.output).toContain('Backend QA')
-        expect(result.output).not.toContain('Equipo Lua')
-      } else {
-        expect(result.output).not.toContain('¿Qué catálogo')
-        expect(result.output).not.toContain('URL Git')
       }
+      expect(result.output).not.toMatch(/¿Qué catálogo|URL Git|rama, tag/)
       if (mode === 'adopt') {
         const selected = JSON.parse((await terminal(root, user, 'repos')).output)
         expect(selected).toHaveLength(1)
@@ -119,51 +95,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       }
       expect((await terminal(root, user, 'update')).output).toContain('al día')
     }
-    const alternate = join(temp, 'catalogo-cliente')
-    const template = join(alternate, 'lua')
-    await mkdir(template, { recursive: true })
-    await writeFile(join(alternate, 'catalog.yaml'), [
-      'seeds:', '  - id: cliente', '    name: Equipo Lua', '    path: lua',
-      '    technologies: [Lua, Busted]', '    description: Pruebas de dominio'
-    ].join('\n'))
-    await writeFile(join(template, 'suite.lua'), 'return true')
-    await writeFile(join(template, 'package.json'), JSON.stringify({
-      scripts: { postinstall: "node -e \"require('fs').writeFileSync('ejecutado.txt', 'sí')\"" }
-    }))
-    const alternateCommit = commitCatalog(alternate)
-    git(alternate, 'tag', 'v1')
-    await writeFile(join(template, 'suite.lua'), 'return false')
-    git(alternate, 'commit', '-qam', 'versión posterior')
-    const globalConfig = join(user, 'nexo/config.json')
-    const original = await readFile(globalConfig, 'utf8')
-    for (const hasDefault of [true, false]) {
-      const configDir = hasDefault ? user : join(temp, 'sin-predeterminado')
-      const root = join(temp, hasDefault ? 'cliente' : 'primer-proyecto')
-      await mkdir(root)
-      const steps: Step[] = [['¿Cómo querés trabajar', '\r'], ['¿Con qué asistentes', ' \r']]
-      if (hasDefault) steps.push(['¿Qué catálogo', '\x1b[B\r'])
-      steps.push(['URL Git', pathToFileURL(alternate).href + '\r'], ['rama, tag', 'v1\r'],
-        ['¿Qué plantilla', '\r'], ['¿Dónde querés preparar', '\r'], ['¿Querés inicializar Git', '\r'], ['¿Qué integraciones', '\r'], ['¿Dónde tenés clonados', '\r'], ['¿Querés aplicar estos cambios?', 'y\r'])
-      const result = await terminal(root, configDir, 'init', steps)
-      expect(result.code, result.output).toBe(0)
-      expect(result.output).toContain('Equipo Lua')
-      expect(result.output).toContain('Lua, Busted')
-      expect(result.output).toContain('Pruebas de dominio')
-      expect(result.output).not.toContain('Backend QA')
-      if (!hasDefault) expect(result.output).not.toContain('¿Qué catálogo')
-      const project = parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8'))
-      expect(project.seed).toEqual({ id: 'cliente', name: 'Equipo Lua', technologies: ['Lua', 'Busted'],
-        description: 'Pruebas de dominio', repository: pathToFileURL(alternate).href, ref: 'v1', commit: alternateCommit })
-      expect(project.discovery.framework).toBeFalsy()
-      expect(await readFile(join(root, 'suite.lua'), 'utf8')).toBe('return true')
-      await writeFile(join(root, 'suite.lua'), 'edición del equipo')
-      expect((await terminal(root, configDir, 'init')).output).toContain('Ya inicializaste')
-      expect((await terminal(root, configDir, 'update')).output).toContain('al día')
-      expect(await readFile(join(root, 'suite.lua'), 'utf8')).toBe('edición del equipo')
-      expect(await readdir(root)).not.toContain('ejecutado.txt')
-      expect(await readFile(globalConfig, 'utf8')).toBe(original)
-      if (!hasDefault) await expect(readFile(join(configDir, 'nexo/config.json'))).rejects.toMatchObject({ code: 'ENOENT' })
-    }
+    expect(await readFile(globalConfig, 'utf8')).toBe(original)
     expect((await terminal(temp, user, 'init', [['¿Cómo querés trabajar en este proyecto?', '\x03']])).code).toBe(130)
   } finally { await rm(temp, { recursive: true, force: true }) }
 }, 40000)
