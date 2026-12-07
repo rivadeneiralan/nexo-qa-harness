@@ -5,6 +5,7 @@ dist/
 .env.*
 .npmrc
 __pycache__/
+/examples/nexo-qa-seeds/**/.venv/
 .pytest_cache/
 test-results/
 playwright-report/

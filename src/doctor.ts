@@ -5,7 +5,6 @@ import { loadInventory } from './repo-inventory.js'
 import { readRepos, repoReport } from './repos.js'
 import { memoryPlan } from './memory-plan.js'
 import { checkSession, methodOf } from './jira.js'
-import { readSource } from './config.js'
 import { localFile } from './local-files.js'
 import { readProject, type ProjectConfig } from './project.js'
 import { inspectResources } from './update.js'
@@ -90,11 +89,6 @@ export async function diagnose(version: string, root = process.cwd(), verbose = 
   try { project = await readProject(root); if (project) initialization = 'initialized' }
   catch { initialization = 'invalid' }
   const { checks, engram } = await preflight(project?.config)
-  try {
-    const source = await readSource()
-    checks.push({ id: 'seed.catalog', status: source ? 'ok' : 'not-checked', message: source ?
-      'El catálogo predeterminado está configurado. Acceso remoto sin comprobar.' : 'Sin catálogo predeterminado. Podés indicar uno al elegir una plantilla.' })
-  } catch { checks.push({ id: 'seed.catalog', status: 'warn', message: 'La configuración del catálogo es inválida.', action: 'Revisala con nexo configure.' }) }
 
   if (project) {
     const { config } = project
