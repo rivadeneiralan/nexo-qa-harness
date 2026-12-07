@@ -1,8 +1,8 @@
 import { execFileSync } from 'node:child_process'
 import { mkdir, realpath, rm, rmdir, stat } from 'node:fs/promises'
 import { basename, dirname, join, resolve } from 'node:path'
-import { select, text } from '@clack/prompts'
-import { answer } from './ui.js'
+import type { Host } from './hosts.js'
+import { terminalWizard, type Wizard } from './wizard.js'
 import { pathParts, statIfPresent, type Files } from './install.js'
 
 async function insideGit(folder: string) {
@@ -20,15 +20,16 @@ async function checkParent(parent: string) {
   if (await insideGit(parent)) throw new Error('Elegí una carpeta fuera del repositorio para crear el proyecto independiente.')
 }
 
-export async function chooseDestination(cwd: string) {
-  const location = answer(await select({ message: '¿Dónde querés preparar la plantilla?', options: [
+// Valida la ubicación de la plantilla antes de crear el proyecto.
+export async function chooseDestination(cwd: string, ui: Wizard = terminalWizard) {
+  const location = await ui.select({ message: '¿Dónde querés preparar la plantilla?', options: [
     { value: 'current', label: 'Utilizar la carpeta actual' }, { value: 'new', label: 'Crear un proyecto nuevo' }
-  ] }))
+  ] })
   let root = await realpath(cwd)
   if (location === 'new') {
-    const name = answer(await text({ message: '¿Cómo se llama tu nuevo proyecto de automatización?' }))
+    const name = await ui.text({ message: '¿Cómo se llama tu nuevo proyecto de automatización?' })
     if (pathParts(name).length !== 1 || name.trim() !== name || name.startsWith('.')) throw new Error('Indicá un nombre de carpeta válido.')
-    const folder = answer(await text({ message: '¿Dónde querés crearlo?', defaultValue: '.' }))
+    const folder = await ui.text({ message: '¿Dónde querés crearlo?', defaultValue: '.' })
     const parent = await realpath(resolve(root, folder)).catch(() => { throw new Error('Elegí una carpeta existente para crear el proyecto.') })
     await checkParent(parent)
     root = join(parent, name)
@@ -36,13 +37,14 @@ export async function chooseDestination(cwd: string) {
   }
   const repository = await insideGit(root)
   if (repository === 'metadata') throw new Error('Elegí la carpeta de trabajo del proyecto. Esta ruta contiene los archivos internos de Git.')
-  console.log('Destino del proyecto: ' + root)
-  const git = !repository && answer(await select({ message: '¿Querés inicializar Git en el proyecto?', options: [
-    { value: 'skip', label: 'Continuar sin Git' }, { value: 'git', label: 'Inicializar un repositorio local' }
-  ] })) === 'git'
+  ui.note('Destino del proyecto: ' + root)
+  const git = !repository && await ui.select({ message: '¿Querés inicializar Git en el proyecto?', options: [
+    { value: 'current', label: 'Continuar sin Git' }, { value: 'git', label: 'Inicializar un repositorio local' }
+  ] }) === 'git'
   return { root, create: location === 'new', git }
 }
 
+// Crea el destino confirmado y revierte la carpeta y el Git nuevos si falla la instalación.
 export async function installAt(destination: Awaited<ReturnType<typeof chooseDestination>>, install: () => Promise<void>) {
   const { root, create, git } = destination
   if (create) {
@@ -67,6 +69,7 @@ export async function installAt(destination: Awaited<ReturnType<typeof chooseDes
   }
 }
 
+// Ajusta el nombre solo en manifests privados cuyo formato se reconoce.
 export function namePackage(files: Files, name: string) {
   if (!/^[a-z0-9][a-z0-9._-]{0,213}$/.test(name)) return
   try {
@@ -83,19 +86,9 @@ export function namePackage(files: Files, name: string) {
   } catch { /* Conservá los manifests que no reconozcamos. */ }
 }
 
-export function gettingStarted(root: string, assistants: string[], template?: Files) {
-  const windows = process.platform === 'win32'
-  const quoted = "'" + root.replaceAll("'", windows ? "''" : "'\\''") + "'"
-  const steps = [(windows ? 'Set-Location -LiteralPath ' : 'cd ') + quoted]
-  if (template?.has('package-lock.json')) {
-    steps.push('npm ci')
-    let testScript
-    try { testScript = JSON.parse(String(template.get('package.json'))).scripts?.test } catch { /* El catálogo puede usar otro formato. */ }
-    steps.push(typeof testScript === 'string' ? 'npm test' : 'Consultá los scripts del framework con npm run.')
-  }
-  else if (template?.has('pytest.ini') && template.has('requirements.txt')) steps.push('python -m pip install -r requirements.txt', 'python -m pytest')
-  else if (template) steps.push('Consultá las instrucciones de instalación y ejecución de la plantilla.')
-  steps.push('Podés compartir las convenciones confirmadas en .nexo/context/. Conservá locales los .env, la memoria y los perfiles personales. Revisá sus exclusiones de Git.', 'Abrí tu asistente desde esa carpeta con el comando ' + assistants.join(' o ') + '.',
-    'Para iniciar el relevamiento y la primera auditoría, pedile «Auditar QA-123» con tu clave o «Ayudame a revisar una historia local».')
-  return steps.join('\n')
+// Si la plantilla creó otra carpeta, indicá dónde abrir el asistente.
+export function gettingStarted(assistants: readonly Host[], newRoot?: string) {
+  const assistant = assistants.includes('codex') ? 'Codex' : 'Claude Code'
+  const location = newRoot ? 'la carpeta «' + newRoot + '»' : 'este repositorio'
+  return 'Abrí ' + assistant + ' en ' + location + ' y pedile «auditá QA-123».'
 }

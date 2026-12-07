@@ -9,6 +9,7 @@ export const workModes = [
     hint: 'Utilizá las capacidades de Nexo sin necesidad de contar con un framework de automatización.' },
 ]
 
+// Convierte la cancelación del prompt en una interrupción del flujo.
 export function answer<T>(value: T): Exclude<T, symbol> {
   if (isCancel(value)) throw new Error('Operación cancelada.')
   return value as Exclude<T, symbol>

@@ -1,6 +1,6 @@
 import { isAbsolute, join } from 'node:path'
-import { digest, localFile } from './native.js'
-import { gitRead, verifyRepo } from './repos.js'
+import { digest, localFile } from './local-files.js'
+import { gitRead, verifyRepo } from './git-repo.js'
 import { listRemotes, loadInventory, type Clone } from './repo-inventory.js'
 import { associations, readMap, validationOrder } from './component-map.js'
 import { writePrivate } from './private.js'
@@ -10,6 +10,7 @@ import { wslShare } from './wsl.js'
 export interface Sync { repo: string; ref: string; sha: string; endpoint: string; at: string }
 interface FailedFetch { failedAt: string; previous?: Sync }
 const syncKey = (repo: string, ref: string) => 'fetch-' + digest(JSON.stringify([repo, ref]))
+// Contrasta el SHA local con la última actualización autorizada de la referencia.
 export async function freshness(root: string, clone: Clone, ref: string) {
   const raw = await localFile(root, '.nexo/local/' + syncKey(clone.id, ref) + '.json')
   const record: Sync | FailedFetch | undefined = raw && JSON.parse(raw.toString())
@@ -21,6 +22,7 @@ export async function freshness(root: string, clone: Clone, ref: string) {
   const verified = !failed && !!actual && last?.sha === sha && last.endpoint === actual.endpoint && last.endpoint === remote?.endpoint
   return { ref, sha, status: verified ? 'fetch verificado' : 'caché local', at: verified ? last?.at : undefined, failedAt: failed?.failedAt }
 }
+// Consulta la fecha local de FETCH_HEAD como indicio de actividad.
 export async function fetchHeadDate(repo: Clone) {
   const path = gitRead(repo.path, ['rev-parse', '--path-format=absolute', '--git-path', 'FETCH_HEAD'])
   const share = wslShare(repo.path)
@@ -51,6 +53,7 @@ function endpoint(clone: Clone, ref: string) {
   return { address, remote, branch, fingerprint: saved.endpoint }
 }
 
+// Limita la actualización a las referencias autorizadas y conserva el árbol de trabajo.
 export async function fetchCommand(root: string, args: string[]) {
   const inventory = await loadInventory(root)
   if (!inventory) throw new Error('Relevá las raíces con nexo repos configure antes del fetch.')

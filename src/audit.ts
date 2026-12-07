@@ -1,6 +1,7 @@
+import type { Story } from './stories.js'
 import { recall, verifyKnowledge } from './learnings.js'
 import { auditReport } from './report.js'
-import { readInput } from './stories.js'
+import { readInput } from './json-input.js'
 import { fetchHeadDate, freshness } from './fetch-refs.js'
 import { advance, recordFirst } from './audit-stage.js'
 import { readMap, associations, validationOrder, sourceReview } from './component-map.js'
@@ -8,9 +9,9 @@ import { loadInventory, remoteIdentity, listRemotes, type Clone } from './repo-i
 import { refreshPlan, refreshRepo } from './refresh-repo.js'
 import { progress } from './progress.js'
 import { readProject } from './project.js'
-import { digest, localFile } from './native.js'
+import { digest, localFile } from './local-files.js'
 import { gitRead, readRepos, verifyRepo, branchRef, type Repo } from './repos.js'
-import { resolveKey, storyTopics, workCommand, workContext } from './work.js'
+import { resolveKey, storyTopics, startStory, workContext } from './work.js'
 
 function commitFor(repo: Repo, ref: string) {
   const git = (...args: string[]) => gitRead(repo.path, args)
@@ -35,6 +36,7 @@ function commitFor(repo: Repo, ref: string) {
   return commit
 }
 
+// Compara commits desde su base común sin cambiar la rama ni el árbol de trabajo.
 export function compareChanges(repo: Repo, baseRef: string, changeRef: string) {
   const base = commitFor(repo, baseRef), change = commitFor(repo, changeRef)
   const ancestors = gitRead(repo.path, ['merge-base', '--all', base, change]).split('\n')
@@ -62,25 +64,88 @@ function reviewLinks(story: unknown) {
   })
 }
 
+// Busca indicios de la historia solo en las referencias locales del clon autorizado.
+function ticketEvidence(repo: Repo, ticket: string | undefined, reviews: ReturnType<typeof reviewLinks>, indexed: boolean) {
+  const candidates = candidateBranches(repo, ticket)
+  const commits = typeof ticket === 'string' && /^(?:[A-Z][A-Z0-9_]*-\d+|\d+)$/.test(ticket) ?
+    gitRead(repo.path, ['log', '--branches', '--remotes', '--format=%H', '--extended-regexp', '--grep=(^|[^[:alnum:]])' + ticket + '([^[:alnum:]]|$)']).split(/\r?\n/).filter(Boolean) : []
+  const remotes = reviews.length || indexed ? listRemotes(repo) : []
+  const references = reviews.filter(link => link.repository && remotes.some(r => r.identity === link.repository)).map(link => link.url)
+  return { candidates, commits, references }
+}
+
 async function storyKey(root: string, reference: string) {
   if (/^[a-f0-9]{64}$/.test(reference)) return reference
-  if (reference.endsWith('.md')) return JSON.parse(await workCommand(['start', 'local', reference], root)).key as string
+  if (reference.endsWith('.md')) return (await startStory(root, ['local', reference])).key
   const config = (await readProject(root))?.config.integrations
   let identity
-  if (config?.jira && /^[A-Z][A-Z0-9_]*-\d+$/.test(reference)) identity = ['jira', config.jira.instance, reference]
+  if (config?.jira?.instance && /^[A-Z][A-Z0-9_]*-\d+$/.test(reference)) identity = ['jira', config.jira.instance, reference]
   if (config?.azure && /^\d+$/.test(reference)) identity = ['azure', config.azure.organization, config.azure.project, reference]
   if (identity) {
     const key = digest(JSON.stringify(identity))
     if (await localFile(root, '.nexo/stories/' + key + '/historial.json')) return key
-    if (identity[0] === 'jira' && config.jira.method === 'acli')
-      return JSON.parse(await workCommand(['start', 'jira', reference, '--acli'], root)).key as string
+    if (identity[0] === 'jira' && config?.jira?.method === 'acli')
+      return (await startStory(root, ['jira', reference, '--acli'])).key
     throw new Error('Leé el ticket con el conector configurado y guardá su revisión con nexo work start ' + identity[0] + ' ' + reference + '.')
   }
   if (/^[A-Z][A-Z0-9_]*-[1-9]\d*$/.test(reference) && await localFile(root, reference + '.md'))
-    return JSON.parse(await workCommand(['start', reference], root)).key as string
+    return (await startStory(root, [reference])).key
   return resolveKey(root, reference)
 }
 
+// Reúne referencias locales, etiquetas y dependencias antes de comparar commits.
+async function findCandidates(root: string, story: Story, selected?: string) {
+  const inventory = await loadInventory(root)
+  const repos = await readRepos(root)
+  if (selected && !repos.some(r => r.id === selected)) throw new Error('El repositorio no está seleccionado en nexo repos.')
+  const { map, bindings } = await readMap(root)
+  const links = associations(map, inventory?.clones ?? [], bindings)
+  const reviews = reviewLinks(story)
+  const rawLabels = story.metadata?.labels
+  const storyLabels = Array.isArray(rawLabels) ? rawLabels.filter((v): v is string => typeof v === 'string') : []
+  const matched = new Set<string>()
+  const domains: Record<string, string[]> = JSON.parse((await localFile(root, '.nexo/local/domains.json'))?.toString() ?? '{}')
+  const limitations: { repo: string; detail: string }[] = [], pending: { component: string; reason: string }[] = []
+  let searched = 0
+  const rows = []
+  for (const repo of repos) {
+    try {
+      await verifyRepo(repo)
+      const clone = inventory?.clones.find(c => c.id === repo.id)
+      const component = map.components.find(c => links.some(l => l.component === c.id && l.repo === repo.id))
+      const unresolved = links.filter(l => l.candidates.includes(repo.id) && !l.repo)
+      const alternate = links.some(l => l.repo && l.repo !== repo.id && l.candidates.includes(repo.id))
+      const { candidates, commits, references } = ticketEvidence(repo, story.id, reviews, Boolean(clone))
+      for (const url of references) matched.add(url)
+      const labels = storyLabels.filter(l => domains[l]?.includes(repo.id) || component?.labels.includes(l))
+      const direct = !!(candidates.length || commits.length || references.length || repo.id === selected)
+      searched++
+      if (!component && (unresolved.length || alternate)) {
+        if (selected === repo.id) throw new Error('Confirmá la asociación de esta copia en el mapa antes de compararla.')
+        if (direct || labels.length) for (const link of unresolved)
+          if (!pending.some(p => p.component === link.component)) pending.push({ component: link.component, reason: link.status })
+        continue
+      }
+      rows.push({
+        repo: repo.id, path: repo.path, component: component?.id, clone, configured: clone ? validationOrder(clone, map, component) : repo.branches,
+        candidates, commits, references, labels, direct
+      })
+    } catch (error) {
+      if (selected === repo.id) throw error
+      limitations.push({ repo: repo.id, detail: (error as Error).message })
+    }
+  }
+  const relevant = new Set(rows.filter(r => r.direct || r.labels.length).map(r => r.component))
+  const dependencies = map.relations.filter(link => relevant.has(link.from) || relevant.has(link.to))
+  const related = new Set(dependencies.flatMap(l => [l.from, l.to]))
+  for (const link of links) {
+    if (!link.repo && !pending.some(p => p.component === link.component) && (related.has(link.component) || map.components.find(c => c.id === link.component)?.labels.some(l => storyLabels.includes(l))))
+      pending.push({ component: link.component, reason: link.status })
+  }
+  return { inventory, repos, map, reviews, matched, rows, dependencies, related, pending, searched, limitations }
+}
+
+// Relaciona la historia con sus clones y registra las comparaciones autorizadas.
 export async function auditCommand(args: string[], root = process.cwd()) {
   const [reference, selected, baseRef, changeRef] = args
   if (args.length === 2 && ['summary', 'finding'].includes(selected)) return auditReport(root, await storyKey(root, reference), selected === 'finding' ? await readInput() : undefined)
@@ -115,56 +180,9 @@ export async function auditCommand(args: string[], root = process.cwd()) {
   const key = await storyKey(root, reference)
   const context = await workContext(root, key, 'functional-audit', false)
   const snapshot = JSON.parse((await localFile(root, context.references[0]))!.toString())
-  const inventory = await loadInventory(root)
-  const repos = await readRepos(root)
-  if (selected && !repos.some(r => r.id === selected)) throw new Error('El repositorio no está seleccionado en nexo repos.')
-  const { map, bindings } = await readMap(root)
-  const links = associations(map, inventory?.clones ?? [], bindings)
-  const reviews = reviewLinks(snapshot.story)
-  const matched = new Set<string>()
-  const domains: Record<string, string[]> = JSON.parse((await localFile(root, '.nexo/local/domains.json'))?.toString() ?? '{}')
-  const changes = [], limitations: { repo: string; detail: string }[] = [], pending: { component: string; reason: string }[] = []
-  let searched = 0
-  const rows = []
-  for (const repo of repos) {
-    try {
-      await verifyRepo(repo)
-      const clone = inventory?.clones.find(c => c.id === repo.id)
-      const component = map.components.find(c => links.some(l => l.component === c.id && l.repo === repo.id))
-      const unresolved = links.filter(l => l.candidates.includes(repo.id) && !l.repo)
-      const alternate = links.some(l => l.repo && l.repo !== repo.id && l.candidates.includes(repo.id))
-      const ticket = snapshot.story.id
-      const candidates = candidateBranches(repo, ticket)
-      const commits = typeof ticket === 'string' && /^(?:[A-Z][A-Z0-9_]*-\d+|\d+)$/.test(ticket) ?
-        gitRead(repo.path, ['log', '--branches', '--remotes', '--format=%H', '--extended-regexp', '--grep=(^|[^[:alnum:]])' + ticket + '([^[:alnum:]]|$)']).split(/\r?\n/).filter(Boolean) : []
-      const remotes = reviews.length || clone ? listRemotes(repo) : []
-      const references = reviews.filter(link => link.repository && remotes.some(r => r.identity === link.repository)).map(link => link.url)
-      for (const url of references) matched.add(url)
-      const labels = (snapshot.story.metadata?.labels ?? []).filter((l: string) => domains[l]?.includes(repo.id) || component?.labels.includes(l))
-      const direct = !!(candidates.length || commits.length || references.length || repo.id === selected)
-      searched++
-      if (!component && (unresolved.length || alternate)) {
-        if (selected === repo.id) throw new Error('Confirmá la asociación de esta copia en el mapa antes de compararla.')
-        if (direct || labels.length) for (const link of unresolved)
-          if (!pending.some(p => p.component === link.component)) pending.push({ component: link.component, reason: link.status })
-        continue
-      }
-      rows.push({
-        repo: repo.id, path: repo.path, component: component?.id, clone, configured: clone ? validationOrder(clone, map, component) : repo.branches,
-        candidates, commits, references, labels, direct
-      })
-    } catch (error) {
-      if (selected === repo.id) throw error
-      limitations.push({ repo: repo.id, detail: (error as Error).message })
-    }
-  }
-  const relevant = new Set(rows.filter(r => r.direct || r.labels.length).map(r => r.component))
-  const dependencies = map.relations.filter(link => relevant.has(link.from) || relevant.has(link.to))
-  const related = new Set(dependencies.flatMap(l => [l.from, l.to]))
-  for (const link of links) {
-    if (!link.repo && !pending.some(p => p.component === link.component) && (related.has(link.component) || map.components.find(c => c.id === link.component)?.labels.some(l => snapshot.story.metadata?.labels?.includes(l))))
-      pending.push({ component: link.component, reason: link.status })
-  }
+  const { inventory, repos, map, reviews, matched, rows, dependencies, related, pending, searched, limitations } =
+    await findCandidates(root, snapshot.story, selected)
+  const changes = []
   const scope = [], targets = []
   for (const row of rows) {
     const { direct, configured, clone, ...publicRow } = row

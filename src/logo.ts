@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 
+// Adapta la marca a la terminal disponible.
 export function helpLogo(
   input: Pick<typeof process.stdin, 'isTTY'> = process.stdin,
   output: Pick<typeof process.stdout, 'isTTY' | 'getColorDepth'> = process.stdout,

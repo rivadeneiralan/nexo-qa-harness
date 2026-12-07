@@ -1,5 +1,5 @@
 import { applyPlan } from './install.js'
-import { localFile } from './native.js'
+import { localFile } from './local-files.js'
 import { workContext } from './work.js'
 import { validation } from './validation.js'
 import { readProject } from './project.js'
@@ -9,6 +9,7 @@ import { redact } from './redact.js'
 const severity = ['crítica', 'alta', 'media', 'baja']
 const conclusions = ['Cumple', 'No cumple', 'Indeterminado']
 interface Finding { id: string; kind: string; criterion: string; conclusion?: string; severity?: string; impact?: string; action?: string; caseId?: string; detail: string; source: string; revision: string }
+// Reúne hallazgos y resultados observados para la revisión vigente.
 export async function auditReport(root: string, key: string, input?: Record<string, unknown>) {
   const context = await workContext(root, key)
   const dir = '.nexo/stories/' + context.key + '/'
