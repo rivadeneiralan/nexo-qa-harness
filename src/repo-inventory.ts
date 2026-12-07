@@ -4,7 +4,8 @@ import { localFile, digest } from './local-files.js'
 import { privateDir, privatePlan } from './private.js'
 import { applyPlan, statIfPresent, type Files } from './install.js'
 import { discoverRepos, gitRead, readLegacyRepos, realFolder, verifyRepo, type Repo } from './git-repo.js'
-import { repoFolder } from './wsl.js'
+import { repoFolder, wslShare } from './wsl.js'
+import { requireTool } from './checks.js'
 import { readInput } from './json-input.js'
 
 export interface Remote { name: string; identity?: string; endpoint: string }
@@ -181,6 +182,7 @@ export async function wizardInventory(root: string, files: Files, originals: Fil
     catch { ui.note('No pudimos abrir la carpeta. Revisá la ruta.', 'block') }
   }
   if (!roots.length && !await loadInventory(root) && !(await readLegacyRepos(root)).length) return
+  if (roots.some(path => process.platform !== 'win32' || !wslShare(path))) await requireTool('git', ui)
   const data = await buildInventory(root, { roots })
   const report = inventoryReport(data)
   ui.note('Clones conocidos: ' + report.known + '.', 'ok')

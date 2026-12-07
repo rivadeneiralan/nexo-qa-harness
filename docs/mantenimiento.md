@@ -5,13 +5,13 @@
 ## Crear un proyecto desde una plantilla
 
 1. Ejecutá `nexo init` desde una carpeta de trabajo.
-2. Elegí **Utilizar una plantilla de automatización**, tu asistente y el catálogo del equipo.
+2. Elegí **Utilizar una plantilla de automatización** y tu asistente.
 3. Elegí una plantilla y el destino: carpeta actual o nuevo proyecto, indicando nombre y ubicación. Si ya tenés un clon vacío, usá esa carpeta para conservar su Git. También podés inicializar Git localmente.
 4. Configurá integraciones, repositorios del producto y ramas. Revisá el plan y confirmá.
 5. Entrá al destino que muestra Nexo y seguí los comandos del README de la plantilla.
 6. Abrí `codex` o `claude`.
 
-El nuevo proyecto no conserva el historial Git del catálogo. Sus dependencias se instalan por separado; el framework no vuelve a descargarse con `nexo update`.
+Nexo registra el ID de la plantilla y la versión instalada de Nexo en `.nexo/config.yaml`. Instalá las dependencias del framework según su README. El equipo mantiene la copia desde ese momento.
 
 [Backend QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/pytest/README.md) · [Full Stack QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/playwright/README.md) · [Mobile QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/mobile/README.md)
 
@@ -70,17 +70,7 @@ Usá el identificador que devuelve `nexo repos` para el último comando. Una her
 
 ## Catálogo de plantillas
 
-El catálogo es un repositorio Git independiente. Podés indicar su URL en `nexo init` o guardar uno predeterminado:
-
-```sh
-nexo configure
-```
-
-Acepta HTTPS, SSH o `file://` para Git local. Indicá una rama, tag o commit, o dejá el valor vacío para usar la rama predeterminada. Git utiliza tu acceso habitual; no incluyas credenciales en la URL.
-
-### Preparar tu propio catálogo
-
-Copiá las [plantillas de referencia de GitHub](https://github.com/rivadeneiralan/nexo-qa-harness/tree/develop/examples/nexo-qa-seeds/) a un repositorio Git independiente, o incorporá los frameworks de tu equipo. El archivo `catalog.yaml` debe estar en la raíz:
+El paquete distribuye el catálogo y los frameworks desde `examples/nexo-qa-seeds/`. Para incorporar una plantilla, agregá su directorio y una entrada en `catalog.yaml`. Los dos wizards toman el nombre, las tecnologías y la descripción de esa entrada.
 
 ```yaml
 seeds:
@@ -91,7 +81,13 @@ seeds:
     description: Pruebas de servicios REST.
 ```
 
-Cada entrada necesita un `id` único, `name` y `path` relativa. `technologies` y `description` son opcionales. Cada plantilla debe incluir su framework y README, sin configuraciones internas de Nexo ni secretos. Probala antes de incorporarla.
+Usá un ID único y estable, un nombre y una ruta relativa al catálogo. Podés agregar tecnologías y una descripción breve. Para actualizar una plantilla, editá sus archivos en ese mismo directorio. Para retirarla de futuras instalaciones, quitá la entrada y su directorio.
+
+Incluí un README con los requisitos y comandos de prueba. Probá el framework en una carpeta limpia y revisá que el contenido sea genérico y apto para publicación. Excluí credenciales, datos de clientes, dependencias instaladas, artefactos de ejecución y recursos internos de Nexo. Usá archivos regulares y nombres compatibles con Windows y Unix. Si la plantilla lleva un `.gitignore`, guardalo como `.gitignore.template`. Nexo lo copia al proyecto con el nombre original, incluso al instalar Nexo desde un tarball.
+
+Antes de aprobar el cambio, ejecutá `npm test` y `npm pack` en un checkout limpio. Revisá el contenido del tarball, incluidos archivos ocultos, workflows y lockfiles. Instalalo en un directorio temporal con `npm install --prefix CARPETA ARCHIVO.tgz`, ejecutá el `nexo init` de esa instalación y comprobá que la plantilla se materialice con los archivos esperados. Distribuí el cambio mediante el proceso habitual de revisión y release autorizado.
+
+Las nuevas versiones del catálogo llegan al actualizar el paquete Nexo. Los proyectos existentes conservan su framework y su procedencia, incluidos el repositorio y el commit registrados por versiones anteriores. El catálogo global legado se conserva en el perfil del usuario y las nuevas instalaciones usan el catálogo del paquete.
 
 ## Actualizar Nexo
 

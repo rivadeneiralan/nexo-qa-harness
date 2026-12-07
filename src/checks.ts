@@ -4,6 +4,7 @@ import { homedir, tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { engramVersion, installGuide, MissingEngram } from './engram-version.js'
 import { withEngram } from './engram-mcp.js'
+import { readSeedCatalog } from './seeds.js'
 import type { Wizard } from './wizard.js'
 import type { Host } from './hosts.js'
 import { nodeRange, type ProjectConfig } from './project.js'
@@ -18,7 +19,7 @@ export function toolCheck(tool: 'git' | 'codex' | 'claude' | 'acli', selected = 
   const label = { git: 'Git', codex: 'Codex', claude: 'Claude Code', acli: 'ACLI' }[tool]
   return {
     id: 'tool.' + tool, status: found ? 'ok' : selected ? 'block' : 'warn', label,
-    requirement: selected ? 'Requerido por el proyecto' : tool === 'git' ? 'Para usar plantillas' : tool === 'acli' ? 'Para Jira por ACLI' : 'Uno de los dos asistentes',
+    requirement: selected ? 'Requerido por el proyecto' : tool === 'git' ? 'Para trabajar con repositorios Git' : tool === 'acli' ? 'Para Jira por ACLI' : 'Uno de los dos asistentes',
     message: tool + ': ' + (found ? 'disponible' : 'ausente') + (selected ? ' (seleccionado para el proyecto)' : ''),
     action: !found && selected ? 'Verificá la instalación de ' + tool + ' y el PATH de esta terminal.' : undefined
   }
@@ -62,10 +63,21 @@ export async function probeEngram(): Promise<{ check: Check; version?: string; m
   }
 }
 
-// El alcance cambia al seleccionar Seed o un asistente. La autenticación se comprueba por separado.
+async function catalogCheck(): Promise<Check> {
+  const check = { id: 'seed.catalog', label: 'Catálogo de plantillas', requirement: 'Para crear un proyecto desde una plantilla' }
+  try {
+    const entries = await readSeedCatalog()
+    return { ...check, status: 'ok', message: `Catálogo oficial disponible · ${entries.length} plantillas.` }
+  } catch (error) {
+    const detail = error instanceof Error && !('code' in error) ? error.message : 'No pudimos leer sus archivos.'
+    return { ...check, status: 'warn', message: 'Catálogo oficial inválido. ' + detail, action: 'Reinstalá el paquete de Nexo para usar una plantilla.' }
+  }
+}
+
+// La autenticación de los asistentes se comprueba desde sus sesiones.
 export async function preflight(config?: ProjectConfig, requireHost = true) {
   const engram = await probeEngram()
-  const checks = [nodeCheck(), engram.check, toolCheck('git', config?.mode === 'seed')]
+  const checks = [nodeCheck(), engram.check, toolCheck('git'), await catalogCheck()]
   const availableHosts: Host[] = []
   for (const host of ['codex', 'claude'] as const) {
     const check = toolCheck(host, config?.assistants.includes(host))

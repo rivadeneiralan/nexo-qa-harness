@@ -47,7 +47,6 @@ export async function setup(root = process.cwd(), ui: Wizard = terminalWizard) {
   const project = await readProject(root)
   if (!project) throw new Error('Ejecutá nexo init para preparar el proyecto.')
   const { config, raw } = project
-  if (config.mode === 'seed') await requireTool('git', ui)
   const before = structuredClone(config)
   const previous: Host[] = config.assistants
   const repos = await readRepos(root)
