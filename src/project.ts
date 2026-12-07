@@ -18,7 +18,8 @@ export interface ProjectConfig {
   integrations?: { local?: boolean; engram?: boolean; jira?: Jira | { instance?: undefined; method?: undefined }; azure?: { organization: string; project: string } }
   memory?: { project: string }
   discovery?: { framework?: string; evidence?: string[] }
-  seed?: { repository: string; id: string; ref?: string; commit?: string; name?: string; description?: string; technologies?: string[] }
+  seed?: { id: string; name?: string; description?: string; technologies?: string[] } &
+    ({ nexoVersion: string } | { repository: string; ref?: string; commit?: string })
 }
 
 function validProject(value: unknown): value is ProjectConfig {
@@ -30,8 +31,9 @@ function validProject(value: unknown): value is ProjectConfig {
   const texts = (v: unknown) => Array.isArray(v) && v.every(s => typeof s === 'string')
   if (discovery !== undefined && (!isRecord(discovery) || discovery.framework !== undefined && typeof discovery.framework !== 'string' ||
       discovery.evidence !== undefined && !texts(discovery.evidence))) return false
-  if (seed !== undefined && (!isRecord(seed) || typeof seed.id !== 'string' || typeof seed.repository !== 'string' ||
-      ['ref', 'commit', 'name', 'description'].some(k => seed[k] !== undefined && typeof seed[k] !== 'string') ||
+  if (seed !== undefined && (!isRecord(seed) || typeof seed.id !== 'string' ||
+      (typeof seed.repository !== 'string' && typeof seed.nexoVersion !== 'string') ||
+      ['repository', 'ref', 'commit', 'nexoVersion', 'name', 'description'].some(k => seed[k] !== undefined && typeof seed[k] !== 'string') ||
       seed.technologies !== undefined && !texts(seed.technologies))) return false
   if (integrations === undefined) return true
   if (!isRecord(integrations)) return false

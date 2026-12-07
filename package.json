@@ -16,6 +16,7 @@
   },
   "files": [
     "dist/*.js",
+    "examples/nexo-qa-seeds",
     "skills/*/SKILL.md",
     "resources/activities.yaml",
     "resources/wizard/*",

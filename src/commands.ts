@@ -26,7 +26,6 @@ import { helpLogo } from './logo.js'
 export { version }
 
 const help = `Uso: nexo <comando>
-  configure  Configurar el catálogo predeterminado de plantillas
   init [--headless]   Preparar el proyecto
   setup [--headless]  Reconfigurar las secciones que elijas
   memory enable  Conectar o reparar la memoria local obligatoria
@@ -52,6 +51,7 @@ const help = `Uso: nexo <comando>
 export async function run(args: string[]) {
   const [command, ...extra] = args
   if (extra.length === 1 && extra[0] === '--help') {
+    if (command === 'configure') return configure()
     const line = help.split('\n').find(s => s.trimStart().split(/\s+/)[0] === command)
     const usage: Record<string, string> = {
       repos: 'repos [inventory] | repos add RAÍZ | repos configure [--stdin] | repos map [--stdin] | repos fetch ID...|--all [--next]. Confirmá la propuesta con --apply CONFIRMACIÓN.',

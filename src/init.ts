@@ -13,7 +13,6 @@ import { discover } from './discovery.js'
 import { chooseIntegrations } from './stories.js'
 import { type Host } from './hosts.js'
 import { planNative } from './native.js'
-import { chooseSource } from './config.js'
 import { applyPlan, checkPlan, statIfPresent, type Files } from './install.js'
 import { collectSeed } from './seeds.js'
 import { workModes } from './ui.js'
@@ -42,7 +41,6 @@ export async function init(root = process.cwd(), ui: Wizard = terminalWizard) {
   if (project) {
     if (project.config.assistants.some(host => !availableHosts.includes(host)))
       throw new Error('Falta un asistente configurado. Instalalo o elegí otro con nexo setup.')
-    if (project.config.mode === 'seed') await requireTool('git', ui)
     if (previous?.integrations?.jira?.method === 'acli') await requireTool('acli', ui)
     if (project.config.mode !== 'libre') return connectExisting(ui, root, project, version, 'Ya inicializaste Nexo en este proyecto.')
     originals.set(configName, project.raw)
@@ -59,9 +57,7 @@ export async function init(root = process.cwd(), ui: Wizard = terminalWizard) {
   let destination
   let seed
   if (mode === 'seed') {
-    await requireTool('git', ui)
-    const source = await chooseSource(ui)
-    const result = await collectSeed(source, entries => ui.select({
+    const result = await collectSeed(entries => ui.select({
       message: '¿Qué plantilla querés utilizar?',
       options: entries.map(entry => ({
         value: entry.id,
@@ -73,6 +69,7 @@ export async function init(root = process.cwd(), ui: Wizard = terminalWizard) {
     executable = result.executable
     seed = result.seed
     destination = await chooseDestination(root, ui)
+    if (destination.git) await requireTool('git', ui)
     root = destination.root
     if (destination.create) namePackage(files, basename(root))
   }
