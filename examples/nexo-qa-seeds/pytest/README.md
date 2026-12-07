@@ -4,4 +4,6 @@ Usá Python 3.10 o superior. Creá un entorno con `python -m venv .venv`, activa
 
 La prueba consulta por HTTP un catálogo de ejemplo en un puerto local libre. Para verificar el mismo contrato en otro ambiente, definí `QA_API_URL`. El endpoint `/productos.json` tiene que devolver una lista que incluya el producto de la prueba.
 
+Para la primera auditoría, seguí la [guía de pruebas de backend](testing.md).
+
 [Pytest](https://docs.pytest.org/en/stable/getting-started.html) · [Requests](https://requests.readthedocs.io/en/latest/)

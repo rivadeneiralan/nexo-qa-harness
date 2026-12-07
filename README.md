@@ -88,7 +88,7 @@ Podés comenzar por la actividad que necesites y retomar una historia en otra se
 | [Full Stack QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/playwright/README.md) | TypeScript, Playwright | API, BFF y frontend, juntos o por separado. |
 | [Mobile QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/mobile/README.md) | TypeScript, WebdriverIO, Appium | Android e iOS, según la plataforma. |
 
-Full Stack QA funciona con Node 20.19.5. La plantilla Mobile QA usa Node 24 para ejecutar sus pruebas TypeScript directamente.
+Full Stack QA admite las mismas versiones de Node.js que Nexo. La plantilla Mobile QA usa Node 24 para ejecutar sus pruebas TypeScript directamente.
 
 Las tres plantillas vienen incluidas con Nexo. Elegí una en el wizard, confirmá el destino y seguí el README del framework para instalar sus dependencias. El proyecto queda bajo control de tu equipo.
 

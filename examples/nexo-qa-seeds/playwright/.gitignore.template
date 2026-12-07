@@ -1,2 +1,9 @@
 node_modules/
 test-results/
+playwright-report/
+.auth/
+playwright/.auth/
+.env
+.env.*
+!.env.example
+storageState*.json

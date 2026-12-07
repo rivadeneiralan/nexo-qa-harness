@@ -92,11 +92,24 @@ test.each(['pytest', 'playwright', 'mobile', 'nueva'])('Seed copia solo %s y reg
     expect(config.seed).not.toHaveProperty('description')
   }
   expect(config.discovery).toEqual(await discover(root, new Map()))
+  const testingContext = await readFile(join(root, '.nexo/context/testing.md'), 'utf8')
+  if (id === 'nueva') expect(testingContext).not.toContain('](../../')
+  else {
+    expect(testingContext).toContain('(../../testing.md)')
+    expect(await readFile(join(root, 'README.md'), 'utf8')).toContain('(testing.md)')
+    expect(await readFile(join(root, 'testing.md'), 'utf8')).toBe(await readFile(join(repo, id, 'testing.md'), 'utf8'))
+  }
+  if (id === 'playwright') {
+    const harness = JSON.parse(await readFile('package.json', 'utf8'))
+    const seed = JSON.parse(await readFile(join(root, 'package.json'), 'utf8'))
+    expect(seed.engines.node).toBe(harness.engines.node)
+  }
   const expected = (await readdir(join(repo, id))).map(name => name === '.gitignore.template' ? '.gitignore' : name)
   expect((await readdir(root)).sort()).toEqual([...expected, '.engram', '.nexo', '.agents', '.codex', 'AGENTS.md'].sort())
 })
 
 test('el configurador web ofrece el catálogo completo y aplica una plantilla nueva', async () => {
+  await writeFile(join(repo, 'nueva', 'README.md'), 'Guía del equipo')
   let open!: (url: string) => void
   const ready = new Promise<string>(resolve => { open = resolve })
   const done = browserSetup('init', ui => init(root, ui), open)
@@ -124,6 +137,7 @@ test('el configurador web ofrece el catálogo completo y aplica una plantilla nu
   }
   expect(await done).toContain('Nexo está listo')
   expect(await readFile(join(root, 'nuevo.txt'), 'utf8')).toBe('contenido')
+  expect(await readFile(join(root, '.nexo/context/testing.md'), 'utf8')).toContain('(../../README.md)')
 })
 
 test('colisión y cancelación conservan el destino', async () => {
