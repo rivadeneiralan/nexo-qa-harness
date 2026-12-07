@@ -1,0 +1,21 @@
+openapi: 3.1.0
+info: { title: Synthetic catalog, version: '1.0' }
+paths:
+  /products:
+    get:
+      responses:
+        '200':
+          description: Filtered catalog
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: '#/components/schemas/Product' }
+components:
+  schemas:
+    Product:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string }
+        label: { type: string }

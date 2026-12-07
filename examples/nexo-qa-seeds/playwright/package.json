@@ -1,13 +1,43 @@
 {
   "name": "full-stack-qa",
   "private": true,
+  "description": "Framework Full Stack QA. Consultá README.md para las convenciones y ejemplos del proyecto.",
+  "type": "module",
+  "engines": {
+    "node": "^20.19.0 || ^22.12.0 || >=24.0.0"
+  },
   "scripts": {
     "test": "playwright test",
-    "test:api": "playwright test --project=api",
+    "test:backend": "playwright test --project=backend",
+    "test:api": "npm run test:backend --",
     "test:bff": "playwright test --project=bff",
-    "test:web": "playwright test --project=web"
+    "test:front": "playwright test --project=front",
+    "test:web": "npm run test:front --",
+    "test:contracts": "playwright test --project=contract-audit",
+    "test:utilities": "playwright test --project=utilities",
+    "test:list": "playwright test --list",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "report": "playwright show-report",
+    "aws:identity": "node src/aws/identity.js"
   },
   "devDependencies": {
-    "@playwright/test": "1.63.0"
+    "@aws-sdk/client-batch": "^3.900.0",
+    "@aws-sdk/client-s3": "^3.900.0",
+    "@aws-sdk/client-sqs": "^3.900.0",
+    "@aws-sdk/client-sts": "^3.900.0",
+    "@playwright/test": "1.63.0",
+    "@types/node": "20.19.5",
+    "@types/pg": "^8",
+    "ajv": "^8",
+    "ajv-formats": "^3",
+    "eslint": "^9.39.5",
+    "pg": "^8",
+    "prettier": "^3",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.53.1",
+    "yaml": "^2"
   }
 }

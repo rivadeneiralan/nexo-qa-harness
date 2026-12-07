@@ -3,6 +3,7 @@ dist/
 *.tgz
 .env
 .env.*
+!/examples/nexo-qa-seeds/playwright/.env.example
 .npmrc
 __pycache__/
 /examples/nexo-qa-seeds/**/.venv/

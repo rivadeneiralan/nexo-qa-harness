@@ -14,7 +14,7 @@ export function isEnvFile(name: string) {
 }
 const examples = ['.env.example', '.env.sample', '.env.template']
 const roots = ['tests', 'src', 'test', 'e2e', 'clients', 'helpers', 'fixtures', 'factories', 'reporters', 'scripts', 'config', '.agents/skills', '.claude/skills', '.github/workflows']
-const fixed = ['AGENTS.md', 'CLAUDE.md', 'README.md', 'package.json', 'requirements.txt', 'pyproject.toml', 'pytest.ini', 'conftest.py',
+const fixed = ['AGENTS.md', 'CLAUDE.md', 'README.md', 'testing.md', 'package.json', 'requirements.txt', 'pyproject.toml', 'pytest.ini', 'conftest.py',
   'playwright.config.ts', 'playwright.config.js', 'playwright.config.mjs', 'cypress.config.ts', 'cypress.config.js', '.gitlab-ci.yml', 'azure-pipelines.yml', ...examples]
 
 interface Facts { variables: string[]; loaders: string[]; customLoader: boolean; hints: string[] }
