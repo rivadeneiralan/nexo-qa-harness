@@ -3,10 +3,13 @@ import { configureMemory, prepareEngram } from './memory.js'
 import { privacyPlan } from './private.js'
 import { confirm } from '@clack/prompts'
 import { applyPlan, checkPlan, type Files } from './install.js'
-import { digest, localFile, nativeFiles, type Host } from './native.js'
+import { digest, localFile } from './local-files.js'
+import { type Host } from './hosts.js'
+import { nativeFiles } from './native.js'
 import { manifest, manifestName, readManifest, readProject, version } from './project.js'
 import { answer } from './ui.js'
 
+// Aísla el bloque gestionado al comprobar archivos de instrucciones compartidos.
 export function managedPart(path: string, data: Buffer) {
   if (path !== 'AGENTS.md' && path !== 'CLAUDE.md') return data
   const match = /<!-- nexo:qa -->[\s\S]*?<!-- \/nexo:qa -->(?:\r?\n)?/g
@@ -14,6 +17,7 @@ export function managedPart(path: string, data: Buffer) {
   if (blocks.length === 1) return Buffer.from(blocks[0][0])
 }
 
+// Compara las huellas instaladas con los archivos actuales sin aplicar reparaciones.
 export async function inspectResources(root: string, config: { assistants: Host[]; mode: string }) {
   const installed = await readManifest(root)
   const files: Files = new Map()
@@ -53,6 +57,7 @@ export async function inspectResources(root: string, config: { assistants: Host[
   return { files, originals, conflicts, report, installedVersion: installed.version }
 }
 
+// Actualiza recursos gestionados tras comprobar conflictos y confirmar el plan.
 export async function update(root = process.cwd()) {
   const project = await readProject(root)
   if (!project) throw new Error('Todavía no inicializaste Nexo en este proyecto. Ejecutá nexo init para comenzar.')

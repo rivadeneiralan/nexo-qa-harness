@@ -1,74 +1,82 @@
-import { migrateKnowledge } from './learnings.js'
-import { bootstrapSummary } from './capabilities.js'
+import { requireTool } from './checks.js'
+import { migrateKnowledge, migrationPending } from './learnings.js'
+import { refreshInventory } from './capabilities.js'
 import { privacyPlan } from './private.js'
 import { wizardInventory } from './repo-inventory.js'
-import { configureMemory, memoryPlan, mergeMemory, prepareEngram } from './memory.js'
-import { confirm, multiselect, select, text } from '@clack/prompts'
+import { configureMemory, memoryPlan, mergeMemory, prepareWizard } from './memory.js'
+import { terminalWizard, type Wizard } from './wizard.js'
 import { stringify } from 'yaml'
 import { chooseDestination, gettingStarted, installAt, namePackage } from './destination.js'
 import { basename, join } from 'node:path'
 import { configName, manifestName, readManifest, manifest, readProject } from './project.js'
 import { discover } from './discovery.js'
 import { chooseIntegrations } from './stories.js'
-import { planNative, type Host } from './native.js'
+import { type Host } from './hosts.js'
+import { planNative } from './native.js'
 import { chooseSource } from './config.js'
 import { applyPlan, checkPlan, statIfPresent, type Files } from './install.js'
 import { collectSeed } from './seeds.js'
-import { answer, workModes } from './ui.js'
+import { workModes } from './ui.js'
 
-export async function init(root = process.cwd()) {
-  const version = await prepareEngram(true)
+async function connectExisting(ui: Wizard, root: string, project: NonNullable<Awaited<ReturnType<typeof readProject>>>, version: string, message: string) {
+  const files: Files = new Map(), originals: Files = new Map()
+  await configureMemory(root, project, files, originals, version)
+  const pending = project.config.memory && await migrationPending(root, project.config.memory.project)
+  if (files.size || pending) {
+    if (files.size) ui.note([...files.keys()].join('\n'))
+    if (pending) ui.note('Hay reglas de conocimiento pendientes de migrar a Engram.', 'warn')
+    if (!await ui.confirm({ message: '¿Querés conectar Engram en este proyecto?', initialValue: false })) throw new Error('Operación cancelada.')
+    await applyPlan(root, files, originals)
+    await migrateKnowledge(root)
+  }
+  return message + '\n' + gettingStarted(project.config.assistants)
+}
+
+// Prepara los recursos del modo elegido y aplica el plan después de confirmarlo.
+export async function init(root = process.cwd(), ui: Wizard = terminalWizard) {
+  const { version, availableHosts } = await prepareWizard(ui)
   const originals: Files = new Map()
   const project = await readProject(root)
   const previous = project?.config
   let hashes: Record<string, string> = {}
-  async function existing(message: string) {
-    const files: Files = new Map(), originals: Files = new Map()
-    await configureMemory(root, project!, files, originals, version)
-    if (files.size) {
-      console.log([...files.keys()].join('\n'))
-      if (!answer(await confirm({ message: '¿Querés conectar Engram en este proyecto?', initialValue: false }))) throw new Error('Operación cancelada.')
-      await applyPlan(root, files, originals)
-    }
-    await migrateKnowledge(root)
-    return message + '\n' + gettingStarted(root, previous.assistants)
-  }
   if (project) {
-    if (previous.mode !== 'libre') return existing('Ya inicializaste Nexo en este proyecto.')
+    if (project.config.assistants.some(host => !availableHosts.includes(host)))
+      throw new Error('Falta un asistente configurado. Instalalo o elegí otro con nexo setup.')
+    if (project.config.mode === 'seed') await requireTool('git', ui)
+    if (previous?.integrations?.jira?.method === 'acli') await requireTool('acli', ui)
+    if (project.config.mode !== 'libre') return connectExisting(ui, root, project, version, 'Ya inicializaste Nexo en este proyecto.')
     originals.set(configName, project.raw)
     const installed = await readManifest(root)
     originals.set(manifestName, installed.raw)
     hashes = installed.resources
   }
-  const mode = answer(await select({ message: '¿Cómo querés trabajar en este proyecto?', options: workModes }))
-  if (previous && mode !== 'adopt') return existing('Ya configuraste este proyecto para trabajar con QA funcional. Si querés incorporar automatización, elegí «Integrar un framework existente».')
-  const assistants: Host[] = previous?.assistants ?? answer(await multiselect<Host>({ message: '¿Con qué asistentes vas a trabajar?', required: true, options: [
-    { value: 'codex', label: 'Codex' }, { value: 'claude', label: 'Claude Code' }
-  ] }))
+  const mode = await ui.select({ message: '¿Cómo querés trabajar en este proyecto?', options: workModes })
+  if (project && mode !== 'adopt') return connectExisting(ui, root, project, version, 'Ya configuraste este proyecto para trabajar con QA funcional.')
+  const assistants: Host[] = previous?.assistants ?? await ui.multiselect<Host>({ message: '¿Con qué asistentes vas a trabajar?', required: true, options:
+    availableHosts.map(value => ({ value, label: value === 'codex' ? 'Codex' : 'Claude Code' })) })
   let files: Files = new Map()
   let executable = new Set<string>()
   let destination
   let seed
   if (mode === 'seed') {
-    const source = await chooseSource()
-    const result = await collectSeed(source, async entries => answer(await select({
+    await requireTool('git', ui)
+    const source = await chooseSource(ui)
+    const result = await collectSeed(source, entries => ui.select({
       message: '¿Qué plantilla querés utilizar?',
       options: entries.map(entry => ({
         value: entry.id,
         label: entry.name,
         hint: [entry.technologies?.join(', '), entry.description].filter(Boolean).join(' · ')
       }))
-    })))
+    }))
     files = result.files
     executable = result.executable
     seed = result.seed
-    destination = await chooseDestination(root)
+    destination = await chooseDestination(root, ui)
     root = destination.root
     if (destination.create) namePackage(files, basename(root))
   }
   const discovery = mode === 'libre' ? undefined : await discover(root, files)
-  if (mode === 'adopt' && discovery && !discovery.framework)
-    discovery.framework = answer(await text({ message: '¿Qué framework utilizás? (opcional)', defaultValue: '' })) || undefined
   const context = {
     'project.md': '# Proyecto\n\nDocumentá alcance, fuentes y preguntas abiertas.\n',
     'testing.md': discovery
@@ -79,31 +87,32 @@ export async function init(root = process.cwd()) {
     const path = '.nexo/context/' + name
     if (!previous || !await statIfPresent(join(root, path))) files.set(path, body)
   }
-  const integrations = previous?.integrations ?? await chooseIntegrations()
+  const integrations = previous?.integrations ?? await chooseIntegrations(undefined, ui)
   const memorySetup = await memoryPlan(root, assistants, previous?.memory, false, version)
   mergeMemory(memorySetup, files, originals)
   const memory = memorySetup.memory
   delete integrations.engram
   if (!previous) {
-    await wizardInventory(root, files, originals)
+    await wizardInventory(root, files, originals, ui)
   }
   await privacyPlan(root, files, originals)
   await planNative(root, assistants, mode, files, originals, hashes)
   files.set(manifestName, manifest(hashes))
   files.set(configName, stringify({ ...previous, mode, assistants, seed, discovery, integrations, memory }))
   await checkPlan(root, files, originals)
-  console.log([...files.keys()].join('\n'))
+  ui.note([...files.keys()].join('\n'))
   const assistantNames = assistants.map(host => host === 'codex' ? 'Codex' : 'Claude Code').join(' o ')
-  console.log([
+  ui.note([
     '',
     `Al confirmar, Nexo prepara tu proyecto de QA en un solo paso (${files.size} archivos en ${root}).`,
     'Durante la configuración, Nexo consulta datos de Git de los repositorios de producto que vinculás, sin copiar ni enviar su código.',
     `Después abrís ${assistantNames} con tu sesión habitual. Nexo no te pide credenciales del asistente.`
   ].join('\n'))
-  if (!answer(await confirm({ message: '¿Querés aplicar estos cambios?', initialValue: false }))) throw new Error('Operación cancelada.')
+  if (!await ui.confirm({ message: '¿Querés aplicar estos cambios?', initialValue: false })) throw new Error('Operación cancelada.')
   const install = () => applyPlan(root, files, originals, executable)
   if (destination) await installAt(destination, install)
   else await install()
   if (previous) await migrateKnowledge(root)
-  return 'Nexo ya está configurado en este proyecto.\n' + await bootstrapSummary(root) + '\n' + gettingStarted(root, assistants, destination ? files : undefined)
+  await refreshInventory(root)
+  return 'Nexo está listo.\n' + gettingStarted(assistants, destination?.create ? root : undefined)
 }

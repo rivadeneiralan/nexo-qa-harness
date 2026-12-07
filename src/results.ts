@@ -5,6 +5,7 @@ interface Run { status: string; duration?: number; retry?: number; attachments?:
 interface Spec { id: string; title: string; file?: string; tests: { projectName?: string; status?: string; results: Run[] }[] }
 interface Suite { suites?: Suite[]; specs?: Spec[] }
 
+// Normaliza resultados observados del reporter conservando sus variantes.
 export function playwrightResults(report: { suites: Suite[]; errors?: { message?: string }[] }, source: string) {
   const tests = []
   function* specs(suites: Suite[]): Generator<Spec> {
@@ -24,6 +25,7 @@ export function playwrightResults(report: { suites: Suite[]; errors?: { message?
   return { source, errors: report.errors?.map(e => e.message).filter(Boolean), tests }
 }
 
+// Lee el reporte elegido y devuelve los resultados normalizados.
 export async function resultsCommand(file: string) {
   const raw = await readFile(file, 'utf8')
   try {

@@ -1,9 +1,9 @@
 import { parseEnv } from 'node:util'
 import { dirname, join } from 'node:path'
 import { appendLocalEntries, statIfPresent } from './install.js'
-import { localFile } from './native.js'
+import { localFile } from './local-files.js'
 import { privateDir, writePrivate } from './private.js'
-import { gitRead } from './repos.js'
+import { gitRead } from './git-repo.js'
 import { refreshInventory } from './capabilities.js'
 import { isEnvFile, privateEnv } from './project-signals.js'
 
@@ -24,6 +24,7 @@ async function excluded(root: string, file: string) {
 
 interface LoaderDecision { environment: string; file: string; sources: Record<string, string> }
 
+// Prepara variables vacías en el entorno privado preservando valores existentes.
 export async function prepareVariables(root: string, input: Record<string, unknown>) {
   if (input.requiredVariables === undefined && input.configurationNeed === undefined) return
   const names = input.requiredVariables ?? []

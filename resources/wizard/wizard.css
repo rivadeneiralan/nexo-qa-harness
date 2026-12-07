@@ -1,0 +1,71 @@
+:root {
+  color-scheme: dark;
+  --bg: #101317;
+  --surface: #191d23;
+  --line: #373e47;
+  --text: #f0f3f5;
+  --muted: #b4bdc7;
+  --green: #96e8a1;
+  --amber: #f6cc74;
+  --red: #ffaaa8;
+  font: 16px/1.5 system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+}
+* { box-sizing: border-box }
+body { margin: 0 }
+body > header { background: #060707; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 1.5rem; padding: .8rem max(5vw, 1rem) }
+header img { width: 132px; height: 50px; object-fit: contain }
+header span { border-left: 1px solid var(--line); padding-left: 1.5rem; color: var(--muted) }
+main { max-width: 1280px; margin: 3.5rem auto; padding: 0 max(4vw, 1rem); display: grid; grid-template-columns: minmax(160px, 1fr) minmax(0, 3.7fr); gap: 2rem; align-items: start }
+h1 { margin: .45rem 0; font-size: clamp(1.25rem, 2vw, 1.85rem) }
+h2 { margin: 0 0 1.4rem; font-size: clamp(1.35rem, 2.1vw, 1.9rem); line-height: 1.25 }
+h2:focus { outline: none }
+aside code, small, aside p, #feedback { color: var(--muted) }
+aside p { margin-top: 0 }
+section { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: clamp(1rem, 3vw, 2rem) }
+button, input { font: inherit }
+button { background: #242a31; color: var(--text); border: 1px solid #505963; border-radius: 6px; padding: .6rem 1rem; cursor: pointer; text-align: start }
+button:hover:enabled, .option:hover { background: #303942; border-color: #929da6 }
+button:disabled { opacity: .42; cursor: not-allowed }
+:focus-visible { outline: 2px solid #afd5f7; outline-offset: 3px }
+#next { background: #e5ebef; color: #14181b; font-weight: 650 }
+#next:hover:enabled { background: #fff }
+footer { display: flex; gap: .65rem; flex-wrap: wrap }
+footer { border-top: 1px solid var(--line); padding-top: 1rem; margin-top: 1.4rem; justify-content: flex-end }
+[hidden], :empty:is(#feedback,#notes,#result) { display: none }
+#fields { display: grid; gap: .6rem; justify-items: start }
+.option, input[type=text] { padding: .8rem 1rem; border: 1px solid #535c65; border-radius: 6px; background: #15191e; width: 100%; color: var(--text) }
+.option { cursor: pointer; display: flex; align-items: baseline; gap: .8rem }
+.option:has(:checked) { border-color: #9cbacf; background: #232e36 }
+input { accent-color: #aed0e6 }
+small { display: block; font-size: .84rem; font-weight: 400 }
+table { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: .93rem }
+caption { text-align: left; font-weight: 650; margin: 0 0 .7rem }
+th, td { text-align: left; vertical-align: top; padding: .7rem .5rem; border-bottom: 1px solid var(--line); overflow-wrap: anywhere }
+thead { color: var(--muted); background: #22272d; font-size: .85rem }
+th:first-child { width: 48% }
+thead th:last-child { width: 23% }
+td { color: var(--muted) }
+th small { margin-top: .3rem }
+.badge { display: inline-block; border-radius: 4px; padding: .12rem .4rem; font-size: .85rem }
+.ok { color: var(--green); background: #173321 }
+.warn { color: var(--amber); background: #382f1d }
+.block { color: var(--red); background: #402628 }
+.not-checked { color: var(--muted); background: #272e34 }
+.notice { border-left: 3px solid; padding: .7rem 1rem; border-radius: 4px }
+#feedback.error { color: var(--red) }
+#notes, pre { overflow-wrap: anywhere; white-space: pre-line }
+pre { white-space: pre-wrap; font: inherit }
+details { margin: .8rem 0 }
+summary { cursor: pointer }
+@media (max-width: 760px) {
+  main { grid-template-columns: minmax(0, 1fr); gap: .7rem; margin: 1rem auto }
+  aside { display: flex; justify-content: space-between; align-items: center }
+  aside h1 { display: none }
+  aside p { margin: 0 }
+  header img { width: 100px; height: 40px }
+  th, td { padding: .5rem .25rem }
+  th:first-child { width: 42% }
+  thead th:last-child { width: 25% }
+}

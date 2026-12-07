@@ -1,20 +1,22 @@
 import { applyPlan } from './install.js'
-import { digest, localFile } from './native.js'
-import { gitRead, verifyRepo } from './repos.js'
+import { digest, localFile } from './local-files.js'
+import { gitRead, verifyRepo } from './git-repo.js'
 import { objectFields, loadInventory } from './repo-inventory.js'
 import { readMap, associations, validationOrder } from './component-map.js'
 import { freshness } from './fetch-refs.js'
-import { readInput } from './stories.js'
+import { readInput } from './json-input.js'
 
 interface Target { repo: string; component?: string; ref: string; sha: string; changes?: string[]; deployed?: string }
 interface Stage { first: Target[]; next?: Target[]; deployment?: string; authorizedAt?: string }
 const filename = (key: string) => '.nexo/stories/' + key + '/stages.json'
+// Lee las etapas guardadas para la identidad local de la historia.
 export async function stageHistory(root: string, key: string) {
   const path = filename(key), raw = await localFile(root, path)
   const stages: Record<string, Stage> = JSON.parse(raw?.toString() ?? '{}')
   return { path, raw, stages }
 }
 export const nextRevision = (revision: string) => digest(revision + '/stage/2')
+// Conserva las referencias observadas en la primera etapa hasta que el QA autorice avanzar.
 export async function recordFirst(root: string, key: string, revision: string, targets: Target[]) {
   if (!targets.length) return
   const { path, raw, stages } = await stageHistory(root, key)
@@ -27,6 +29,7 @@ export async function recordFirst(root: string, key: string, revision: string, t
   stages[revision] = { first }
   await applyPlan(root, new Map([[path, JSON.stringify(stages, null, 2) + '\n']]), raw ? new Map([[path, raw]]) : undefined)
 }
+// Vincula el avance de etapa con una propuesta confirmada y un despliegue observado.
 export async function advance(root: string, key: string, revision: string, args: string[], proposal?: unknown) {
   if (!(args.length === 0 || args.length === 2 && args[0] === '--apply')) throw new Error('Usá advance [--apply CONFIRMACIÓN] con el despliegue observado por stdin.')
   const { path, raw, stages } = await stageHistory(root, key)

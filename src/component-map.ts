@@ -1,10 +1,10 @@
 import { join } from 'node:path'
-import { gitRead, verifyRepo } from './repos.js'
-import { localFile, digest } from './native.js'
+import { gitRead, verifyRepo } from './git-repo.js'
+import { localFile, digest } from './local-files.js'
 import { applyPlan, pathParts, statIfPresent, type Files } from './install.js'
 import { privatePlan } from './private.js'
 import { objectFields, strings, remoteIdentity, loadInventory, type Clone } from './repo-inventory.js'
-import { readInput } from './stories.js'
+import { readInput } from './json-input.js'
 
 interface Component { id: string; identity?: string; role: string; sources: string[]; labels: string[]; order?: string[] }
 interface Relation { from: string; to: string; source: string }
@@ -65,6 +65,7 @@ function mergeMap(current: ComponentMap, input: Record<string, unknown>): Compon
   return { ...current, components: [...components.values()], relations: [...relations.values()], order: input.order === undefined ? current.order : stages(input.order) }
 }
 
+// Recupera el mapa compartible junto con sus asociaciones privadas.
 export async function readMap(root: string) {
   const sharedRaw = await localFile(root, shared)
   const raw = sharedRaw ?? await localFile(root, personal)
@@ -79,6 +80,7 @@ export async function readMap(root: string) {
   return { map, shared: !!sharedRaw, raw, bindings, bindingRaw }
 }
 
+// Distingue clones identificados de copias que requieren una decisión local.
 export function associations(map: ComponentMap, clones: Clone[], bindings: Record<string, string>) {
   return map.components.map(component => {
     const active = clones.filter(c => !c.absent && !c.excluded)
@@ -95,6 +97,7 @@ export function associations(map: ComponentMap, clones: Clone[], bindings: Recor
   })
 }
 
+// Elige el orden confirmado para el componente y contempla excepciones del clon.
 export function validationOrder(clone: Clone, map: ComponentMap, component?: Component) {
   if (clone.localOrder) return clone.localOrder
   const configured = component?.order ?? map.order
@@ -141,6 +144,7 @@ async function sourceSignals(clone: Clone, map: ComponentMap, component: Compone
   return result
 }
 
+// Compara las fuentes del componente con la última revisión registrada.
 export async function sourceReview(root: string, clone: Clone, map: ComponentMap, component: Component) {
   const raw = await localFile(root, sourceFile)
   const previous: SourceIndex = JSON.parse(raw?.toString() ?? '{}')
@@ -154,6 +158,7 @@ export async function sourceReview(root: string, clone: Clone, map: ComponentMap
   }
 }
 
+// Valida el mapa propuesto antes de aplicar una confirmación vigente.
 export async function mapCommand(root: string, args: string[], proposal?: unknown) {
   const current = await readMap(root)
   const inventory = await loadInventory(root)

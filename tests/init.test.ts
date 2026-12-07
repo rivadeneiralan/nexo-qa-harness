@@ -1,4 +1,4 @@
-vi.mock('../src/memory', async importOriginal => ({ ...await importOriginal<typeof import('../src/memory')>(), prepareEngram: async () => '3.7.2' }))
+vi.mock('../src/memory', async importOriginal => ({ ...await importOriginal<typeof import('../src/memory')>(), prepareWizard: async () => ({ version: '3.7.2', availableHosts: ['codex', 'claude'] }) }))
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { execFileSync } from 'node:child_process'
 import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
@@ -153,7 +153,7 @@ test('crea otro destino con Git propio y procedencia, o cancela antes de crearlo
     } else {
       const message = await init(root)
       expect(message).toContain(target)
-      expect(message).toContain('npm test')
+      expect(message).toContain('pedile «auditá QA-123».')
       for (const name of ['package.json', 'package-lock.json']) {
         const data = JSON.parse(await readFile(join(target, name), 'utf8'))
         expect(data.name).toBe('qa-equipo')

@@ -1,4 +1,4 @@
-vi.mock('../src/memory', async importOriginal => ({ ...await importOriginal<typeof import('../src/memory')>(), prepareEngram: async () => '3.7.2' }))
+vi.mock('../src/memory', async importOriginal => ({ ...await importOriginal<typeof import('../src/memory')>(), prepareWizard: async () => ({ version: '3.7.2', availableHosts: ['codex', 'claude'] }) }))
 import { expect, test, vi } from 'vitest'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
@@ -31,7 +31,7 @@ test.each(['adopt', 'seed', 'libre'])('setup %s preserva la skill homónima y pe
     for (const save of [false, true]) {
       vi.mocked(prompts.multiselect).mockResolvedValueOnce(['hosts']).mockResolvedValueOnce(['claude'])
       vi.mocked(prompts.confirm).mockResolvedValueOnce(save)
-      if (save) expect(await setup(root)).toContain('Auditar QA-123')
+      if (save) expect(await setup(root)).toBe('Cambios guardados.\nAbrí Claude Code en este repositorio y pedile «auditá QA-123».')
       else {
         await expect(setup(root)).rejects.toThrow('cancelada')
         expect(await readFile(join(root, configName), 'utf8')).toBe(JSON.stringify(config))

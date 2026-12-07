@@ -1,3 +1,4 @@
+import type { Check } from './checks.js'
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { access, stat } from 'node:fs/promises'
@@ -5,25 +6,14 @@ import { constants } from 'node:fs'
 import { delimiter, isAbsolute, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { inventory, type Capability } from './capabilities.js'
-import { localFile } from './native.js'
+import { localFile } from './local-files.js'
 import { privateDir, writePrivate } from './private.js'
 import { readProject } from './project.js'
 
-export const utilities = {
-  pict: { capability: 'matrix', purpose: 'Matrices combinatorias con restricciones confirmadas', platforms: 'Windows, Linux y macOS',
-    requires: 'Ejecutable pict en PATH', invocation: 'pict modelo.txt', source: 'https://github.com/microsoft/pict' },
-  faker: { capability: 'data', purpose: 'Datos sintéticos reproducibles con semilla', platforms: 'Node.js compatible con la versión de Faker instalada',
-    requires: '@faker-js/faker disponible en el proyecto', invocation: 'faker.seed(semilla)', source: 'https://fakerjs.dev/guide/usage' },
-  'playwright-cli': { capability: 'web', purpose: 'Exploración web en un navegador autorizado', platforms: 'Windows, Linux y macOS compatibles con el navegador',
-    requires: 'CLI y navegador compatibles, o conexión MCP autorizada en la sesión', invocation: 'playwright-cli open URL --headed',
-    source: 'https://github.com/microsoft/playwright-cli' },
-  'mobile-mcp': { capability: 'mobile', purpose: 'Validación nativa en un dispositivo autorizado', platforms: 'Android con ADB; simulador iOS en macOS con Xcode',
-    requires: 'MCP autorizado y dispositivo visible para mobile_list_available_devices',
-    invocation: 'mobile_list_available_devices', source: 'https://github.com/mobile-next/mobile-mcp' }
-} as const
-type Utility = keyof typeof utilities
-export function utilityId(id: string): id is Utility { return Object.hasOwn(utilities, id) }
+import { utilities, utilityId, type Utility } from './utility-catalog.js'
+export { utilities, utilityId } from './utility-catalog.js'
 
+// Valida la selección privada antes de ofrecer capacidades adicionales.
 export async function enabledUtilities(root: string): Promise<Utility[]> {
   const raw = await localFile(root, privateDir + 'utilities.json')
   if (!raw) return []
@@ -46,21 +36,32 @@ function fakerPath(root: string) {
   try { return createRequire(join(root, 'package.json')).resolve('@faker-js/faker') } catch { return undefined }
 }
 
-async function availability(id: Utility, root: string) {
-  if (id === 'pict') return await executable('pict') ? 'Ejecutable detectado.' : 'Falta pict en PATH.'
-  if (id === 'faker') return fakerPath(root) ? 'Paquete detectado en el proyecto.' : 'Falta el paquete @faker-js/faker en el proyecto.'
-  if (id === 'playwright-cli') return (await executable(id, root) ? 'CLI detectada.' : 'CLI sin detectar.') +
-    ' Verificá navegador, conexión MCP alternativa y autorización del ambiente en la sesión.'
-  return (await executable('adb') ? 'ADB detectado.' : 'Android requiere Android Platform Tools y un dispositivo autorizado.') +
-    (process.platform === 'darwin' ? ' Verificá Xcode si usás un simulador iOS.' : ' El simulador iOS requiere macOS con Xcode.') +
-    ' Verificá el MCP y el dispositivo en la sesión.'
+async function utilityCheck(id: Utility, root: string): Promise<Check> {
+  const key = 'utility.' + id
+  if (id === 'pict' || id === 'faker') {
+    const found = id === 'pict' ? await executable('pict') : fakerPath(root)
+    const message = id === 'pict' ? found ? 'Ejecutable detectado.' : 'Falta pict en PATH.' :
+      found ? 'Paquete detectado en el proyecto.' : 'Falta el paquete @faker-js/faker en el proyecto.'
+    return { id: key, status: found ? 'ok' : 'warn', message, action: found ? undefined : utilities[id].requires }
+  }
+  if (id === 'playwright-cli') return { id: key, status: 'not-checked',
+    message: (await executable(id, root) ? 'CLI detectada.' : 'CLI sin detectar.') + ' Verificá navegador, conexión MCP alternativa y autorización del ambiente en la sesión.' }
+  return { id: key, status: 'not-checked', message: (await executable('adb') ? 'ADB detectado.' : 'Android requiere Android Platform Tools y un dispositivo autorizado.') +
+    (process.platform === 'darwin' ? ' Verificá Xcode si usás un simulador iOS.' : ' El simulador iOS requiere macOS con Xcode.') + ' Verificá el MCP y el dispositivo en la sesión.' }
 }
 
+// Reporta disponibilidad por capacidad sin interpretar mensajes del ejecutable.
+export async function utilityChecks(root: string) {
+  return Promise.all((await enabledUtilities(root)).map(id => utilityCheck(id, root)))
+}
+
+// Contrasta las utilidades elegidas con lo disponible en el proyecto.
 export async function utilitiesReport(root: string) {
   const selected = await enabledUtilities(root)
-  return Promise.all(selected.map(async id => ({ id, ...utilities[id], status: await availability(id, root) })))
+  return Promise.all(selected.map(async id => ({ id, ...utilities[id], status: (await utilityCheck(id, root)).message })))
 }
 
+// Habilita o utiliza una capacidad dentro de la selección local del QA.
 export async function utilitiesCommand(args: string[], root = process.cwd()) {
   if (!await readProject(root)) throw new Error('Ejecutá nexo init en este proyecto.')
   const [action, target, value] = args
@@ -78,7 +79,7 @@ export async function utilitiesCommand(args: string[], root = process.cwd()) {
     if (action === 'enable') next.add(target)
     else next.delete(target)
     await writePrivate(root, 'utilities', [...next])
-    return action === 'enable' ? 'Selección guardada. ' + await availability(target, root) : 'Quitamos la utilidad de la selección.'
+    return action === 'enable' ? 'Selección guardada. ' + (await utilityCheck(target, root)).message : 'Quitamos la utilidad de la selección.'
   }
   if (action === 'matrix' && args.length === 2) {
     if (!enabled.includes('pict')) throw new Error('Primero elegí PICT con nexo utilities enable pict.')

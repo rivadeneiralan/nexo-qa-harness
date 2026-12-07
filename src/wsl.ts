@@ -1,6 +1,7 @@
 import { posix, win32 } from 'node:path'
 import { homedir } from 'node:os'
 
+// Identifica la distribución y la ruta Linux de un recurso compartido.
 export function wslShare(path: string) {
   const unc = path.replaceAll('/', '\\').replace(/^\\\\\?\\UNC\\/i, '\\\\')
   const match = /^\\\\(?:wsl\.localhost|wsl\$)\\([^\\]+)(?:\\(.*))?$/i.exec(unc)
@@ -9,6 +10,7 @@ export function wslShare(path: string) {
   return { distro: match[1], path: '/' + (match[2] ?? '').replaceAll('\\', '/') }
 }
 
+// Interpreta la ruta elegida desde el directorio de trabajo del QA.
 export function repoFolder(root: string, raw: string, platform = process.platform, distro = process.env.WSL_DISTRO_NAME, home = homedir()) {
   let path = raw.trim().replace(/^"(.*)"$/, '$1')
   if (path === '~' || /^~[\\/]/.test(path)) {

@@ -1,6 +1,6 @@
 import { sanitized } from './environment.js'
 import { applyPlan } from './install.js'
-import { localFile } from './native.js'
+import { localFile } from './local-files.js'
 
 const kinds = ['actividad', 'decisión', 'pregunta', 'bloqueo', 'asociación', 'criterio', 'aprendizaje'] as const
 type Kind = typeof kinds[number]
@@ -11,6 +11,7 @@ const states: Record<Kind, string[]> = {
   aprendizaje: ['propuesta', 'corregida', 'rechazada', 'postergada', 'aprobada']
 }
 
+// Conserva decisiones y bloqueos por revisión para poder retomar la historia.
 export async function progress(root: string, directory: string, revision: string, input?: Record<string, unknown>) {
   const path = directory + 'progreso.json'
   const raw = await localFile(root, path)
