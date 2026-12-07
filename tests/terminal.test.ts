@@ -6,7 +6,7 @@ import { pathToFileURL } from 'node:url'
 import { expect, test } from 'vitest'
 import { parse } from 'yaml'
 
-const cli = [...(process.env.NEXO_TEST_REAL_ENGRAM ? [] : ['--require', resolve('tests/fixtures/engram.cjs')]), process.env.NEXO_TEST_CLI || resolve('dist/cli.js')]
+const cli = ['--require', resolve('tests/fixtures/hosts.cjs'), ...(process.env.NEXO_TEST_REAL_ENGRAM ? [] : ['--require', resolve('tests/fixtures/engram.cjs')]), process.env.NEXO_TEST_CLI || resolve('dist/cli.js')]
 type Step = [prompt: string, keys: string]
 
 function terminal(cwd: string, configDir: string, command: string, steps: Step[] = []) {
@@ -59,7 +59,6 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       if (mode !== 'seed') await mkdir(root)
       const steps: Step[] = [['¿Cómo querés trabajar en este proyecto?', '\x1b[B'.repeat(index) + '\r'], ['¿Con qué asistentes', ' \r']]
       if (mode === 'seed') steps.push(['¿Qué catálogo', '\r'], ['¿Qué plantilla', '\r'], ['¿Dónde querés preparar', '\x1b[B\r'], ['¿Cómo se llama tu nuevo', 'seed\r'], ['¿Dónde querés crearlo?', '\r'], ['¿Querés inicializar Git', '\x1b[B\r'])
-      if (mode === 'adopt') steps.push(['¿Qué framework utilizás?', 'Demo\r'])
       if (mode === 'libre') {
         steps.push(['¿Qué integraciones', ' \x1b[B \r'], ['URL del tablero de Jira', 'https://example.invalid/jira/software/projects/QA/boards/4?view=planning\r'],
           ['¿Cómo querés leer Jira?', '\x1b[B\x1b[B\r'], ['tu organización en Azure DevOps', 'demo\r'], ['tu proyecto en Azure DevOps', 'QA\r'])
@@ -76,10 +75,9 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       expect(preview).toContain(root)
       expect(preview).toContain('sin copiar ni enviar su código')
       expect(preview).toContain('Después abrís Codex con tu sesión habitual')
-      const nextSteps = result.output.split('Nexo ya está configurado en este proyecto.')[1]
-      expect(nextSteps).toContain(root)
-      expect(nextSteps).toContain('comando codex')
-      expect(nextSteps).toContain('Ayudame a revisar una historia')
+      const nextSteps = result.output.split('Nexo está listo.')[1]?.trim()
+      const location = mode === 'seed' ? 'la carpeta «' + root + '»' : 'este repositorio'
+      expect(nextSteps).toBe('Abrí Codex en ' + location + ' y pedile «auditá QA-123».')
       const project = parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8'))
       expect(project.mode).toBe(mode)
       if (mode === 'seed') {
@@ -189,13 +187,13 @@ test('onboarding y validación funcional con dos componentes y una revisión rep
     const heads = [api, web].map(p => git(p, 'rev-parse', 'HEAD'))
     const init = await terminal(root, profile, 'init', [
       ['¿Cómo querés trabajar', '\x1b[B\r'], ['¿Con qué asistentes', ' \x1b[B \r'],
-      ['¿Qué framework utilizás?', 'node:test\r'], ['¿Qué integraciones', '\r'],
+      ['¿Qué integraciones', '\r'],
       ['¿Dónde tenés clonados', '../producto\r'], ['¿Querés agregar otra carpeta', '\r'],
       ['¿Querés aplicar', 'y\r']
     ])
     expect(init.code, init.output).toBe(0)
     expect(init.output).toContain('Clones conocidos: 2')
-    expect(init.output).toContain('comando codex o claude')
+    expect(init.output).toContain('Abrí Codex en este repositorio y pedile «auditá QA-123».')
     const invoke = (args: string[], data?: object) => JSON.parse(execFileSync(process.execPath, [...cli, ...args], {
       cwd: root, encoding: 'utf8', input: data && JSON.stringify(data)
     }))

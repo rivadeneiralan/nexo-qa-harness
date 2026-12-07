@@ -1,10 +1,11 @@
 import { isDeepStrictEqual } from 'node:util'
-import { digest } from './native.js'
+import { digest } from './local-files.js'
 import type { EngramCall } from './engram-mcp.js'
 
 export interface Fact { id: string; topic: string; text: string; source: string; fingerprint: string }
 export interface Rule extends Fact { project: string; version: number; state: 'active' | 'retired' }
 
+// Limita las claves de conocimiento a identificadores admitidos.
 export function validTopic(value: unknown): value is string {
   return typeof value === 'string' && /^[\p{L}\d][\p{L}\d ._-]{0,79}$/u.test(value)
 }
@@ -51,12 +52,14 @@ async function detail(call: EngramCall, project: string, hit: Hit) {
   return rule
 }
 
+// Recupera la versión de una regla dentro del ámbito de memoria elegido.
 export async function findRule(call: EngramCall, project: string, id: string) {
   const hits = await search(call, project, token('id', id), 2)
   if (hits.length > 1) throw new Error('Hay varias reglas con la misma identidad. Revisá la colisión en Engram.')
   if (hits.length) return { observation: hits[0].id, rule: await detail(call, project, hits[0]) }
 }
 
+// Conserva el historial de una regla al cambiar su contenido o vigencia.
 export async function saveRule(call: EngramCall, project: string, fact: Fact, state: Rule['state'], previous?: Awaited<ReturnType<typeof findRule>>) {
   const rule: Rule = { ...fact, project, version: previous?.rule.version ?? 1, state }
   if (isDeepStrictEqual(rule, previous?.rule)) return rule
@@ -71,6 +74,7 @@ export async function saveRule(call: EngramCall, project: string, fact: Fact, st
   return rule
 }
 
+// Acota la recuperación de antecedentes a los temas de la actividad.
 export async function relatedRules(call: EngramCall, project: string, topics: string[]) {
   const terms = new Set(topics.filter(validTopic).map(topic => token('topic', topic)))
   if (!terms.size) return []

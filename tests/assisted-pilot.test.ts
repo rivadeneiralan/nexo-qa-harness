@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url'
 import { tmpdir } from 'node:os'
 import { expect, test } from 'vitest'
 
-const cli = [...(process.env.NEXO_TEST_REAL_ENGRAM ? [] : ['--require', resolve('tests/fixtures/engram.cjs')]), process.env.NEXO_TEST_CLI || resolve('dist/cli.js')]
+const cli = ['--require', resolve('tests/fixtures/hosts.cjs'), ...(process.env.NEXO_TEST_REAL_ENGRAM ? [] : ['--require', resolve('tests/fixtures/engram.cjs')]), process.env.NEXO_TEST_CLI || resolve('dist/cli.js')]
 async function wizard(root: string, command: string, steps: [string, string][]) {
   await new Promise<void>((done, fail) => {
     const child = spawn(process.execPath, [...cli, command], { cwd: root, timeout: 20000, windowsHide: true,
@@ -65,7 +65,7 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
       git(catalog, 'init', '-q'); git(catalog, 'add', '.'); git(catalog, 'commit', '-qm', 'Plantilla QA')
       modeSteps.push(['URL Git', pathToFileURL(catalog).href + '\r'], ['rama, tag', '\r'], ['¿Qué plantilla', '\r'],
         ['¿Dónde querés preparar', '\r'], ['¿Querés inicializar Git', '\r'])
-    } else if (mode === 'adopt') modeSteps.push(['¿Qué framework', 'Node\r'])
+    }
     await wizard(root, 'init', [
       ['¿Cómo querés trabajar', '\x1b[B'.repeat(['seed', 'adopt', 'libre'].indexOf(mode)) + '\r'], ['¿Con qué asistentes', ' \x1b[B \r'], ...modeSteps,
       ['¿Qué integraciones', ' \r'], ['URL del tablero', site + '\r'], ['¿Cómo querés leer', '\r'],

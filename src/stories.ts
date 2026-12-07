@@ -1,20 +1,22 @@
+import { readInput } from './json-input.js'
+export { readInput } from './json-input.js'
 import { sanitized } from './environment.js'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { multiselect, text } from '@clack/prompts'
+import { terminalWizard, type Wizard } from './wizard.js'
 import { chooseJira, readJira, type Jira } from './jira.js'
-import { readProject } from './project.js'
-import { answer } from './ui.js'
+import { readProject, type ProjectConfig } from './project.js'
 
-export async function chooseIntegrations(current?: Record<string, unknown>) {
-  const choices = answer(await multiselect({ message: '¿Qué integraciones querés usar? Siempre podés leer Markdown local.', required: false,
+// Configura solo los orígenes elegidos y mantiene la lectura local.
+export async function chooseIntegrations(current?: ProjectConfig['integrations'], ui: Wizard = terminalWizard) {
+  const choices = await ui.multiselect({ message: '¿Qué integraciones querés usar? Siempre podés leer Markdown local.', required: false,
     initialValues: Object.keys(current ?? {}).filter(k => ['jira','azure'].includes(k)),
-    options: [{ value: 'jira', label: 'Jira Cloud' }, { value: 'azure', label: 'Azure DevOps' }] }))
+    options: [{ value: 'jira', label: 'Jira Cloud' }, { value: 'azure', label: 'Azure DevOps' }] })
   const integrations: { local: true; engram?: true; jira?: Jira; azure?: { organization: string; project: string } } = { local: true }
-  if (choices.includes('jira')) integrations.jira = await chooseJira()
+  if (choices.includes('jira')) integrations.jira = await chooseJira(ui, current?.jira?.instance ? current.jira : undefined)
   if (choices.includes('azure')) {
-    const organization = answer(await text({ message: '¿Cómo se llama tu organización en Azure DevOps?' }))
-    const project = answer(await text({ message: '¿Cómo se llama tu proyecto en Azure DevOps?' }))
+    const organization = await ui.text({ defaultValue: current?.azure?.organization, message: '¿Cómo se llama tu organización en Azure DevOps?' })
+    const project = await ui.text({ defaultValue: current?.azure?.project, message: '¿Cómo se llama tu proyecto en Azure DevOps?' })
     if (![organization, project].every(v => /^[\p{L}\d][\p{L}\d ._-]{0,127}$/u.test(v)))
       throw new Error('Nombre de organización o proyecto inválido.')
     integrations.azure = { organization, project }
@@ -65,6 +67,7 @@ function criterionList(text?: string) {
   return text?.split(/\r?\n/).map(s => s.replace(/^\s*(?:[-*]|\d+[.)])\s+/, '').trim()).filter(Boolean)
 }
 
+// Distingue criterios repetidos y mantiene IDs estables para el mismo texto.
 export function criterionIds(criteria?: string[]) {
   const occurrences = new Map<string,number>()
   return criteria?.map(c => {
@@ -99,6 +102,7 @@ function jiraCriteriaKey(names: unknown) {
     typeof name === 'string' && /^(acceptance criteria|criterios de aceptación)$/i.test(name))?.[0] ?? 'Acceptance Criteria'
 }
 
+// Selecciona los campos originales necesarios para rastrear una revisión.
 export function storyFields(origin: 'jira' | 'azure', raw: unknown) {
   const data = record(raw)
   const fields = record(data.fields)
@@ -108,6 +112,7 @@ export function storyFields(origin: 'jira' | 'azure', raw: unknown) {
   return Object.fromEntries(keys.filter(k => Object.hasOwn(fields, k)).map(k => [k, fields[k]]))
 }
 
+// Normaliza la historia de Jira o Azure y conserva sus criterios y procedencia.
 export function remoteStory(origin: 'jira' | 'azure', raw: unknown): Story {
   const data = record(raw)
   const status = Number(data.status ?? data.statusCode)
@@ -126,6 +131,7 @@ export function remoteStory(origin: 'jira' | 'azure', raw: unknown): Story {
     criteria: list, criterionIds: criterionIds(list), url: richText(jira ? data.url ?? data.webUrl ?? data.self : data.url) }
 }
 
+// Reconoce la clave y los criterios del archivo local.
 export function markdownStory(origin: string, markdown: string): Story {
   const title = /^# (.+)$/m.exec(markdown)?.[1]
   const sections = markdown.replace(/^# .+$/m, '').split(/^## Criterios de aceptación\s*$/im)
@@ -135,12 +141,13 @@ export function markdownStory(origin: string, markdown: string): Story {
   return { origin, id, title, description: sections[0].trim() || undefined, criteria, criterionIds: criterionIds(criteria) }
 }
 
+// Lee la fuente indicada y filtra los datos privados antes de devolver la historia.
 export async function storyCommand(args: string[]) {
   const [provider, file, reason] = args
   const output = async (story:Story) => JSON.stringify(await sanitized(process.cwd(),story),null,2)
   if (provider === 'jira' && file && args.length <= 3) {
     const jira = (await readProject(process.cwd()))?.config.integrations?.jira
-    if (!jira) throw new Error('Configurá Jira con nexo jira configure.')
+    if (!jira?.instance) throw new Error('Configurá Jira con nexo jira configure.')
     return output(remoteStory('jira',readJira(jira,file,reason)))
   }
   if (provider === 'local' && args.length === 2) {
@@ -150,13 +157,4 @@ export async function storyCommand(args: string[]) {
   if ((provider !== 'jira' && provider !== 'azure') || args.length !== 1 || process.stdin.isTTY)
     throw new Error('Uso: nexo story local <archivo.md> o nexo story jira|azure con JSON por entrada estándar.')
   return output(remoteStory(provider,await readInput()))
-}
-
-export async function readInput() {
-  if (process.stdin.isTTY) throw new Error('Ingresá el objeto JSON por entrada estándar.')
-  const chunks = []
-  for await (const chunk of process.stdin) chunks.push(chunk)
-  let raw
-  try { raw = JSON.parse(Buffer.concat(chunks).toString()) } catch { throw new Error('No pudimos leer la respuesta JSON. Revisá el formato y volvé a intentarlo.') }
-  return raw
 }

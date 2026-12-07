@@ -1,14 +1,16 @@
 import { join, resolve } from 'node:path'
 import { statIfPresent } from './install.js'
 import { wslShare } from './wsl.js'
-import { digest } from './native.js'
-import { gitRead, verifyRepo, type Repo } from './repos.js'
+import { digest } from './local-files.js'
+import { gitRead, verifyRepo, type Repo } from './git-repo.js'
 
+// Comprueba la rama y el remoto antes de ofrecer una actualización explícita.
 export async function refreshPlan(repo: Repo) {
   await verifyRepo(repo)
   return inspectUpstream(repo)
 }
 
+// Identifica la rama remota asociada a la rama local activa.
 export async function inspectUpstream(repo: Repo) {
   const read = (...args: string[]) => gitRead(repo.path, args)
   const format = '--format=%(HEAD)%09%(refname:lstrip=2)%09%(upstream:remotename)%09%(upstream:remoteref)%09%(objectname)'
@@ -34,6 +36,7 @@ export async function inspectUpstream(repo: Repo) {
   return { branch, remote, ref, address, head, confirmation }
 }
 
+// Actualiza la rama solo después de contrastar la confirmación con el plan vigente.
 export async function refreshRepo(repo: Repo, confirmation: string, otherBranch?: string) {
   const plan = await refreshPlan(repo)
   if (plan.confirmation !== confirmation) throw new Error('Cambió el clon o la asociación. Volvé a confirmar rama, remoto y upstream.')

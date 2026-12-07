@@ -1,9 +1,10 @@
 import { parseEnv } from 'node:util'
 import { isEnvFile, privateEnv } from './project-signals.js'
-import { localFile } from './native.js'
+import { localFile } from './local-files.js'
 import { redact } from './redact.js'
 
 interface Environment { name: string; scope: string; window?: string }
+// Verifica el alcance de pruebas y la ventana UTC autorizada.
 export async function checkEnvironment(root: string, name: string, at = new Date()) {
   if (!name.trim() || /(?:^|[\s._-])(?:prod|prd|production|producci[oó]n)(?:$|[\s._-])/i.test(name)) throw new Error('Elegí un ambiente de pruebas autorizado.')
   const raw = await localFile(root, '.nexo/local/environments.json')
@@ -20,6 +21,7 @@ export async function checkEnvironment(root: string, name: string, at = new Date
   return env
 }
 
+// Comprueba el destino y las condiciones de acceso antes de usar el navegador.
 export function checkBrowserAccess(input: Record<string,unknown>) {
   if (input.channel !== 'browser') return
   if (typeof input.url !== 'string' || !URL.canParse(input.url)) throw new Error('¿Cuál es la URL del ambiente de prueba autorizado para este caso?')
@@ -38,6 +40,7 @@ function sensitive(key: string) {
   return /PASS|SECRET|TOKEN|CREDENTIAL|API_KEY|DATABASE|DB_URL|DSN|CONNECTION|PRIVATE_KEY|BASE_URL|PGURI/i.test(key)
 }
 
+// Prepara el filtro de valores privados usando la configuración local.
 export async function localRedactor(root: string) {
   const secrets = new Set<string>()
   const stored = await localFile(root, '.nexo/local/capabilities.json')
@@ -63,10 +66,12 @@ export async function localRedactor(root: string) {
   }
 }
 
+// Filtra valores privados antes de conservar texto del proyecto.
 export async function sanitizeLocal(root: string, text: string) {
   return (await localRedactor(root))(text)
 }
 
+// Protege también los valores de texto anidados en datos estructurados.
 export async function sanitized<T>(root: string, value: T): Promise<T> {
   const clean = await localRedactor(root)
   const json = JSON.stringify(value, (key, field) => {

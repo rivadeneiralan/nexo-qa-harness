@@ -1,6 +1,7 @@
+import type { Check } from './checks.js'
 import { cacheName, changedSources, refreshInventory } from './capabilities.js'
 import { readRepos, verifyRepo } from './repos.js'
-import { digest, localFile } from './native.js'
+import { digest, localFile } from './local-files.js'
 import { loadInventory } from './repo-inventory.js'
 import { associations, readMap, validationOrder } from './component-map.js'
 import { writePrivate } from './private.js'
@@ -13,16 +14,23 @@ async function noteHashes(root: string) {
   return notes.map(note => digest(note!))
 }
 
-export async function contextStatus(root: string) {
+// Contrasta las notas de contexto con su última confirmación local.
+export async function contextCheck(root: string): Promise<Check> {
   const hashes = await noteHashes(root)
   const record = await localFile(root, '.nexo/local/discovery.json')
   if (hashes && record) {
     try {
-      if (JSON.stringify(hashes) === JSON.stringify(JSON.parse(record.toString()).notes)) return 'Contexto confirmado.'
-      return 'El contexto relevado tiene notas modificadas. Revisá esas fuentes al retomar la auditoría.'
-    } catch { return 'Revisá el registro de discovery y confirmá nuevamente los documentos de contexto.' }
+      if (JSON.stringify(hashes) === JSON.stringify(JSON.parse(record.toString()).notes)) return { id: 'context.review', status: 'ok', message: 'Contexto confirmado.' }
+      return { id: 'context.review', status: 'warn', message: 'El contexto relevado tiene notas modificadas.', action: 'Revisá esas fuentes al retomar la auditoría.' }
+    } catch { return { id: 'context.review', status: 'warn', message: 'El registro de discovery es inválido.', action: 'Confirmá nuevamente los documentos de contexto.' } }
   }
-  return 'Contexto pendiente. Se completa al iniciar la primera auditoría.'
+  return { id: 'context.review', status: 'not-checked', message: 'Contexto pendiente. Se completa al iniciar la primera auditoría.' }
+}
+
+// Conserva el diagnóstico breve utilizado por los comandos de contexto.
+export async function contextStatus(root: string) {
+  const check = await contextCheck(root)
+  return [check.message, check.action].filter(Boolean).join(' ')
 }
 
 interface Review { notes: string[]; versions?: Record<string, Record<string, string>> }
@@ -48,6 +56,7 @@ async function sourceVersions(root: string, selected: Set<string>) {
   return { versions, unavailable }
 }
 
+// Identifica qué fuentes requieren relevamiento al iniciar o retomar una historia.
 export async function auditDiscovery(root: string, key?: string) {
   const { versions, unavailable } = await sourceVersions(root, await relatedRepos(root, key))
   const record = await localFile(root, '.nexo/local/discovery.json')
@@ -81,6 +90,7 @@ export async function auditDiscovery(root: string, key?: string) {
     changed, unavailable, inventory: '.nexo/local/capabilities.json' }
 }
 
+// Registra la versión de las fuentes que el QA ya revisó.
 export async function confirmContext(root: string, selected: string[] = []) {
   const notes = await noteHashes(root)
   if (!notes) throw new Error('Completá el contexto de proyecto y testing con las convenciones que verificaste.')

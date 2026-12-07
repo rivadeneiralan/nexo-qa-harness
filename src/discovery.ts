@@ -1,10 +1,11 @@
-import { localFile } from './native.js'
+import { localFile } from './local-files.js'
 import { join } from 'node:path'
 import { statIfPresent, type Files } from './install.js'
 
 const signals = ['pytest.ini', 'pyproject.toml', 'requirements.txt', 'package.json', 'playwright.config.ts',
   'playwright.config.js', 'playwright.config.mjs', 'tests/', 'e2e/', '.github/workflows/', '.gitlab-ci.yml', 'azure-pipelines.yml']
 
+// Busca indicios del framework en el proyecto y en los archivos pendientes.
 export async function discover(root: string, files: Files) {
   const evidence: string[] = []
   for (const name of signals) {
