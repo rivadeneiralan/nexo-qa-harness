@@ -74,10 +74,14 @@ export async function init(root = process.cwd(), ui: Wizard = terminalWizard) {
     if (destination.create) namePackage(files, basename(root))
   }
   const discovery = mode === 'libre' ? undefined : await discover(root, files)
+  const guidePath = ['testing.md', 'README.md'].find(path => files.has(path))
+  const seedGuide = guidePath
+    ? `\nPara la primera auditoría, leé la [guía de pruebas del framework](../../${guidePath}) y contrastá sus convenciones con la configuración y las pruebas del proyecto.\n`
+    : ''
   const context = {
     'project.md': '# Proyecto\n\nDocumentá alcance, fuentes y preguntas abiertas.\n',
     'testing.md': discovery
-      ? '# Pruebas\n\nIndicios observados: ' + (discovery.evidence.join(', ') || 'ninguno') + '\nFramework: ' + (discovery.framework || 'desconocido') + '\nComandos y convenciones pendientes de verificar.\n'
+      ? '# Pruebas\n\nIndicios observados: ' + (discovery.evidence.join(', ') || 'ninguno') + '\nFramework: ' + (discovery.framework || 'desconocido') + '\nComandos y convenciones pendientes de verificar.\n' + seedGuide
       : '# QA funcional\n\nRevisá historias, diseñá casos y documentá resultados observados.\n'
   }
   for (const [name, body] of Object.entries(context)) {

@@ -8,7 +8,7 @@ seeds:
     name: Full Stack QA
     path: playwright
     technologies: [TypeScript, Playwright]
-    description: Probá API, BFF y frontend por separado o en conjunto.
+    description: Probá API, BFF, frontend y contratos OpenAPI con ejemplos locales.
   - id: mobile
     name: Mobile QA
     path: mobile

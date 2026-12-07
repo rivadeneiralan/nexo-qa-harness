@@ -34,6 +34,8 @@ test('el paquete instalado ofrece las plantillas completas y admite otra desde s
     expect(bundled.map(e => e.id)).toEqual(source.map(e => e.id))
     for (const [index, entry] of bundled.entries()) {
       expect(entry.paths.sort()).toEqual(source[index].paths.sort())
+      expect(entry.paths, entry.id).toContain('testing.md')
+      expect(await readFile(join(entry.dir, 'README.md'), 'utf8')).toContain('(testing.md)')
       for (const path of entry.paths)
         expect(await readFile(join(entry.dir, path))).toEqual(await readFile(join(source[index].dir, path)))
     }

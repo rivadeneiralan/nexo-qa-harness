@@ -83,7 +83,9 @@ seeds:
 
 Usá un ID único y estable, un nombre y una ruta relativa al catálogo. Podés agregar tecnologías y una descripción breve. Para actualizar una plantilla, editá sus archivos en ese mismo directorio. Para retirarla de futuras instalaciones, quitá la entrada y su directorio.
 
-Incluí un README con los requisitos y comandos de prueba. Probá el framework en una carpeta limpia y revisá que el contenido sea genérico y apto para publicación. Excluí credenciales, datos de clientes, dependencias instaladas, artefactos de ejecución y recursos internos de Nexo. Usá archivos regulares y nombres compatibles con Windows y Unix. Si la plantilla lleva un `.gitignore`, guardalo como `.gitignore.template`. Nexo lo copia al proyecto con el nombre original, incluso al instalar Nexo desde un tarball.
+Incluí un `README.md` con la instalación y un `testing.md` en la raíz de cada semilla oficial. En `testing.md` explicá qué verifica ese framework, qué caso sirve de ejemplo, cómo ejecutarlo y qué requiere un ambiente o dispositivo. Enlazalo desde el README. Nexo enlaza esa guía desde `.nexo/context/testing.md`, donde el equipo registra lo que verificó en el proyecto. Para plantillas anteriores que sólo traen README, Nexo enlaza ese archivo.
+
+Probá el framework en una carpeta limpia y revisá que el contenido sea genérico y apto para publicación. Excluí credenciales, datos de clientes, dependencias instaladas, artefactos de ejecución y recursos internos de Nexo. Usá archivos regulares y nombres compatibles con Windows y Unix. Si la plantilla lleva un `.gitignore`, guardalo como `.gitignore.template`. Nexo lo copia al proyecto con el nombre original, incluso al instalar Nexo desde un tarball.
 
 Antes de aprobar el cambio, ejecutá `npm test` y `npm pack` en un checkout limpio. Revisá el contenido del tarball, incluidos archivos ocultos, workflows y lockfiles. Instalalo en un directorio temporal con `npm install --prefix CARPETA ARCHIVO.tgz`, ejecutá el `nexo init` de esa instalación y comprobá que la plantilla se materialice con los archivos esperados. Distribuí el cambio mediante el proceso habitual de revisión y release autorizado.
 
