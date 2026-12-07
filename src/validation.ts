@@ -1,9 +1,9 @@
 import { checkBrowserAccess, checkEnvironment, sanitized } from './environment.js'
 import { prepareVariables } from './env-preparation.js'
 import { applyPlan } from './install.js'
-import { localFile } from './native.js'
+import { localFile } from './local-files.js'
 import { readProject } from './project.js'
-import { readInput } from './stories.js'
+import { readInput } from './json-input.js'
 import { workContext } from './work.js'
 
 interface Observation {
@@ -66,6 +66,14 @@ function designCase(id: string, revision: string, criterionIds: string[] | undef
   }
 }
 
+function renderMatrix(current: Scenario[]) {
+  const cell = (s: string) => s.replaceAll('|', '\\|').replaceAll('\n', ' ')
+  return ['| ID | Criterio | Técnica | Datos y pasos | Esperado | Estado |', '|---|---|---|---|---|---|',
+      ...current.map(s => '| ' + [s.id, s.criterion, s.technique ?? '', [s.data, ...s.steps ?? []].filter(Boolean).join(' · '),
+      s.expected || s.question || '', s.attempts.at(-1)?.status ?? (s.question ? 'pendiente de aclaración' : 'preparado')].map(cell).join(' | ') + ' |')].join('\n')
+}
+
+// Aplica la acción al caso de la revisión vigente y conserva el historial de resultados.
 export async function validation(root: string, key: string, action?: string, input: Record<string, unknown> = {}) {
   const project = await readProject(root)
   if (!project) throw new Error('Ejecutá nexo init en este proyecto.')
@@ -77,12 +85,7 @@ export async function validation(root: string, key: string, action?: string, inp
   const scenarios: Scenario[] = raw ? JSON.parse(raw.toString()) : []
   const current = scenarios.filter(s => s.revision === revision)
   if (action === 'matrix') {
-    const cell = (s: string) => s.replaceAll('|', '\\|').replaceAll('\n', ' ')
-    return {
-      matrix: ['| ID | Criterio | Técnica | Datos y pasos | Esperado | Estado |', '|---|---|---|---|---|---|',
-        ...current.map(s => '| ' + [s.id, s.criterion, s.technique ?? '', [s.data, ...s.steps ?? []].filter(Boolean).join(' · '),
-        s.expected || s.question || '', s.attempts.at(-1)?.status ?? (s.question ? 'pendiente de aclaración' : 'preparado')].map(cell).join(' | ') + ' |')].join('\n')
-    }
+    return { matrix: renderMatrix(current) }
   }
   if (!action) return {
     revision, path, history: scenarios.filter(s => s.revision !== revision), previous: scenarios.length - current.length,
@@ -160,6 +163,7 @@ export async function validation(root: string, key: string, action?: string, inp
   return { revision, id, path }
 }
 
+// Valida la acción solicitada antes de interpretar la propuesta de stdin.
 export async function validationCommand(args: string[], root = process.cwd()) {
   const [key, action] = args
   if (!key || args.length > 2 || action && !['preflight', 'import', 'design', 'revise', 'matrix', 'link', 'plan', 'observe', 'block', 'select'].includes(action))

@@ -1,19 +1,12 @@
-import { agentFile } from './agents.js'
-import { catalogPath, catalogUrl, parseCatalog } from './activities.js'
+import { agentFile } from './agent-file.js'
+import { catalogPath, catalogUrl, parseCatalog } from './activity-catalog.js'
 import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { createHash } from 'node:crypto'
-import { pathParts, statIfPresent, type Files } from './install.js'
+import type { Files } from './install.js'
+import { digest, localFile } from './local-files.js'
+import { hosts, type Host } from './hosts.js'
+export { digest, localFile } from './local-files.js'
+export { hosts, type Host } from './hosts.js'
 
-export const hosts = {
-  codex: { instructions: 'AGENTS.md', skills: '.agents/skills' },
-  claude: { instructions: 'CLAUDE.md', skills: '.claude/skills' }
-} as const
-
-export type Host = keyof typeof hosts
-export function digest(data: string | Buffer) {
-  return createHash('sha256').update(data).digest('hex')
-}
 const block = (host: Host) => '<!-- nexo:qa -->\nPara trabajar con Nexo, leé .nexo/hosts/' + host + '.md.\n<!-- /nexo:qa -->\n'
 export const instruction = block('codex')
 const guidance = [
@@ -25,18 +18,7 @@ const guidance = [
   'Contrastá reglas con requisitos y validaciones. Documentá propuestas, correcciones, rechazos y postergaciones en la historia. Solo tras aprobación explícita del QA usá nexo learning confirm o retire con id, topic, text, source, confirmed y shareable. Para cambios indicá la versión aprobada en version.'
 ].join('\n\n')
 
-export async function localFile(root: string, name: string) {
-  const parts = pathParts(name)
-  let path = root
-  for (const [i, part] of parts.entries()) {
-    path = join(path, part)
-    const stat = await statIfPresent(path)
-    if (!stat) return undefined
-    if (i === parts.length - 1 && stat.isFile()) return readFile(path)
-    if (!stat.isDirectory() || i === parts.length - 1) throw new Error('Ruta incompatible: ' + name)
-  }
-}
-
+// Genera en memoria los recursos del host y evita colisiones con skills ajenas.
 export async function nativeFiles(assistants: Host[], mode: string, root?: string, managed: Record<string,string> = {}, pending?: Files) {
   const data = await readFile(catalogUrl)
   const catalog = await parseCatalog(data.toString())
@@ -67,6 +49,7 @@ export async function nativeFiles(assistants: Host[], mode: string, root?: strin
   return files
 }
 
+// Incorpora los recursos al plan conservando las instrucciones existentes del equipo.
 export async function planNative(root: string, assistants: Host[], mode: string, files: Files, originals: Files, hashes: Record<string, string>) {
   for (const [path, content] of await nativeFiles(assistants, mode, root, hashes, files)) {
     const existing = await localFile(root, path)

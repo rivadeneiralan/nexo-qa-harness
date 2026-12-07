@@ -1,7 +1,8 @@
-import { localFile } from './native.js'
+import { localFile } from './local-files.js'
 import { applyPlan, type Files } from './install.js'
 
 export const privateDir = '.nexo/local/'
+// Prepara las exclusiones Git para los datos privados de Nexo.
 export async function privacyPlan(root: string, files: Files, originals: Files) {
   const ignore = '.nexo/.gitignore'
   const existing = await localFile(root,ignore)
@@ -14,6 +15,7 @@ export async function privacyPlan(root: string, files: Files, originals: Files) 
   }
 }
 
+// Incorpora datos locales y su protección al plan pendiente.
 export async function privatePlan(root: string, name: string, value: unknown, files: Files, originals: Files) {
   const ignore = privateDir + '.gitignore'
   const previous = await localFile(root, ignore)
@@ -27,6 +29,7 @@ export async function privatePlan(root: string, name: string, value: unknown, fi
   files.set(path, JSON.stringify(value, null, 2) + '\n')
 }
 
+// Guarda el recurso local junto con sus exclusiones.
 export async function writePrivate(root: string, name: string, value: unknown, expected?: Buffer | null) {
   const files: Files = new Map(), originals: Files = new Map()
   await privatePlan(root, name, value, files, originals)

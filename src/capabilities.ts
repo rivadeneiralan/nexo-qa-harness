@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { readFile } from 'node:fs/promises'
 import { discover } from './discovery.js'
 import { applyPlan, pathParts, statIfPresent, type Files } from './install.js'
-import { localFile } from './native.js'
+import { localFile } from './local-files.js'
 import { readProject } from './project.js'
 import { privateDir, privatePlan } from './private.js'
 import { readRepos, verifyRepo } from './repos.js'
@@ -107,18 +107,20 @@ async function collect(root: string, scope: string, previous?: SourceCache, addi
   return { cache: { index, frameworkKey, framework }, result: { ...framework, capabilities: rows, resources, configuration } }
 }
 
+// Reutiliza el inventario disponible para el alcance solicitado.
 export async function inventory(root: string, scope = 'qa') {
   return (await collect(root, scope)).result
 }
 
 export const cacheName = (scope: string) => scope === 'qa' ? 'sources' : 'sources-' + scope
 
-export async function refreshInventory(qa: string, root = qa, scope = 'qa', additional?: string) {
+// Prepara el relevamiento y sus originales para que setup pueda mostrar los cambios pendientes.
+export async function planInventoryRefresh(qa: string, root = qa, scope = 'qa', additional?: string) {
   const name = cacheName(scope)
   const previous = await localFile(qa, privateDir + name + '.json')
   const { cache, result } = await collect(root, scope, previous && JSON.parse(previous.toString()), additional)
   const project = await readProject(qa)
-  const output = { ...result, integrations: Object.fromEntries(['jira', 'azure'].map(name =>
+  const output = { ...result, integrations: Object.fromEntries((['jira', 'azure'] as const).map(name =>
     [name, project?.config.integrations?.[name] ? 'configurado; verificá acceso en la sesión' : 'no configurado'])) }
   const files: Files = new Map(), originals: Files = new Map()
   const outputName = scope === 'qa' ? 'capabilities' : 'capabilities-' + scope
@@ -130,14 +132,22 @@ export async function refreshInventory(qa: string, root = qa, scope = 'qa', addi
     if (old) originals.set(path, old)
     else originals.delete(path)
   }
-  await applyPlan(qa, files, originals)
-  return { result: output, versions: Object.fromEntries(Object.entries(cache.index.files).map(([path, entry]) => [path, entry.stamp])) }
+  return { files, originals, result: output, versions: Object.fromEntries(Object.entries(cache.index.files).map(([path, entry]) => [path, entry.stamp])) }
 }
 
+// Fuera del wizard el relevamiento guarda directamente las referencias locales.
+export async function refreshInventory(qa: string, root = qa, scope = 'qa', additional?: string) {
+  const { files, originals, result, versions } = await planInventoryRefresh(qa, root, scope, additional)
+  await applyPlan(qa, files, originals)
+  return { result, versions }
+}
+
+// Señala fuentes nuevas, retiradas o con una huella diferente.
 export function changedSources(previous: Record<string, string>, current: Record<string, string>) {
   return [...new Set([...Object.keys(previous), ...Object.keys(current)])].filter(path => previous[path] !== current[path])
 }
 
+// Delimita el relevamiento al proyecto o al clon seleccionado por el QA.
 export async function capabilitiesCommand(args: string[], root = process.cwd()) {
   const project = await readProject(root)
   if (!project) throw new Error('Ejecutá nexo init en este proyecto.')
@@ -161,10 +171,4 @@ export async function capabilitiesCommand(args: string[], root = process.cwd()) 
   }
   if (args.length && !(args.length === 1 && args[0] === 'refresh')) throw new Error('Usá nexo capabilities [refresh] o nexo capabilities repo ID.')
   return JSON.stringify((await refreshInventory(root, root, 'qa', additional)).result, null, 2)
-}
-
-export async function bootstrapSummary(root: string) {
-  const { result } = await refreshInventory(root)
-  return 'Inventario local actualizado en .nexo/local/capabilities.json. Requisitos detectados: ' +
-    (result.configuration.required.join(', ') || 'ninguno por ahora') + '.'
 }

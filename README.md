@@ -103,13 +103,24 @@ El catálogo de plantillas es un repositorio Git externo configurado por tu equi
 
 [Ver utilidades](docs/utilidades.md) · [Configurar Engram y agentes](docs/asistentes.md#memoria-local-con-engram) · [Actividades y subagentes](docs/asistentes.md#actividades-y-subagentes)
 
+## Configuración en el navegador o en la terminal
+
+En una terminal de escritorio, `nexo init` y `nexo setup` abren el configurador en el navegador predeterminado. La dirección local que imprime la terminal sirve durante ese comando. En init, el logo de la terminal permanece visible tres segundos antes de abrir el wizard. Podés recargar la página para retomar la pregunta actual. Revisá el resumen y confirmá los cambios para aplicarlos.
+
+En el paso de repositorios, usá **Explorar carpetas** para abrir el selector de carpetas del sistema y elegir un clon o la carpeta que agrupa varios. En Windows podés elegir una carpeta de WSL desde Linux en el Explorador. En un escritorio Linux, Nexo usa Zenity o KDialog si están disponibles. También podés pegar la ruta. Al integrar un framework existente, Nexo releva los archivos del proyecto.
+
+Usá `nexo init --headless` o `nexo setup --headless` si preferís responder en la terminal. En CI, sesiones remotas y ejecuciones sin escritorio, Nexo usa Clack. Si se pierde la conexión con la página, continuá en la terminal desde la pregunta pendiente.
+
+La tabla inicial muestra qué tenés instalado y qué falta. Necesitás Node compatible, Engram operativo por MCP y al menos uno de los dos asistentes, Codex o Claude Code. Si falta un requisito obligatorio, resolvelo y usá **Volver a analizar las dependencias**. Si elegís Seed, se verifica Git y se obtiene el catálogo elegido. Jira con ACLI requiere la herramienta disponible. La autorización de los asistentes y sus conectores se comprueba desde la sesión correspondiente.
+
 ## Comandos útiles
 
 | Comando | Para qué sirve |
 |---|---|
-| `nexo init` | Preparar un proyecto. |
+| `nexo init [--headless]` | Preparar un proyecto. |
+| `nexo setup [--headless]` | Revisar y cambiar secciones del proyecto. |
 | `nexo configure` | Guardar un catálogo predeterminado. |
-| `nexo doctor` | Comprobar configuración y requisitos. |
+| `nexo doctor [--json] [--verbose]` | Comprobar configuración y requisitos. |
 | `nexo repos configure` | Configurar repositorios del producto y ramas. |
 | `nexo jira configure` | Cambiar sitio y método de lectura de Jira. |
 | `nexo memory enable` | Conectar Engram. |
@@ -120,6 +131,20 @@ El catálogo de plantillas es un repositorio Git externo configurado por tu equi
 | `nexo --help` | Ver todos los comandos. |
 
 [Comandos para historias, auditoría y validación](docs/historias.md#comandos-para-el-trabajo-por-historia)
+
+### Diagnóstico para personas y asistentes
+
+Ejecutá `nexo doctor` para leer el diagnóstico o `nexo doctor --verbose` para ver el detalle de los recursos gestionados. Con `nexo doctor --json`, stdout contiene un único objeto JSON. También podés combinar `--json --verbose`.
+
+| Campo | Significado |
+| --- | --- |
+| `schemaVersion` | Versión del contrato, actualmente `1`. |
+| `nexoVersion` | Versión instalada del CLI. |
+| `initialization` | `initialized`, `not-initialized` o `invalid`. |
+| `status` | `blocked` si hay bloqueos, `needs-action` si hay advertencias con una acción pendiente, u `ok`. |
+| `checks` | Lista de comprobaciones con `id` estable, `status` (`ok`, `warn`, `block` o `not-checked`), `message` y, cuando corresponde, `action`. |
+
+Ambos formatos devuelven código 0 cuando se pudo emitir el diagnóstico, incluso si hay bloqueos. Los errores de invocación o fallos que impiden generar el diagnóstico devuelven 1. Un asistente puede leer `status` y `checks` para explicar qué requiere atención. Las acciones sugeridas quedan a decisión del QA.
 
 ## Actualización
 

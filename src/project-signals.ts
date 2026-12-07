@@ -2,10 +2,11 @@ import { readdir } from 'node:fs/promises'
 import { parseEnv } from 'node:util'
 import { join } from 'node:path'
 import { pathParts, statIfPresent } from './install.js'
-import { localFile } from './native.js'
+import { localFile } from './local-files.js'
 import type { Capability } from './capabilities.js'
 
 export const privateEnv = '.nexo/local/.env'
+// Reconoce nombres de configuración de entorno durante el discovery.
 export function isEnvFile(name: string) {
   if (name === privateEnv) return true
   if (!/^(?:[\w-]+\/)*\.env(?:\.[\w-]+)*$/.test(name) || /\.(?:example|sample|template)$/.test(name)) return false
@@ -54,6 +55,7 @@ function inspect(path: string, code: string): Facts {
   return facts
 }
 
+// Releva requisitos y mecanismos locales preservando los valores privados.
 export async function projectSignals(root: string, previous?: SignalIndex, extra = previous?.extra ?? []) {
   const index: SignalIndex = { files: {}, directories: {}, extra }
   const paths = new Set([...fixed, ...extra.filter(path => !isEnvFile(path))])

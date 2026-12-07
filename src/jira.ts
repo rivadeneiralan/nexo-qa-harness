@@ -1,6 +1,7 @@
+import { requireTool } from './checks.js'
+import { isRecord } from './json-input.js'
 import { spawnSync } from 'node:child_process'
-import { select, text } from '@clack/prompts'
-import { answer } from './ui.js'
+import { terminalWizard, type Wizard } from './wizard.js'
 
 const methods = ['mcp', 'acli', 'mcp-acli'] as const
 type Method = typeof methods[number]
@@ -14,6 +15,7 @@ function origin(raw: string) {
   return url.origin
 }
 
+// Conserva solo el origen HTTPS del tablero elegido.
 export function boardOrigin(raw: string) {
   const url = URL.canParse(raw.trim()) ? new URL(raw.trim()) : undefined
   if (!url || !/^https:\/\//i.test(raw.trim()) || url.protocol !== 'https:' || url.username || url.password)
@@ -21,22 +23,30 @@ export function boardOrigin(raw: string) {
   return url.origin
 }
 
-export async function chooseJira(): Promise<Jira> {
-  const raw = answer(await text({
+// Define el sitio y el método de lectura del proyecto.
+export async function chooseJira(ui: Wizard = terminalWizard, current?: Jira): Promise<Jira> {
+  let previousSite: string | undefined
+  if (current) {
+    try { previousSite = origin(current.instance) } catch { /* Permite corregir un sitio anterior inválido. */ }
+  }
+  const raw = await ui.text({
+    defaultValue: previousSite,
     message: 'Copiá y pegá la URL del tablero de Jira.',
     placeholder: 'https://equipo.atlassian.net/jira/software/projects/QA/boards/1',
     validate: value => {
       try { boardOrigin(value ?? '') } catch (err) { return (err as Error).message }
     }
-  }))
+  })
   const instance = boardOrigin(raw)
-  const method = answer(await select({ message: '¿Cómo querés leer Jira?', options: [
+  const method = await ui.select({ message: '¿Cómo querés leer Jira?', initialValue: current?.method, options: [
     { value: 'mcp', label: 'MCP del asistente' }, { value: 'acli', label: 'ACLI' },
     { value: 'mcp-acli', label: 'MCP con ACLI si el conector no está disponible' }
-  ] as const }))
+  ] as const })
+  if (method === 'acli') await requireTool('acli', ui)
   return { instance, method }
 }
 
+// Conserva el acceso MCP de los proyectos que aún no declaran un método.
 export function methodOf(jira: Jira) {
   origin(jira.instance)
   const method = jira.method ?? 'mcp'
@@ -44,6 +54,7 @@ export function methodOf(jira: Jira) {
   return method
 }
 
+// Traduce los fallos de ACLI a indicaciones que no exponen la salida del proceso.
 export function acli(args: string[]) {
   const p = spawnSync('acli', args, { encoding: 'utf8', timeout: 15000, maxBuffer: 4 * 1024 * 1024,
     windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] })
@@ -58,6 +69,7 @@ export function acli(args: string[]) {
   return p.stdout
 }
 
+// Verifica la cuenta y el sitio activos antes de usar ACLI.
 export function checkSession(jira: Jira, run = acli) {
   const status = run(['jira', 'auth', 'status'])
   const sites = [...status.matchAll(/^[ \t]*Site:[ \t]*(\S+)[ \t]*\r?$/gmi)]
@@ -71,6 +83,7 @@ export function checkSession(jira: Jira, run = acli) {
   return accounts[0][1].toLowerCase()
 }
 
+// Contrasta la identidad solicitada y la sesión antes y después de leer el ticket.
 export function readJira(jira: Jira, key: string, reason?: string, run = acli) {
   const method = methodOf(jira)
   if (!(method === 'acli' && reason === undefined || method === 'mcp-acli' && reason === 'mcp-unavailable'))
@@ -78,9 +91,9 @@ export function readJira(jira: Jira, key: string, reason?: string, run = acli) {
   if (!/^[A-Z][A-Z0-9_]*-[1-9]\d*$/.test(key)) throw new Error('Indicá la clave de Jira, por ejemplo QA-123.')
   const account = checkSession(jira, run)
   const output = run(['jira', 'workitem', 'view', key, '--fields', '*all', '--json'])
-  let issue
+  let issue: unknown
   try { issue = JSON.parse(output) } catch { throw new Error('ACLI devolvió JSON inválido.') }
-  if (issue?.key !== key || !issue.fields || typeof issue.fields !== 'object' || Array.isArray(issue.fields))
+  if (!isRecord(issue) || issue.key !== key || !isRecord(issue.fields))
     throw new Error('La respuesta de Jira no coincide con la historia solicitada.')
   // ACLI usa la sesión activa y el campo self puede apuntar a un servicio interno.
   if (checkSession(jira, run) !== account)

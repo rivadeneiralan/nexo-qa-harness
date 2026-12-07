@@ -1,3 +1,4 @@
+// Oculta datos sensibles antes de exponer texto fuera de su fuente.
 export function redact(text: string) {
   return text.replace(/(https?:\/\/)[^\s/@]+(?::[^\s/@]*)?@/gi, '$1')
     .replace(/(https?:\/\/[^\s?#]+)[?#][^\s)]+/gi, '$1')

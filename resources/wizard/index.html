@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Configurar Nexo</title>
+  <link rel="stylesheet" href="/wizard.css">
+  <script type="module" src="/wizard.js"></script>
+</head>
+<body>
+<header><img src="/logo.jpg" alt="Nexo"><span>Configurador local</span></header>
+<main>
+  <aside><code id="command">nexo</code><h1>Configuración</h1><p id="step" role="status">Conectando…</p></aside>
+  <section aria-labelledby="title">
+    <h2 id="title" tabindex="-1">Abriendo el configurador…</h2>
+    <div id="notes"></div>
+    <form id="form">
+      <div id="fields"></div>
+      <p id="feedback" role="status"></p>
+      <footer hidden><button type="button" id="cancel">Cancelar</button><button id="next" type="submit">Continuar</button></footer>
+    </form>
+    <pre id="result"></pre>
+  </section>
+</main>
+</body>
+</html>

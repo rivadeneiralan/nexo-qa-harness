@@ -1,11 +1,11 @@
 import { validation } from './validation.js'
 import { acli, checkSession, readJira } from './jira.js'
 import { applyPlan } from './install.js'
-import { digest, localFile } from './native.js'
+import { digest, localFile } from './local-files.js'
 import { readProject } from './project.js'
 import { workContext } from './work.js'
 import { localRedactor } from './environment.js'
-import { readInput } from './stories.js'
+import { readInput } from './json-input.js'
 
 interface IssueResult { draft?: Record<string, string>; status?: string; approval?: string; key?: string; target?: string; pending?: string[] }
 
@@ -23,11 +23,12 @@ function checkIssueOptions(draft: Record<string, string>, project: string, story
   if (pending.length) return { draft, status: 'revisá posibles duplicados', pending }
 }
 
+// Comprueba revisión y permisos en cada paso del reporte vinculado.
 export async function issueStep(root: string, key: string, action: string, input: Record<string, unknown>, run = acli): Promise<IssueResult> {
   const context = await workContext(root, key)
   const snapshot = JSON.parse((await localFile(root, context.references[0]))!.toString())
   const jira = (await readProject(root))?.config.integrations?.jira
-  if (!jira || snapshot.identity[0] !== 'jira' || snapshot.identity[1] !== jira.instance) throw new Error('Elegí la historia de la instancia Jira configurada.')
+  if (!jira?.instance || snapshot.identity[0] !== 'jira' || snapshot.identity[1] !== jira.instance) throw new Error('Elegí la historia de la instancia Jira configurada.')
   const story = String(snapshot.story.id)
   const dir = '.nexo/stories/' + context.key + '/issues/'
   if (action === 'draft') {
@@ -104,6 +105,7 @@ export async function issueStep(root: string, key: string, action: string, input
   throw new Error('Usá draft, release o verify para ese borrador.')
 }
 
+// Recibe el borrador o la confirmación para el paso de reporte solicitado.
 export async function issueCommand(args: string[], root = process.cwd()) {
   if (args.length !== 2 || !['draft', 'release', 'verify'].includes(args[1])) throw new Error('Usá nexo issue CLAVE draft|release|verify con JSON por stdin.')
   return JSON.stringify(await issueStep(root, args[0], args[1], await readInput()), null, 2)

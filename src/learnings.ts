@@ -2,13 +2,13 @@ import { tmpdir } from 'node:os'
 import { isDeepStrictEqual } from 'node:util'
 import { join } from 'node:path'
 import { withProjectLock, statIfPresent } from './install.js'
-import { digest, localFile } from './native.js'
+import { digest, localFile } from './local-files.js'
 import { localRedactor } from './environment.js'
-import { readInput } from './stories.js'
+import { readInput } from './json-input.js'
 import { readProject } from './project.js'
 import { writePrivate } from './private.js'
 import { release, withEngram } from './engram-mcp.js'
-import { memoryPlan } from './memory.js'
+import { memoryPlan } from './memory-plan.js'
 import { findRule, relatedRules, saveRule, validTopic, type Fact } from './engram-rules.js'
 
 const path = '.nexo/context/reglas.json'
@@ -41,7 +41,8 @@ async function checkedFact(root: string, input: Record<string, unknown>, migrati
   return { fact: { id, topic, text, source, fingerprint }, current }
 }
 
-async function migrationPending(root: string, project: string) {
+// Detecta si la conexión vigente todavía necesita importar las reglas locales.
+export async function migrationPending(root: string, project: string) {
   const record = await localFile(root, receipt)
   if (record) {
     if (JSON.parse(record.toString()).project !== project) throw new Error('La migración pertenece a otro proyecto. Revisá su identidad.')
@@ -50,6 +51,7 @@ async function migrationPending(root: string, project: string) {
   return Boolean(await statIfPresent(join(root, path)))
 }
 
+// Verifica las reglas originales y deja constancia solo después de migrarlas.
 export async function migrateKnowledge(root: string) {
   const project = await projectScope(root)
   if (!await migrationPending(root, project)) return
@@ -92,11 +94,13 @@ async function ready(root: string) {
   return project
 }
 
+// Comprueba que el ámbito de memoria esté listo para usar en esta historia.
 export async function verifyKnowledge(root: string) {
   const project = await ready(root)
   await withEngram(root, project, async () => {})
 }
 
+// Registra una versión aprobada por el QA con referencia a su fuente local.
 export async function learn(root: string, input: Record<string, unknown>, retire = false) {
   if (input.confirmed !== true || input.shareable !== true) throw new Error('Confirmá con el QA el cambio y que la regla es compartible.')
   const { fact } = await checkedFact(root, input)
@@ -112,6 +116,7 @@ export async function learn(root: string, input: Record<string, unknown>, retire
   }), 'knowledge-' + digest(project))
 }
 
+// Recupera antecedentes por tema e indica si su fuente sigue vigente.
 export async function recall(root: string, topics: string[]) {
   const project = await ready(root)
   const rules = await withEngram(root, project, call => relatedRules(call, project, topics.slice(0, 12)))
@@ -124,6 +129,7 @@ export async function recall(root: string, topics: string[]) {
   }))
 }
 
+// Delimita la consulta o modificación de reglas según la acción pedida.
 export async function learningCommand(args: string[], root = process.cwd()) {
   if (args[0] === 'show' && args.length === 2 && validTopic(args[1])) {
     const project = await ready(root)
