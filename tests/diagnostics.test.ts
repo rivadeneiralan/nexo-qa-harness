@@ -32,6 +32,26 @@ test('clasifica Node y los ejecutables según el alcance elegido', () => {
   expect(toolCheck('acli', true).status).toBe('block')
 })
 
+test.each([false, true])('Seed sin Git solo bloquea si se elige inicializarlo · %s', async createGit => {
+  binaries('3.7.2', ['git'])
+  const root = await mkdtemp(join(tmpdir(), 'nexo-sin-git-'))
+  const answers = ['seed', ['codex'], 'pytest', 'current', createGit ? 'git' : 'current',
+    ...(createGit ? ['cancel'] : [[], '', true])]
+  try {
+    const result = init(root, wizard({ note() {}, async ask() { return answers.shift() } }))
+    if (createGit) {
+      await expect(result).rejects.toThrow('cancelada')
+      expect(await readdir(root)).toEqual([])
+    } else {
+      await expect(result).resolves.toContain('Nexo está listo')
+      expect(await readdir(root)).toContain('pytest.ini')
+      const report = await diagnose('test', root)
+      expect(report.checks.find(c => c.id === 'tool.git')?.status).not.toBe('block')
+    }
+    expect(answers).toEqual([])
+  } finally { await rm(root, { recursive: true, force: true }) }
+})
+
 test.each([
   { absent: ['claude'], available: ['codex'], message: 'Podés trabajar con Codex.' },
   { absent: ['codex'], available: ['claude'], message: 'Podés trabajar con Claude Code.' },
@@ -74,6 +94,8 @@ test('doctor produce JSON y texto sin datos privados con proyectos nuevos, invá
   try {
     const fresh = JSON.parse(await run(['doctor', '--json']))
     expect(fresh).toMatchObject({ schemaVersion: 1, initialization: 'not-initialized', status: 'needs-action' })
+    expect(fresh.checks).toContainEqual(expect.objectContaining({ id: 'seed.catalog', status: 'ok' }))
+    expect(await run(['doctor'])).toContain('Catálogo oficial disponible')
     expect(await readdir(root)).toEqual([])
     await writeFile(join(root,'.env'), 'API_TOKEN=' + secret)
     await mkdir(join(root,'.nexo'))

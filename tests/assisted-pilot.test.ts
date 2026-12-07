@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
 import { promisify } from 'node:util'
 import { execFile, execFileSync, spawn } from 'node:child_process'
-import { mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises'
+import { appendFile, mkdtemp, mkdir, writeFile, readFile, rm } from 'node:fs/promises'
 import { basename, join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { tmpdir } from 'node:os'
@@ -37,18 +37,13 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
   const key = 'QA-123', site = 'https://piloto.example'
   try {
     await mkdir(join(root, '.agents/skills/test-design'), { recursive: true })
-    const catalog = join(temp, 'plantillas')
-    const framework = mode === 'seed' ? join(catalog, 'node') : root
-    await mkdir(join(framework, 'tests/helpers'), { recursive: true })
+    await mkdir(join(root, 'tests/helpers'), { recursive: true })
     await mkdir(clones)
     await writeFile(join(root, '.agents/skills/test-design/SKILL.md'), 'Skill propia')
-    await writeFile(join(framework, 'package.json'), JSON.stringify({ scripts: { 'test:catalogo': 'node --env-file=.env tests/reporter.mjs' } }))
-    await writeFile(join(framework, '.env.example'), 'QA_CATALOGO=\nQA_TOKEN=\n')
-    await writeFile(join(framework, '.gitignore'), '/.env\n')
-    if (mode === 'seed') {
-      await writeFile(join(catalog, 'catalog.yaml'), 'seeds: [{id: node, name: Catálogo local, path: node}]')
-    }
-    await writeFile(join(framework, 'tests/helpers/catalog-client.mjs'), "import {readFileSync} from 'node:fs'; export function price() { if (!process.env.QA_TOKEN || !process.env.QA_CATALOGO) throw Error('Falta conexión'); return JSON.parse(readFileSync(process.env.QA_CATALOGO)).price; }")
+    await writeFile(join(root, 'package.json'), JSON.stringify({ scripts: { 'test:catalogo': 'node --env-file=.env tests/reporter.mjs' } }))
+    await writeFile(join(root, '.env.example'), 'QA_CATALOGO=\nQA_TOKEN=\n')
+    if (mode !== 'seed') await writeFile(join(root, '.gitignore'), '/.env\n')
+    await writeFile(join(root, 'tests/helpers/catalog-client.mjs'), "import {readFileSync} from 'node:fs'; export function price() { if (!process.env.QA_TOKEN || !process.env.QA_CATALOGO) throw Error('Falta conexión'); return JSON.parse(readFileSync(process.env.QA_CATALOGO)).price; }")
     const bases: Record<string, string> = {}
     for (const name of ['api', 'web']) {
       git(temp, 'init', '-qb', 'qa', name)
@@ -62,8 +57,7 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
     }
     const modeSteps: [string, string][] = []
     if (mode === 'seed') {
-      git(catalog, 'init', '-q'); git(catalog, 'add', '.'); git(catalog, 'commit', '-qm', 'Plantilla QA')
-      modeSteps.push(['URL Git', pathToFileURL(catalog).href + '\r'], ['rama, tag', '\r'], ['¿Qué plantilla', '\r'],
+      modeSteps.push(['¿Qué plantilla', '\r'],
         ['¿Dónde querés preparar', '\r'], ['¿Querés inicializar Git', '\r'])
     }
     await wizard(root, 'init', [
@@ -71,6 +65,7 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
       ['¿Qué integraciones', ' \r'], ['URL del tablero', site + '\r'], ['¿Cómo querés leer', '\r'],
       ['¿Dónde tenés clonados', clones + '\r'], ['¿Querés agregar otra', '\r'], ['¿Querés aplicar', 'y\r']
     ])
+    if (mode === 'seed') await appendFile(join(root, '.gitignore'), '\n/.env\n')
     git(root, 'init', '-q')
     const initial = JSON.parse(await readFile(join(root, '.nexo/local/capabilities.json'), 'utf8'))
     expect(initial.configuration.loaders).toEqual(['.env'])
@@ -149,7 +144,7 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
     expect(git(root, 'check-ignore', '.env')).toBe('.env')
     await writeFile(join(root, '.env'), prepared.replace('QA_CATALOGO=', 'QA_CATALOGO=' + JSON.stringify(api.replaceAll('\\', '/'))))
     expect(() => json(['validate', key, 'preflight'], { ...preflight, accessState: 'denegado' })).toThrow('denegado')
-    expect(json(['capabilities']).configuration.missing).toEqual([])
+    expect(json(['capabilities']).configuration.missing).toEqual(mode === 'seed' ? ['QA_API_URL'] : [])
     event('cliente', 'bloqueo', 'resuelto', 'Cliente disponible.', 'Ejecutar C1 y C2')
     const environment = 'local'
     await writeFile(join(root, 'tests/reporter.mjs'), "import {price} from './helpers/catalog-client.mjs'; import {readFileSync} from 'node:fs'; const displayed=JSON.parse(readFileSync(process.env.QA_CATALOGO))[JSON.parse(readFileSync(process.argv[2])).field]; console.log(JSON.stringify([price(),displayed].map((value,i)=>({id:'C'+(i+1),status:value===12?'PASS':'FAIL',observed:String(value),evidence:'reporter local '+i}))));")
@@ -196,7 +191,6 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
 test('Seed sin login conserva la matriz durante la autenticación directa del QA', async () => {
   const temp = await mkdtemp(join(tmpdir(), 'nexo-seed-web-'))
   const root = join(temp, 'project')
-  const catalog = join(temp, 'catalog')
   const key = 'QA-40'
   const session = 'nexo_fixture_session=solo-local'
   const server = createServer((request, response) => {
@@ -215,13 +209,9 @@ test('Seed sin login conserva la matriz durante la autenticación directa del QA
     { encoding:'utf8',timeout:20000,windowsHide:true })).stdout
   try {
     await mkdir(root)
-    await mkdir(join(catalog,'node'),{recursive:true})
-    await writeFile(join(catalog,'catalog.yaml'),'seeds: [{id: node, name: Node QA, path: node}]')
-    await writeFile(join(catalog,'node/precio.mjs'),'console.log(12)')
-    const git = (...args:string[]) => execFileSync('git',['-c','user.name=QA','-c','user.email=qa@example.invalid',...args],{cwd:catalog})
-    git('init','-q'); git('add','.'); git('commit','-qm','Semilla funcional')
+    await writeFile(join(root,'precio.mjs'),'console.log(12)')
     await wizard(root,'init',[
-      ['¿Cómo querés trabajar','\r'],['¿Con qué asistentes',' \r'],['URL Git',pathToFileURL(catalog).href+'\r'],['rama, tag','\r'],
+      ['¿Cómo querés trabajar','\r'],['¿Con qué asistentes',' \r'],
       ['¿Qué plantilla','\r'],['¿Dónde querés preparar','\r'],['¿Querés inicializar Git','\r'],['¿Qué integraciones','\r'],['¿Dónde tenés clonados','\r'],['¿Querés aplicar','y\r']
     ])
     await writeFile(join(root,key+'.md'),'# Consulta de precio\n## Criterios de aceptación\n- El precio es 12.')

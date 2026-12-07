@@ -10,7 +10,7 @@ Usá Codex o Claude Code con tu sesión habitual, sin contratar otro servicio de
 
 ### 1. Instalá Nexo
 
-Necesitás npm, Codex o Claude Code y una versión compatible de Node.js. Podés usar Node 20 desde 20.19.0, Node 22 desde 22.12.0 o Node 24 en adelante. Para usar plantillas o consultar repositorios del producto, también necesitás Git.
+Necesitás npm, Codex o Claude Code y una versión compatible de Node.js. Podés usar Node 20 desde 20.19.0, Node 22 desde 22.12.0 o Node 24 en adelante. Necesitás Git si elegís inicializar un repositorio o consultar clones del producto.
 
 Para instalar la versión del canal beta, ejecutá:
 
@@ -90,9 +90,9 @@ Podés comenzar por la actividad que necesites y retomar una historia en otra se
 
 Full Stack QA funciona con Node 20.19.5. La plantilla Mobile QA usa Node 24 para ejecutar sus pruebas TypeScript directamente.
 
-El catálogo de plantillas es un repositorio Git externo configurado por tu equipo. Estas son referencias listas para preparar un catálogo propio. Nexo materializa la plantilla sin su historial Git; después el framework pertenece a tu proyecto.
+Las tres plantillas vienen incluidas con Nexo. Elegí una en el wizard, confirmá el destino y seguí el README del framework para instalar sus dependencias. El proyecto queda bajo control de tu equipo.
 
-[Preparar o cambiar un catálogo](docs/mantenimiento.md#catálogo-de-plantillas) · [Ver catálogo de ejemplo](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/catalog.yaml)
+[Mantener el catálogo oficial](docs/mantenimiento.md#catálogo-de-plantillas) · [Ver catálogo oficial](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/catalog.yaml)
 
 ## Herramientas, memoria y agentes
 
@@ -111,7 +111,7 @@ En el paso de repositorios, usá **Explorar carpetas** para abrir el selector de
 
 Usá `nexo init --headless` o `nexo setup --headless` si preferís responder en la terminal. En CI, sesiones remotas y ejecuciones sin escritorio, Nexo usa Clack. Si se pierde la conexión con la página, continuá en la terminal desde la pregunta pendiente.
 
-La tabla inicial muestra qué tenés instalado y qué falta. Necesitás Node compatible, Engram operativo por MCP y al menos uno de los dos asistentes, Codex o Claude Code. Si falta un requisito obligatorio, resolvelo y usá **Volver a analizar las dependencias**. Si elegís Seed, se verifica Git y se obtiene el catálogo elegido. Jira con ACLI requiere la herramienta disponible. La autorización de los asistentes y sus conectores se comprueba desde la sesión correspondiente.
+La tabla inicial muestra qué tenés instalado y qué falta. Necesitás Node compatible, Engram operativo por MCP y al menos uno de los dos asistentes, Codex o Claude Code. Si falta un requisito obligatorio, resolvelo y usá **Volver a analizar las dependencias**. También podés ver si el catálogo incluido está disponible. Jira con ACLI requiere la herramienta disponible. La autorización de los asistentes y sus conectores se comprueba desde la sesión correspondiente.
 
 ## Comandos útiles
 
@@ -119,7 +119,6 @@ La tabla inicial muestra qué tenés instalado y qué falta. Necesitás Node com
 |---|---|
 | `nexo init [--headless]` | Preparar un proyecto. |
 | `nexo setup [--headless]` | Revisar y cambiar secciones del proyecto. |
-| `nexo configure` | Guardar un catálogo predeterminado. |
 | `nexo doctor [--json] [--verbose]` | Comprobar configuración y requisitos. |
 | `nexo repos configure` | Configurar repositorios del producto y ramas. |
 | `nexo jira configure` | Cambiar sitio y método de lectura de Jira. |
