@@ -1,5 +1,5 @@
-import { join } from 'node:path'
-import { statIfPresent } from './install.js'
+import { frameworkInventory } from './capabilities.js'
+import { hostPreferences } from './hosts.js'
 import { withEngram } from './engram-mcp.js'
 import { contextCheck } from './context.js'
 import { utilityChecks } from './utilities.js'
@@ -112,9 +112,14 @@ export async function diagnose(version: string, root = process.cwd(), verbose = 
       checks.push({ id: 'context.' + name, status: exists ? 'ok' : 'warn', message: path + (exists ? ' disponible' : ' ausente o ilegible'),
         action: exists ? undefined : 'Revisá los documentos de contexto del proyecto.' })
     }
-    if ((await statIfPresent(join(root, '.nexo/hosts')).catch(() => undefined))?.isDirectory() &&
-        (await statIfPresent(join(root, '.nexo/hosts/local.md')).catch(() => undefined))?.isFile())
-      checks.push({ id: 'hosts.preferences', status: 'ok', message: 'Preferencias operativas disponibles en .nexo/hosts/local.md.' })
+    try {
+      if (await hostPreferences(root)) {
+        checks.push({ id: 'hosts.preferences', status: 'ok', message: 'Preferencias operativas disponibles en .nexo/hosts/local.md.' })
+      } else if ((await frameworkInventory(root, 'qa')).capabilities.some(row => row.capability === 'web' && row.status === 'detectado')) {
+        checks.push({ id: 'hosts.preferences', status: 'warn', message: 'Detectamos pruebas web sin una preferencia de runner visible.',
+          action: 'Definí el runner visible del equipo en .nexo/hosts/local.md (comando, proyecto y sesión) para validar frontend sin navegador nativo.' })
+      }
+    } catch { checks.push(unchecked('hosts.preferences', 'No pudimos comprobar las preferencias del host y las capacidades web.')) }
     checks.push(...jiraChecks(config), unchecked('integration.azure', config.integrations?.azure ? 'Azure seleccionado. Acceso remoto sin comprobar.' : 'Azure sin seleccionar.'))
     checks.push(await registration(root, config, engram.version), unchecked('memory.host', 'Verificá mem_current_project desde el asistente autorizado.'))
     checks.push(await inventoryCheck(root))

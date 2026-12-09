@@ -1,9 +1,20 @@
+import { join } from 'node:path'
+import { statIfPresent } from './install.js'
+
 export const hosts = {
   codex: { instructions: 'AGENTS.md', skills: '.agents/skills' },
   claude: { instructions: 'CLAUDE.md', skills: '.claude/skills' }
 } as const
 
 export type Host = keyof typeof hosts
+
+// Ambos hosts consultan la misma preferencia sin leer ni copiar su contenido.
+export async function hostPreferences(root: string) {
+  const path = '.nexo/hosts/local.md'
+  if ((await statIfPresent(join(root, '.nexo/hosts')))?.isDirectory() &&
+      (await statIfPresent(join(root, path)))?.isFile()) return path
+  return null
+}
 
 // Un único nodo HTML conserva su contenido con proseWrap y cualquier final de línea.
 export const instructionBlock = (host: Host) =>

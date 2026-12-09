@@ -51,7 +51,7 @@ Empezá con tu clave. En la primera auditoría el asistente completa el contexto
 
 > Auditar QA-123
 
-Acordá los criterios y la matriz con el asistente. Nexo contrasta los cambios de los componentes seleccionados y registra lo observado en las pruebas autorizadas. Podés pedir «Retomá QA-123», elegir casos para automatizar, seguir en Chrome o revisar un borrador de issue.
+Acordá los criterios y la matriz con el asistente. Nexo contrasta los cambios de los componentes seleccionados y registra lo observado en las pruebas autorizadas. Podés pedir «Retomá QA-123», elegir casos para automatizar, revisar un borrador de issue o seguir en Chrome si queda frontend. Si la sesión carece de navegador nativo, el asistente te ofrece el runner visible del proyecto con el comando concreto.
 
 Para cambiar asistentes, repositorios, integraciones o ambientes más adelante, ejecutá `nexo setup`.
 
@@ -80,6 +80,20 @@ No necesitás memorizar todos los comandos. Pedile al asistente una actividad y 
 Podés comenzar por la actividad que necesites y retomar una historia en otra sesión. Nexo distingue los hallazgos del análisis de código de los resultados PASS y FAIL observados durante una ejecución. Los casos no ejecutados quedan pendientes o bloqueados.
 
 [Guía del flujo de trabajo y cómo retomar una historia](docs/historias.md#trabajá-una-historia)
+
+### Validación visible
+
+En `.nexo/hosts/local.md` podés dejar el comando, el proyecto y la sesión que usa tu equipo. Codex y Claude Code consultan ese archivo primero cuando falta el navegador nativo. Sin esa preferencia, `nexo utilities for web` identifica los scripts visibles y, si detecta `@playwright/test`, propone `npx playwright test --headed --workers=1 --retries=0`.
+
+Ejemplo para un equipo que usa Bash o WSL y tiene un script `test:chrome`:
+
+```markdown
+## Validación visible
+
+Sin navegador nativo, usar: ENV_NAME=dev npm run test:chrome -- tests/playwright/ARCHIVO.spec.ts
+Proyecto Playwright: tests/playwright. Sesión: helper del proyecto con el rol del caso.
+No usar headless ni capturar traces con credenciales.
+```
 
 ## Plantillas de automatización
 

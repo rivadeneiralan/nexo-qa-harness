@@ -27,10 +27,12 @@ async function manifestText(root: string, name: string) {
   return info?.isFile() && info.size <= 512 * 1024 ? readFile(path, 'utf8') : undefined
 }
 
-async function frameworkInventory(root: string, scope: string) {
+type RunnerScript = { name: string; visible: boolean }
+
+export async function frameworkInventory(root: string, scope: string) {
   const evidence = new Map<Capability, Set<string>>(capabilities.map(c => [c, new Set()]))
   const add = (c: Capability, source: string) => evidence.get(c)!.add(source)
-  const scripts: string[] = [], warnings: string[] = []
+  const scripts: RunnerScript[] = [], warnings: string[] = []
   const js = await manifestText(root, 'package.json')
   if (js) {
     try {
@@ -38,7 +40,11 @@ async function frameworkInventory(root: string, scope: string) {
       const deps = { ...doc.dependencies, ...doc.devDependencies }
       for (const key of capabilities) for (const name of packages[key] ?? [])
         if (Object.hasOwn(deps, name)) add(key, 'package.json · ' + name)
-      scripts.push(...Object.keys(doc.scripts ?? {}).filter(s => /^[\w:-]{1,80}$/.test(s) && /test|e2e|fixture|mock|seed|a11y/i.test(s)))
+      for (const [name, command] of Object.entries(doc.scripts ?? {})) {
+        if (typeof command !== 'string' || !/^[\w:-]{1,80}$/.test(name) || !/test|e2e|fixture|mock|seed|a11y|chrome|browser|headed|visible|ui/i.test(name)) continue
+        const visible = /(?:^|\s)--(?:headed|ui)(?=\s|$)|\bheadless\s*[:=]\s*false\b/.test(command)
+        scripts.push({ name, visible })
+      }
     } catch { warnings.push('Revisá el formato de package.json.') }
   }
   for (const file of ['requirements.txt', 'pyproject.toml']) {
@@ -78,7 +84,7 @@ const frameworkFiles = ['package.json', 'requirements.txt', 'pyproject.toml', 'p
 interface SourceCache {
   index: SignalIndex
   frameworkKey: string
-  framework: Awaited<ReturnType<typeof frameworkInventory>>
+  framework: Omit<Awaited<ReturnType<typeof frameworkInventory>>, 'scripts'> & { scripts: (RunnerScript | string)[] }
 }
 
 async function collect(root: string, scope: string, previous?: SourceCache, additional?: string) {
@@ -91,7 +97,8 @@ async function collect(root: string, scope: string, previous?: SourceCache, addi
     const info = await statIfPresent(join(root, path))
     return !!info && !info.isSymbolicLink()
   }))
-  const frameworkKey = JSON.stringify(structure)
+  // El nuevo formato requiere releer el manifest aunque su huella siga igual.
+  const frameworkKey = 'scripts-v2:' + JSON.stringify(structure)
   const framework = previous?.frameworkKey === frameworkKey ? previous.framework : await frameworkInventory(root, scope)
   if (framework.warnings.includes('Revisá el formato de package.json.') && previous) {
     framework.scripts = previous.framework.scripts
@@ -104,7 +111,8 @@ async function collect(root: string, scope: string, previous?: SourceCache, addi
     if (!row.sources.includes(path)) row.sources.push(path)
     if (row.status === 'sin indicios') row.status = 'detectado'
   }
-  return { cache: { index, frameworkKey, framework }, result: { ...framework, capabilities: rows, resources, configuration } }
+  const scripts = framework.scripts.map(script => typeof script === 'string' ? { name: script, visible: false } : script)
+  return { cache: { index, frameworkKey, framework: { ...framework, scripts } }, result: { ...framework, scripts, capabilities: rows, resources, configuration } }
 }
 
 // Reutiliza el inventario disponible para el alcance solicitado.
