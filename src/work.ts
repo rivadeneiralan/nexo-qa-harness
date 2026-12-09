@@ -7,7 +7,7 @@ import { isOpen, progress, progressUpdate } from './progress.js'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathParts, statIfPresent } from './install.js'
-import { readJira } from './jira.js'
+import { readProjectJira } from './jira-auth.js'
 import { digest, localFile } from './local-files.js'
 import { applyPlan, type Files } from './install.js'
 import { readProject } from './project.js'
@@ -306,7 +306,7 @@ export async function startStory(root: string, args: string[]) {
   const azure = project.config.integrations?.azure
   if (provider === 'jira' ? !jira?.instance : !azure) throw new Error('La integración no está configurada en el proyecto.')
   const raw: Record<string, unknown> = provider === 'jira' && jira?.instance && (direct || jira.method === 'acli')
-    ? readJira(jira, id, args[2] === 'mcp-unavailable' ? args[2] : undefined) : await readInput()
+    ? await readProjectJira(root, jira, id, args[2] === 'mcp-unavailable' ? args[2] : undefined) : await readInput()
   const story = remoteStory(provider, raw)
   if (story.id !== id) throw new Error('La clave recibida difiere de la solicitada.')
   const url = story.url && URL.canParse(story.url) ? new URL(story.url) : undefined

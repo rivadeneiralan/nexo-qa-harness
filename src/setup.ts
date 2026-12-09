@@ -1,3 +1,4 @@
+import { formatterPlan } from './formatter.js'
 import { requireTool } from './checks.js'
 import { migrateKnowledge, migrationPending } from './learnings.js'
 import { planInventoryRefresh, refreshInventory } from './capabilities.js'
@@ -7,10 +8,9 @@ import { isDeepStrictEqual } from 'node:util'
 import { applyPlan, type Files } from './install.js'
 import { type ProjectConfig, configName, manifest, manifestName, readManifest, readProject } from './project.js'
 import { digest, localFile } from './local-files.js'
-import { hosts, type Host } from './hosts.js'
+import { hosts, managedPart, type Host } from './hosts.js'
 import { nativeFiles, planNative } from './native.js'
-import { managedPart } from './update.js'
-import { privacyPlan, privatePlan } from './private.js'
+import { privacyPlan, privatePlan, setupRecords } from './private.js'
 import { wizardInventory } from './repo-inventory.js'
 import { readRepos } from './repos.js'
 import { chooseIntegrations } from './stories.js'
@@ -29,9 +29,15 @@ async function planHostChanges(root: string, config: ProjectConfig, previous: Ho
       const old = await localFile(root, name)
       const part = old && managedPart(name, old)
       if (!old || !part || digest(part) !== hashes[name]) throw new Error('Revisá el recurso modificado antes de quitar el asistente: ' + name)
-      if (name === hosts[host].instructions && old.length !== part.length) {
-        originals.set(name, old)
-        files.set(name, old.toString().replace(part.toString(), ''))
+      if (name === hosts[host].instructions) {
+        const start = old.indexOf(part)
+        const tail = old.subarray(start + part.length)
+        const newline = part.at(-1) === 10 ? 0 : tail[0] === 13 && tail[1] === 10 ? 2 : tail[0] === 10 ? 1 : 0
+        const own = Buffer.concat([old.subarray(0, start), tail.subarray(newline)])
+        if (own.length) {
+          originals.set(name, old)
+          files.set(name, own)
+        } else removals.set(name, old)
       } else removals.set(name, old)
       delete hashes[name]
     }
@@ -39,6 +45,7 @@ async function planHostChanges(root: string, config: ProjectConfig, previous: Ho
   await planNative(root, config.assistants, config.mode, files, originals, hashes, config.delegation, refreshAgents)
   files.set(manifestName, manifest(hashes))
   originals.set(manifestName, installed.raw)
+  return hashes
 }
 
 // Prepara cambios en las secciones elegidas y conserva las demás.
@@ -75,8 +82,8 @@ export async function setup(root = process.cwd(), ui: Wizard = terminalWizard) {
       options: [{ value: 'auto', label: 'Usar los disparadores del catálogo' }, { value: 'off', label: 'Trabajar en la sesión principal' }] })
   }
   const changedDelegation = config.delegation !== before.delegation
-  if (sections.includes('hosts') || changedDelegation)
-    await planHostChanges(root, config, previous, files, originals, removals, changedDelegation)
+  const hashes = sections.includes('hosts') || changedDelegation
+    ? await planHostChanges(root, config, previous, files, originals, removals, changedDelegation) : undefined
   if (config.assistants.some(host => !availableHosts.includes(host)))
     throw new Error('Falta un asistente configurado. Instalalo o elegí la sección Asistentes en nexo setup.')
   if (sections.includes('integrations')) {
@@ -94,7 +101,7 @@ export async function setup(root = process.cwd(), ui: Wizard = terminalWizard) {
       message: '¿Qué utilidades querés habilitar?', required: false, initialValues: enabled,
       options: Object.entries(utilities).map(([value, u]) => ({ value, label: value, hint: u.purpose }))
     })
-    await privatePlan(root, 'utilities', ids, files, originals)
+    await privatePlan(root, setupRecords.utilities, ids, files, originals)
   }
   if (sections.includes('environments')) {
     const list: { name: string; scope: string; window: string }[] = []
@@ -108,8 +115,9 @@ export async function setup(root = process.cwd(), ui: Wizard = terminalWizard) {
       if (!scope.trim() || window && !/^([01]\d|2[0-3]):[0-5]\d-([01]\d|2[0-3]):[0-5]\d$/.test(window)) throw new Error('Revisá el alcance y el horario UTC.')
       list.push({ name, scope, window })
     }
-    await privatePlan(root, 'environments', list, files, originals)
+    await privatePlan(root, setupRecords.environments, list, files, originals)
   }
+  await formatterPlan(root, files, originals, hashes)
   await privacyPlan(root, files, originals)
   if (!isDeepStrictEqual(before,config)) {
     const doc = parseDocument(raw.toString())

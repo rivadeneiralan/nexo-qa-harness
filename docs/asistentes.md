@@ -14,6 +14,12 @@ Los conectores se configuran mediante los mecanismos nativos del asistente. No n
 
 [Codex](https://developers.openai.com/codex/) · [Claude Code](https://code.claude.com/docs/en/overview)
 
+## Preferencias operativas del equipo
+
+Si tu proyecto usa un comando propio, podés crear `.nexo/hosts/local.md`. Por ejemplo, «Para ejecutar los casos web desde la raíz, usá `npm run qa:web`». Codex y Claude Code consultan el mismo archivo. Nexo lo deja bajo control del equipo al instalar, actualizar o quitar un asistente.
+
+Guardá ahí solo preferencias operativas sin secretos y compartilas cuando estén autorizadas para todo el equipo. Los permisos, las aprobaciones y la evidencia de ejecución siguen vigentes. El relevamiento del proyecto y sus capacidades sigue en `.nexo/context/project.md` y `.nexo/context/testing.md`.
+
 ## Memoria local con Engram
 
 Los tres modos de Nexo usan Engram 3.7.2. Al empezar `nexo init`, Nexo comprueba que el ejecutable arranque y que el servidor MCP ofrezca búsqueda, lectura, escritura y actualización con ámbito de proyecto. Si falta Engram, elegí la descarga oficial, instalalo manualmente o cancelá y retomá la configuración después. [Release y huellas oficiales](https://github.com/Gentleman-Programming/engram/releases/tag/v3.7.2).

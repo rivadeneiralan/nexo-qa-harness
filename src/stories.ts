@@ -4,7 +4,8 @@ import { sanitized } from './environment.js'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { terminalWizard, type Wizard } from './wizard.js'
-import { chooseJira, readJira, type Jira } from './jira.js'
+import { readProjectJira } from './jira-auth.js'
+import { chooseJira, type Jira } from './jira.js'
 import { readProject, type ProjectConfig } from './project.js'
 
 // Configura solo los orígenes elegidos y mantiene la lectura local.
@@ -164,7 +165,7 @@ export async function storyCommand(args: string[]) {
   if (provider === 'jira' && file && args.length <= 3) {
     const jira = (await readProject(process.cwd()))?.config.integrations?.jira
     if (!jira?.instance) throw new Error('Configurá Jira con nexo jira configure.')
-    return output(remoteStory('jira',readJira(jira,file,reason)))
+    return output(remoteStory('jira',await readProjectJira(process.cwd(), jira, file, reason)))
   }
   if (provider === 'local' && args.length === 2) {
     if (!file.toLowerCase().endsWith('.md')) throw new Error('Elegí un archivo Markdown de historia (.md).')

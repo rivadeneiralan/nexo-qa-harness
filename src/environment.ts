@@ -53,7 +53,7 @@ export async function localRedactor(root: string) {
     if (!data) continue
     for (const [key, value] of Object.entries(parseEnv(data.toString()))) {
       names.add(key)
-      if (value && sensitive(key)) secrets.add(value)
+      if (value && (sensitive(key) || key === 'JIRA_EMAIL')) secrets.add(value)
     }
   }
   const example = await localFile(root, '.env.example')

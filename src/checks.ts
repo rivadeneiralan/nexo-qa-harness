@@ -21,7 +21,7 @@ export function toolCheck(tool: 'git' | 'codex' | 'claude' | 'acli', selected = 
     id: 'tool.' + tool, status: found ? 'ok' : selected ? 'block' : 'warn', label,
     requirement: selected ? 'Requerido por el proyecto' : tool === 'git' ? 'Para trabajar con repositorios Git' : tool === 'acli' ? 'Para Jira por ACLI' : 'Uno de los dos asistentes',
     message: tool + ': ' + (found ? 'disponible' : 'ausente') + (selected ? ' (seleccionado para el proyecto)' : ''),
-    action: !found && selected ? 'Verificá la instalación de ' + tool + ' y el PATH de esta terminal.' : undefined
+    action: !found && selected ? tool === 'acli' ? 'Instalá ACLI desde https://developer.atlassian.com/cloud/acli/guides/install-acli/ y revisá el PATH.' : 'Verificá la instalación de ' + tool + ' y el PATH de esta terminal.' : undefined
   }
 }
 

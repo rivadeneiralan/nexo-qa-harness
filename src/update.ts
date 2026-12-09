@@ -1,3 +1,4 @@
+import { formatterPlan } from './formatter.js'
 import { migrateKnowledge } from './learnings.js'
 import { configureMemory, prepareEngram } from './memory.js'
 import { privacyPlan } from './private.js'
@@ -5,18 +6,12 @@ import { confirm } from '@clack/prompts'
 import { applyPlan, checkPlan, type Files } from './install.js'
 import { digest, localFile } from './local-files.js'
 import type { DelegationMode } from './config.js'
-import { type Host } from './hosts.js'
+import { managedPart, sharedInstructions, type Host } from './hosts.js'
 import { nativeFiles } from './native.js'
 import { manifest, manifestName, readManifest, readProject, version } from './project.js'
 import { answer } from './ui.js'
 
-// Aísla el bloque gestionado al comprobar archivos de instrucciones compartidos.
-export function managedPart(path: string, data: Buffer) {
-  if (path !== 'AGENTS.md' && path !== 'CLAUDE.md') return data
-  const match = /<!-- nexo:qa -->[\s\S]*?<!-- \/nexo:qa -->(?:\r?\n)?/g
-  const blocks = [...data.toString().matchAll(match)]
-  if (blocks.length === 1) return Buffer.from(blocks[0][0])
-}
+export { managedPart } from './hosts.js'
 
 // Compara las huellas instaladas con los archivos actuales sin aplicar reparaciones.
 export async function inspectResources(root: string, config: { assistants: Host[]; mode: string; delegation?: DelegationMode }) {
@@ -31,7 +26,7 @@ export async function inspectResources(root: string, config: { assistants: Host[
     const part = data && managedPart(name, data)
     const expected = installed.resources[name]
     if (!expected && !data) {
-      files.set(name, desired)
+      files.set(name, sharedInstructions(name) ? desired + '\n' : desired)
       hashes[name] = digest(desired)
       report.push(name + ' nuevo')
       continue
@@ -45,11 +40,14 @@ export async function inspectResources(root: string, config: { assistants: Host[
       continue
     }
     const start = data.indexOf(part)
-    files.set(name, Buffer.concat([data.subarray(0, start), Buffer.from(desired), data.subarray(start + part.length)]))
+    const eol = sharedInstructions(name) ? part.toString().match(/\r?\n$/)?.[0] ?? '' : ''
+    const replacement = eol ? Buffer.from(desired + eol) : Buffer.from(desired)
+    files.set(name, Buffer.concat([data.subarray(0, start), replacement, data.subarray(start + part.length)]))
     originals.set(name, data)
     hashes[name] = digest(desired)
     report.push(name + ' actualizable')
   }
+  await formatterPlan(root, files, originals, hashes, false)
   await privacyPlan(root,files,originals)
   if (files.size || installed.version !== version) {
     files.set(manifestName, manifest(hashes))
@@ -66,7 +64,7 @@ export async function update(root = process.cwd()) {
   const { files, originals, conflicts } = await inspectResources(root, project.config)
   if (conflicts.length) {
     if (files.size) console.log('Cambios pendientes:\n' + [...files.keys()].join('\n'))
-    throw new Error('Revisá estos conflictos antes de actualizar:\n' + conflicts.join('\n'))
+    throw new Error('Compará estos archivos con la versión instalada y restaurá el original antes de reintentar:\n' + conflicts.join('\n'))
   }
   await configureMemory(root, project, files, originals, checked)
   if (!files.size) {

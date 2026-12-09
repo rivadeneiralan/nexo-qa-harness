@@ -13,6 +13,7 @@ import { delegation } from './agents.js'
 import { projectActivities } from './activities.js'
 import { workCommand } from './work.js'
 import { memoryCommand } from './memory.js'
+import { jiraLogin } from './jira-auth.js'
 import { chooseJira } from './jira.js'
 import { editProject, version } from './project.js'
 import { update } from './update.js'
@@ -31,7 +32,7 @@ const help = `Uso: nexo <comando>
   init [--headless]   Preparar el proyecto
   setup [--headless]  Reconfigurar las secciones que elijas
   memory enable  Conectar o reparar la memoria local obligatoria
-  jira configure  Elegir la instancia y el método de lectura de Jira
+  jira configure | login [mcp-unavailable]  Configurar Jira o autenticar ACLI
   utilities [acción]  Consultar o habilitar utilidades complementarias
   schema [COMANDO ACCIÓN]  Consultar campos, reglas y ejemplos de entrada
   validate IDENTIDAD [acción]  Retomar casos y registrar ejecuciones observadas
@@ -79,6 +80,10 @@ export async function run(args: string[]) {
   if (command === 'capabilities') return capabilitiesCommand(extra)
   if (command === 'repos') return reposCommand(extra)
   if (command === 'memory' && extra.length === 1) return memoryCommand(extra[0])
+  if (command === 'jira' && (extra.join(' ') === 'login' || extra.join(' ') === 'login mcp-unavailable')) {
+    await jiraLogin(process.cwd(), extra[1])
+    return 'Cuenta y sitio de ACLI verificados. Retomá la misma historia.'
+  }
   if (command === 'jira' && extra.join(' ') === 'configure') {
     await editProject(async config => { config.integrations = { ...config.integrations, jira: await chooseJira() } })
     return 'Guardamos la configuración de Jira.'

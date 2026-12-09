@@ -1,10 +1,12 @@
+import { join } from 'node:path'
+import { statIfPresent } from './install.js'
 import { withEngram } from './engram-mcp.js'
 import { contextCheck } from './context.js'
 import { utilityChecks } from './utilities.js'
 import { loadInventory } from './repo-inventory.js'
 import { readRepos, repoReport } from './repos.js'
 import { memoryPlan } from './memory-plan.js'
-import { checkSession, methodOf } from './jira.js'
+import { checkSession, methodOf, MissingJiraSession } from './jira.js'
 import { localFile } from './local-files.js'
 import { readProject, type ProjectConfig } from './project.js'
 import { inspectResources } from './update.js'
@@ -27,7 +29,10 @@ function jiraChecks(config: ProjectConfig): Check[] {
       }
       return [unchecked('integration.jira', 'Jira por MCP: comprobá el acceso desde tu asistente.' +
         (method === 'mcp-acli' ? ' ACLI se verifica solo si necesitás usarlo porque MCP no está disponible.' : ''))]
-    } catch { /* La salida de ACLI puede contener datos de la cuenta. */ }
+    } catch (error) {
+      if (error instanceof MissingJiraSession) return [{ id: 'integration.jira', status: 'block',
+        message: 'Falta una sesión válida de ACLI.', action: 'Si tenés autorizado el API token, ejecutá nexo jira login en tu terminal.' }]
+    }
   }
   return [{ id: 'integration.jira', status: 'block', message: 'No pudimos verificar la configuración o la sesión de Jira.',
     action: 'Revisá nexo jira configure y, si usás ACLI, acli jira auth status.' }]
@@ -74,12 +79,18 @@ async function resourceCheck(root: string, config: ProjectConfig, verbose: boole
     const conflict = result.conflicts.length > 0
     const version = /^\d+\.\d+\.\d+(?:[-+][\w.-]{1,48})?$/.test(result.installedVersion) ? result.installedVersion : 'desconocida'
     const lines = ['Versión de los recursos: ' + version]
+    if (result.files.has('.prettierignore')) lines.push('Faltan exclusiones gestionadas en .prettierignore. Ejecutá nexo update.')
     if (verbose) lines.push(...result.report)
     lines.push(...result.conflicts.map(name => 'Conflicto: ' + name))
     if (!conflict && !result.files.size) lines.push('Los recursos están al día.')
     return { id, status: conflict ? 'block' : result.files.size ? 'warn' : 'ok', message: lines.join('\n'),
       action: conflict ? 'Revisá los conflictos antes de actualizar.' : result.files.size ? 'Hay recursos para actualizar. Revisalos con nexo update.' : undefined }
-  } catch { return { id, status: 'block', message: 'Recursos incompatibles o incompletos.', action: 'Revisá .nexo/managed.json y las rutas nativas.' } }
+  } catch (error) {
+    if (error instanceof Error && error.message.includes('.prettierignore'))
+      return { id, status: 'warn', message: 'No pudimos comprobar el bloque de Nexo en .prettierignore.',
+        action: 'Revisá sus marcadores y la codificación del archivo. Después ejecutá nexo update.' }
+    return { id, status: 'block', message: 'Recursos incompatibles o incompletos.', action: 'Revisá .nexo/managed.json y las rutas nativas.' }
+  }
 }
 
 // Inspecciona cada área por separado para que un archivo inválido no oculte los demás problemas.
@@ -101,6 +112,9 @@ export async function diagnose(version: string, root = process.cwd(), verbose = 
       checks.push({ id: 'context.' + name, status: exists ? 'ok' : 'warn', message: path + (exists ? ' disponible' : ' ausente o ilegible'),
         action: exists ? undefined : 'Revisá los documentos de contexto del proyecto.' })
     }
+    if ((await statIfPresent(join(root, '.nexo/hosts')).catch(() => undefined))?.isDirectory() &&
+        (await statIfPresent(join(root, '.nexo/hosts/local.md')).catch(() => undefined))?.isFile())
+      checks.push({ id: 'hosts.preferences', status: 'ok', message: 'Preferencias operativas disponibles en .nexo/hosts/local.md.' })
     checks.push(...jiraChecks(config), unchecked('integration.azure', config.integrations?.azure ? 'Azure seleccionado. Acceso remoto sin comprobar.' : 'Azure sin seleccionar.'))
     checks.push(await registration(root, config, engram.version), unchecked('memory.host', 'Verificá mem_current_project desde el asistente autorizado.'))
     checks.push(await inventoryCheck(root))

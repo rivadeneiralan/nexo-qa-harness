@@ -7,19 +7,45 @@ import { gitRead } from './git-repo.js'
 import { refreshInventory } from './capabilities.js'
 import { isEnvFile, privateEnv } from './project-signals.js'
 
-async function excluded(root: string, file: string) {
+export async function hasGitIndex(root: string) {
   let dir = root
   while (!await statIfPresent(join(dir, '.git'))) {
-    if (dirname(dir) === dir) {
-      // Sin índice Git, prepará únicamente el archivo local protegido por las reglas de Nexo.
-      if (file !== privateEnv) return false
-      return (await localFile(root, '.nexo/local/.gitignore'))?.toString().trimEnd().split(/\r?\n/).at(-1) === '*'
-    }
+    if (dirname(dir) === dir) return false
     dir = dirname(dir)
   }
+  return true
+}
+
+// Estas consultas solo necesitan la configuración de Git y las rutas del sistema local.
+function fileGit(root: string, args: string[]) {
+  const system = /^(?:path|pathext|systemroot|windir|home|homedrive|homepath|userprofile|localappdata|appdata|temp|tmp|xdg_config_home|git_config_(?:system|global|nosystem))$/i
+  const env = Object.fromEntries(Object.entries(process.env).filter(([key]) => system.test(key)))
+  return gitRead(root, args, env)
+}
+
+export function trackedEnv(root: string, file: string) {
+  return Boolean(fileGit(root, ['ls-files', '--cached', '--', file]))
+}
+
+export async function excluded(root: string, file: string) {
+  if (!await hasGitIndex(root)) {
+    if (file !== privateEnv) return false
+    return (await localFile(root, '.nexo/local/.gitignore'))?.toString().trimEnd().split(/\r?\n/).at(-1) === '*'
+  }
   try {
-    return !gitRead(root, ['ls-files', '--cached', '--', file]) && !!gitRead(root, ['check-ignore', '--', file])
+    return !trackedEnv(root, file) && !!fileGit(root, ['check-ignore', '--', file])
   } catch { return false }
+}
+
+// Comparte la escritura incremental sin copiar el entorno a un temporal.
+export async function appendVariables(root: string, file: string, original: Buffer | undefined, absent: string[]) {
+  const before = original?.toString('utf8') ?? ''
+  const eol = before.includes('\r\n') ? '\r\n' : '\n'
+  const suffix = (before && !before.endsWith('\n') ? eol : '') + absent.map(name => name + '=' + eol).join('')
+  const after = parseEnv(before + suffix)
+  if (original && !Buffer.from(before).equals(original) || absent.some(name => after[name] !== ''))
+    throw new Error('Revisá el formato de ' + file + ' antes de completarlo.')
+  await appendLocalEntries(root, file, original, suffix, () => excluded(root, file))
 }
 
 interface LoaderDecision { environment: string; file: string; sources: Record<string, string> }
@@ -75,13 +101,7 @@ export async function prepareVariables(root: string, input: Record<string, unkno
     throw new Error(message + ' Confirmá un archivo compatible excluido de Git o configurá las variables en el proceso local.')
   const absent = missing.filter(name => !Object.hasOwn(current, name))
   if (absent.length) {
-    const before = original?.toString('utf8') ?? ''
-    const eol = before.includes('\r\n') ? '\r\n' : '\n'
-    const suffix = (before && !before.endsWith('\n') ? eol : '') + absent.map(name => name + '=' + eol).join('')
-    const after = parseEnv(before + suffix)
-    if (original && !Buffer.from(before).equals(original) || absent.some(name => after[name] !== ''))
-      throw new Error(message + ' Revisá el formato del archivo local antes de completarlo.')
-    await appendLocalEntries(root, file, original, suffix, () => excluded(root, file))
+    await appendVariables(root, file, original, absent)
     await refreshInventory(root)
   }
   const overrides = missing.filter(name => Object.hasOwn(process.env, name) && !process.env[name]?.trim())

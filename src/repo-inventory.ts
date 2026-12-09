@@ -1,7 +1,7 @@
 import { terminalWizard, type Wizard } from './wizard.js'
 import { basename, join } from 'node:path'
 import { localFile, digest } from './local-files.js'
-import { privateDir, privatePlan } from './private.js'
+import { privateDir, privatePlan, setupRecords } from './private.js'
 import { applyPlan, statIfPresent, type Files } from './install.js'
 import { discoverRepos, gitRead, readLegacyRepos, realFolder, verifyRepo, type Repo } from './git-repo.js'
 import { repoFolder, wslShare } from './wsl.js'
@@ -15,7 +15,7 @@ export interface Clone extends Repo {
 export interface Inventory {
   roots: string[]; clones: Clone[]; warnings: string[]; order: string[]; exceptions: Record<string, string[]>
 }
-const key = 'inventory'
+const key = setupRecords.inventory
 export const inventoryFile = privateDir + key + '.json'
 // Distingue un inventario ausente de uno que necesita revisión.
 export async function loadInventory(root: string): Promise<Inventory | undefined> {

@@ -33,7 +33,12 @@ test.each(['pytest', 'playwright'])('Adopt reconoce %s y preserva sus archivos',
     if (name.isFile()) {
       const original = join(name.parentPath, name.name)
       const copy = join(root, relative(source, original))
-      expect(await readFile(copy)).toEqual(await readFile(original))
+      if (relative(source, original) === '.prettierignore') {
+        const ownRules = await readFile(original, 'utf8')
+        const ignore = await readFile(copy, 'utf8')
+        expect(ignore.startsWith(ownRules)).toBe(true)
+        expect(ignore.slice(ownRules.length)).toMatch(/^\r?\n?# nexo:qa\r?\n(?:\/[^\r\n]+\r?\n)+# \/nexo:qa\r?\n$/)
+      } else expect(await readFile(copy)).toEqual(await readFile(original))
     }
   }
 })
