@@ -78,6 +78,21 @@ export function criterionIds(criteria?: string[]) {
   })
 }
 
+export const jiraKey = /^[A-Z][A-Z0-9_]*-[1-9]\d*$/
+
+// Las asociaciones técnicas proceden solo de las subtareas directas del snapshot de Jira.
+export function directSubtasks(story: Story) {
+  const raw = story.origin === 'jira' ? story.metadata?.subtasks : undefined
+  const keys = new Set<string>()
+  let complete = Array.isArray(raw) && !story.metadata?.incompleteSubtasks
+  for (const key of Array.isArray(raw) ? raw : []) {
+    if (typeof key === 'string' && jiraKey.test(key)) {
+      if (key !== story.id) keys.add(key)
+    } else complete = false
+  }
+  return { keys, complete }
+}
+
 function jiraDetails(fields: Record<string, unknown>, data: Record<string,unknown>) {
   const development = record(fields.development)
   const reviews = [data.remoteLinks,fields.remotelinks,development.pullRequests,development.mergeRequests].flatMap(items =>
@@ -87,6 +102,7 @@ function jiraDetails(fields: Record<string, unknown>, data: Record<string,unknow
   const metadata = {
     reviews: reviews.length ? [...new Set(reviews)] : undefined,
     status: record(fields.status).name, parent: record(fields.parent).key, subtasks: issues(fields.subtasks),
+    incompleteSubtasks: Array.isArray(fields.subtasks) && fields.subtasks.some(item => typeof item?.key !== 'string') || undefined,
     components: Array.isArray(fields.components) ? fields.components.map(c => record(c).name).filter(v => typeof v === 'string') : undefined,
     labels: Array.isArray(fields.labels) ? fields.labels.filter(v => typeof v === 'string') : undefined,
     links: Array.isArray(fields.issuelinks) ? fields.issuelinks.map(l => ({ key: (l.inwardIssue ?? l.outwardIssue)?.key,

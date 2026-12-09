@@ -1,4 +1,4 @@
-import type { Story } from './stories.js'
+import { directSubtasks, jiraKey, type Story } from './stories.js'
 import { recall, verifyKnowledge } from './learnings.js'
 import { auditReport, saveFinding } from './report.js'
 import { readMutation } from './json-input.js'
@@ -47,15 +47,10 @@ export function compareChanges(repo: Repo, baseRef: string, changeRef: string) {
   return { repo: repo.id, baseRef, base, changeRef, change, ancestor, commits, files: paths.split('\0').filter(Boolean) }
 }
 
-function candidateBranches(repo: Repo, ticket: string | undefined) {
-  if (!ticket || !/^[A-Za-z0-9_-]+$/.test(ticket)) return []
-  const pattern = new RegExp('(?:^|[^a-z0-9])' + ticket + '(?:$|[^a-z0-9])', 'i')
-  return gitRead(repo.path, ['for-each-ref', '--format=%(refname:short)', 'refs/heads', 'refs/remotes'])
-    .split(/\r?\n/).filter(name => !name.endsWith('/HEAD') && pattern.test(name))
-}
-
-function reviewLinks(story: unknown) {
-  const links = JSON.stringify(story).match(/https?:\/\/[^\s"<>\\)]+\/(?:pull|pull-requests|merge_requests)\/\d+/g) ?? []
+function reviewLinks(story: Story) {
+  // Una clave malformada en subtasks tampoco debe convertirse en un enlace de desarrollo.
+  const { subtasks, ...metadata } = story.metadata ?? {}
+  const links = JSON.stringify({ ...story, metadata }).match(/https?:\/\/[^\s"<>\\)]+\/(?:pull|pull-requests|merge_requests)\/\d+/g) ?? []
   return [...new Set(links)].flatMap(url => {
     if (!URL.canParse(url)) return []
     const parsed = new URL(url)
@@ -65,13 +60,42 @@ function reviewLinks(story: unknown) {
 }
 
 // Busca indicios de la historia solo en las referencias locales del clon autorizado.
-function ticketEvidence(repo: Repo, ticket: string | undefined, reviews: ReturnType<typeof reviewLinks>, indexed: boolean) {
-  const candidates = candidateBranches(repo, ticket)
-  const commits = typeof ticket === 'string' && /^(?:[A-Z][A-Z0-9_]*-\d+|\d+)$/.test(ticket) ?
-    gitRead(repo.path, ['log', '--branches', '--remotes', '--format=%H', '--extended-regexp', '--grep=(^|[^[:alnum:]])' + ticket + '([^[:alnum:]]|$)']).split(/\r?\n/).filter(Boolean) : []
+function ticketEvidence(repo: Repo, keys: string[], reviews: ReturnType<typeof reviewLinks>, indexed: boolean) {
+  const candidates: string[] = [], commits: string[] = []
+  const matched = new Set<string>()
+  const commitKeys: string[][] = []
+  if (keys.length) {
+    const alternatives = keys.join('|')
+    const exact = '(?<![a-zA-Z0-9_])(' + alternatives + ')(?![a-zA-Z0-9])'
+    const branchPattern = new RegExp(exact, 'gi')
+    const branches = gitRead(repo.path, ['for-each-ref', '--format=%(refname:short)', 'refs/heads', 'refs/remotes'])
+    for (const branch of branches.split(/\r?\n/)) {
+      if (branch.endsWith('/HEAD')) continue
+      const hits = [...branch.matchAll(branchPattern)]
+      if (hits.length) candidates.push(branch)
+      for (const hit of hits) matched.add(hit[1].toUpperCase())
+    }
+    const grep = '--grep=(^|[^[:alnum:]_])(' + alternatives + ')([^[:alnum:]]|$)'
+    const args = ['log', '--branches', '--remotes', '--no-notes', '--no-show-signature', '--extended-regexp', grep]
+    if (keys.length === 1) {
+      commits.push(...gitRead(repo.path, [...args, '--format=%H']).split(/\r?\n/).filter(Boolean))
+      if (commits.length) matched.add(keys[0])
+    } else {
+      // Solo los mensajes que pasaron el filtro de Git llegan al proceso. El CLI devuelve sus claves y SHA.
+      const parts = gitRead(repo.path, [...args, '-z', '--format=%H%x00%B']).split('\0')
+      const messagePattern = new RegExp(exact, 'g')
+      for (let i = 0; i + 1 < parts.length; i += 2) {
+        const hits = [...new Set([...parts[i + 1].matchAll(messagePattern)].map(hit => hit[1]))]
+        if (!hits.length) continue
+        commits.push(parts[i])
+        commitKeys.push(hits)
+        for (const key of hits) matched.add(key)
+      }
+    }
+  }
   const remotes = reviews.length || indexed ? listRemotes(repo) : []
   const references = reviews.filter(link => link.repository && remotes.some(r => r.identity === link.repository)).map(link => link.url)
-  return { candidates, commits, references }
+  return { candidates, commits, references, matchedKeys: [...matched], ...(matched.size > 1 && commitKeys.length && { commitKeys }) }
 }
 
 async function storyKey(root: string, reference: string) {
@@ -101,6 +125,9 @@ async function findCandidates(root: string, story: Story, selected?: string) {
   const { map, bindings } = await readMap(root)
   const links = associations(map, inventory?.clones ?? [], bindings)
   const reviews = reviewLinks(story)
+  const subtasks = directSubtasks(story)
+  const keys = [...subtasks.keys]
+  if (story.id && (jiraKey.test(story.id) || /^\d+$/.test(story.id))) keys.unshift(story.id)
   const rawLabels = story.metadata?.labels
   const storyLabels = Array.isArray(rawLabels) ? rawLabels.filter((v): v is string => typeof v === 'string') : []
   const matched = new Set<string>()
@@ -115,10 +142,10 @@ async function findCandidates(root: string, story: Story, selected?: string) {
       const component = map.components.find(c => links.some(l => l.component === c.id && l.repo === repo.id))
       const unresolved = links.filter(l => l.candidates.includes(repo.id) && !l.repo)
       const alternate = links.some(l => l.repo && l.repo !== repo.id && l.candidates.includes(repo.id))
-      const { candidates, commits, references } = ticketEvidence(repo, story.id, reviews, Boolean(clone))
-      for (const url of references) matched.add(url)
+      const evidence = ticketEvidence(repo, keys, reviews, Boolean(clone))
+      for (const url of evidence.references) matched.add(url)
       const labels = storyLabels.filter(l => domains[l]?.includes(repo.id) || component?.labels.includes(l))
-      const direct = !!(candidates.length || commits.length || references.length || repo.id === selected)
+      const direct = !!(evidence.candidates.length || evidence.commits.length || evidence.references.length || repo.id === selected)
       searched++
       if (!component && (unresolved.length || alternate)) {
         if (selected === repo.id) throw new Error('Confirmá la asociación de esta copia en el mapa antes de compararla.')
@@ -128,7 +155,7 @@ async function findCandidates(root: string, story: Story, selected?: string) {
       }
       rows.push({
         repo: repo.id, path: repo.path, component: component?.id, clone, configured: clone ? validationOrder(clone, map, component) : repo.branches,
-        candidates, commits, references, labels, direct
+        ...evidence, labels, direct
       })
     } catch (error) {
       if (selected === repo.id) throw error
@@ -142,7 +169,13 @@ async function findCandidates(root: string, story: Story, selected?: string) {
     if (!link.repo && !pending.some(p => p.component === link.component) && (related.has(link.component) || map.components.find(c => c.id === link.component)?.labels.some(l => storyLabels.includes(l))))
       pending.push({ component: link.component, reason: link.status })
   }
-  return { inventory, repos, map, reviews, matched, rows, dependencies, related, pending, searched, limitations }
+  const located = new Set(rows.flatMap(row => row.matchedKeys))
+  const unresolvedKeys = [...subtasks.keys].filter(key => !located.has(key))
+  const subtaskCoverage = story.origin === 'jira' && (!subtasks.complete || unresolvedKeys.length) ? {
+    ...(!subtasks.complete && { metadata: 'Lista de subtareas ausente o incompleta. Confirmá las claves directas que faltan si son necesarias para la auditoría.' }),
+    ...(unresolvedKeys.length && { unresolvedKeys, next: 'Para estas subtareas, confirmá el clon, la rama o el commit que falta en las referencias consultadas.' })
+  } : undefined
+  return { inventory, repos, map, reviews, matched, rows, subtaskCoverage, dependencies, related, pending, searched, limitations }
 }
 
 // Relaciona la historia con sus clones y registra las comparaciones autorizadas.
@@ -188,7 +221,7 @@ export async function auditCommand(args: string[], root = process.cwd()) {
   const key = await storyKey(root, reference)
   const context = await workContext(root, key, 'functional-audit', false)
   const snapshot = JSON.parse((await localFile(root, context.references[0]))!.toString())
-  const { inventory, repos, map, reviews, matched, rows, dependencies, related, pending, searched, limitations } =
+  const { inventory, repos, map, reviews, matched, rows, subtaskCoverage, dependencies, related, pending, searched, limitations } =
     await findCandidates(root, snapshot.story, selected)
   const changes = []
   const scope = [], targets = []
@@ -197,9 +230,11 @@ export async function auditCommand(args: string[], root = process.cwd()) {
     if (!direct && !row.labels.length && !related.has(row.component ?? '')) continue
     const repo = repos.find(r => r.id === row.repo)!
     const deployment = context.stageRecord?.next?.find(target => target.repo === repo.id)
+    const subtaskOutsideStage = context.stage === 2 && !deployment && row.matchedKeys.some(ticket => ticket !== snapshot.story.id)
     let ref = deployment?.ref ?? configured[context.stage - 1]
     let status: Awaited<ReturnType<typeof freshness>> | undefined, limitation: string | undefined
     try {
+      if (subtaskOutsideStage) throw new Error('Este componente no tiene una referencia autorizada para la segunda etapa. Revisá su alcance con el QA.')
       if (!ref) throw new Error('Confirmá el orden de validación de las ramas remotas.')
       if (!ref.startsWith('refs/remotes/')) {
         const matches = gitRead(repo.path, ['for-each-ref', '--format=%(refname)', 'refs/remotes']).split(/\r?\n/).filter(r => r.split('/').slice(3).join('/') === ref || r.slice(13) === ref)
@@ -223,6 +258,7 @@ export async function auditCommand(args: string[], root = process.cwd()) {
       association: direct ? 'directa' : row.labels.length ? 'hipótesis' : 'dependencia confirmada', limitation
     })
     if (selected === repo.id) {
+      if (subtaskOutsideStage) throw new Error(limitation)
       if (baseRef === 'auto' && !status) throw new Error(limitation)
       const next = configured[1]
       if (context.stage === 1 && next && [baseRef, changeRef].some(r => r === next || 'refs/remotes/' + r === next || r === next.split('/').slice(3).join('/'))) throw new Error('Autorizá el avance antes de validar la segunda etapa.')
@@ -249,6 +285,7 @@ export async function auditCommand(args: string[], root = process.cwd()) {
       next: 'Indicá la ubicación del clon o confirmá la asociación del componente.'
     })),
     coverage: {
+      ...(subtaskCoverage && { subtasks: subtaskCoverage }),
       known: inventory?.clones.length ?? repos.length, searched, excluded: inventory?.clones.filter(c => c.excluded).length ?? 0,
       absent: inventory?.clones.filter(c => c.absent).map(c => c.id) ?? [], warnings: inventory?.warnings ?? [], limitations
     },

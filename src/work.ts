@@ -11,7 +11,7 @@ import { readJira } from './jira.js'
 import { digest, localFile } from './local-files.js'
 import { applyPlan, type Files } from './install.js'
 import { readProject } from './project.js'
-import { markdownStory, remoteStory, readInput, storyFields, type Story } from './stories.js'
+import { directSubtasks, markdownStory, remoteStory, readInput, storyFields, type Story } from './stories.js'
 
 const base = '.nexo/stories/'
 const contextFiles: Record<string, string[]> = {
@@ -24,7 +24,8 @@ const contextFiles: Record<string, string[]> = {
   'regression-analysis': ['cambios', 'casos', 'evidencias'],
   'test-reporting': ['casos', 'estado', 'evidencias']
 }
-interface Revision { snapshot: string; functional?: string; affectedCriteria?: string[]; date: string; changed: string[] }
+interface SubtaskChange { added: string[]; removed: string[] }
+interface Revision { snapshot: string; subtaskChange?: SubtaskChange; functional?: string; affectedCriteria?: string[]; date: string; changed: string[] }
 const hashPattern = /^[0-9a-f]{64}$/
 
 const lookup = '.nexo/stories/keys.json'
@@ -125,11 +126,18 @@ export async function saveSnapshot(root: string, identity: string[], story: Stor
   const priorIds = previousStory?.criterionIds ?? []
   const nextIds = story.criterionIds ?? []
   const affectedCriteria = functionalChange ? [...new Set([...priorIds.filter(id => !nextIds.includes(id)), ...nextIds.filter(id => !priorIds.includes(id))])] : []
-  history.push({ snapshot, functional, affectedCriteria, date: new Date().toISOString(), changed })
+  let subtaskChange = functionalChange ? undefined : previous?.subtaskChange
+  if (previousStory && story.origin === 'jira') {
+    const prior = directSubtasks(previousStory), current = directSubtasks(story)
+    const added = [...current.keys].filter(key => !prior.keys.has(key))
+    const removed = current.complete ? [...prior.keys].filter(key => !current.keys.has(key)) : []
+    if (added.length || removed.length) subtaskChange = { added, removed }
+  }
+  history.push({ snapshot, functional, affectedCriteria, subtaskChange, date: new Date().toISOString(), changed })
   files.set(index, JSON.stringify(history, null, 2) + '\n')
   if (raw) originals.set(index, raw)
   await applyPlan(root, files, originals)
-  return { key, path, changed, ...(previous && functionalChange ? { pendiente: 'Revisá los casos y resultados asociados al snapshot anterior.' } : {}) }
+  return { key, path, changed, ...(subtaskChange && { subtaskChange }), ...(previous && functionalChange ? { pendiente: 'Revisá los casos y resultados asociados al snapshot anterior.' } : {}) }
 }
 
 // Desambigua la clave por origen y admite proyectos anteriores al índice local.
@@ -198,7 +206,7 @@ export async function workContext(root: string, key: string, activity?: string, 
     else await verifyKnowledge(root)
   }
   const packetCases = activity && knowledge ? caseStates.slice(0, 16) : caseStates
-  return { key, antecedents, affectedCriteria: latest.affectedCriteria ?? [], progress: activity ? { next: state.next, path: state.path } : state, caseStates: packetCases, ...(packetCases.length < caseStates.length ? { totalCases: caseStates.length } : {}), stage,
+  return { key, antecedents, ...(latest.subtaskChange && { subtaskChange: latest.subtaskChange }), affectedCriteria: latest.affectedCriteria ?? [], progress: activity ? { next: state.next, path: state.path } : state, caseStates: packetCases, ...(packetCases.length < caseStates.length ? { totalCases: caseStates.length } : {}), stage,
     stageRecord: activity && knowledge ? undefined : stageRecord, functional, revision, snapshot: latest.snapshot, changed: latest.changed, references }
 }
 

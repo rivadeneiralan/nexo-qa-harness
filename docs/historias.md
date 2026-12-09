@@ -102,6 +102,10 @@ También podés pedir una sola actividad.
 
 La auditoría utiliza repositorios y referencias Git confirmadas. Si la relación entre la historia y una rama o PR no es clara, Nexo pide el dato que falta. La rama analizada no garantiza que ese commit esté desplegado.
 
+Si QA-100 tiene criterios y sus subtareas QA-101 y QA-102 identifican el trabajo de backend y frontend, pedí «Auditar QA-100». Nexo usa las claves directas de la historia guardada y busca ramas y commits en los clones autorizados. En cada fila de `scope`, `matchedKeys` identifica las claves encontradas. Cuando hay varias y hay commits, `commitKeys[i]` indica cuáles aparecen en el mensaje de `commits[i]`. Cada rama se identifica por su nombre en `candidates`. La matriz y el reporte corresponden a QA-100.
+
+Consultá `coverage.subtasks` si faltan metadatos o referencias. Cuando Jira cambie esas asociaciones, actualizá la historia con `work start`. `subtaskChange` señala las altas y bajas para revisar la cobertura con los resultados ya registrados. Si pedís auditar directamente una subtarea, su clave identifica esa auditoría.
+
 Indicá el ambiente de prueba autorizado antes de ejecutar. Nexo reutiliza fixtures, helpers, conectores de datos y navegadores existentes. La preparación que modifica datos requiere autorización para ese caso y ambiente.
 
 **Un hallazgo de código no equivale a un FAIL.** PASS y FAIL corresponden a resultados observados; los casos que no se ejecutaron quedan pendientes o bloqueados.
