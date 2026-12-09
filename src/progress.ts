@@ -2,10 +2,10 @@ import { sanitized } from './environment.js'
 import { applyPlan } from './install.js'
 import { localFile } from './local-files.js'
 
-const kinds = ['actividad', 'decisión', 'pregunta', 'bloqueo', 'asociación', 'criterio', 'aprendizaje'] as const
+export const kinds = ['actividad', 'decisión', 'pregunta', 'bloqueo', 'asociación', 'criterio', 'aprendizaje'] as const
 type Kind = typeof kinds[number]
 interface Entry { id: string; kind: Kind; state: string; detail: string; source: string; next: string; revision: string }
-const states: Record<Kind, string[]> = {
+export const states: Record<Kind, string[]> = {
   actividad: ['pendiente', 'en curso', 'completa', 'pausada'], decisión: ['confirmada'], pregunta: ['abierta', 'resuelta'],
   bloqueo: ['abierto', 'resuelto'], asociación: ['candidata', 'confirmada'], criterio: ['pendiente', 'confirmado'],
   aprendizaje: ['propuesta', 'corregida', 'rechazada', 'postergada', 'aprobada']

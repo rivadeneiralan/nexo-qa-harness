@@ -7,6 +7,10 @@ import { workContext } from './work.js'
 import { localRedactor } from './environment.js'
 import { readInput } from './json-input.js'
 
+export const draftFields = ['title', 'description', 'steps', 'expected', 'observed', 'impact', 'kind', 'type', 'linkType']
+export const issueKinds = ['defecto observado', 'hallazgo de código sin ejecutar']
+export const releaseChecks = ['approved', 'duplicatesReviewed', 'canCreateAndLink']
+
 interface IssueResult { draft?: Record<string, string>; status?: string; approval?: string; key?: string; target?: string; pending?: string[] }
 
 function checkIssueOptions(draft: Record<string, string>, project: string, story: string, reviewedKeys: unknown, run: typeof acli): IssueResult | undefined {
@@ -35,12 +39,12 @@ export async function issueStep(root: string, key: string, action: string, input
     if (input.revision !== context.revision) throw new Error('Actualizá la revisión del borrador.')
     const draft: Record<string, string> = { story, site: jira.instance, revision: context.revision }
     const clean = await localRedactor(root)
-    for (const k of ['title', 'description', 'steps', 'expected', 'observed', 'impact', 'kind', 'type', 'linkType']) {
+    for (const k of draftFields) {
       const value = input[k]
       if (typeof value !== 'string' || !value.trim() || value.length > 2000) throw new Error('Revisá ' + k + ' en el borrador.')
       draft[k] = clean(value.trim())
     }
-    if (!['defecto observado', 'hallazgo de código sin ejecutar'].includes(draft.kind)) throw new Error('Identificá el origen del hallazgo.')
+    if (!issueKinds.includes(draft.kind)) throw new Error('Identificá el origen del hallazgo.')
     if (draft.kind === 'defecto observado') {
       const failures = (await validation(root, key)).cases?.filter(c => c.status === 'FAIL') ?? []
       const selected = input.caseId === undefined && failures.length === 1 ? failures[0] : failures.find(c => c.id === input.caseId)
@@ -60,7 +64,7 @@ export async function issueStep(root: string, key: string, action: string, input
   const receipt = dir + approval + '-envio.json'
   const previous = await localFile(root, receipt)
   if (action === 'release') {
-    if (input.approved !== true || input.duplicatesReviewed !== true || input.canCreateAndLink !== true) return { draft, status: 'borrador' }
+    if (!releaseChecks.every(field => input[field] === true)) return { draft, status: 'borrador' }
     if (previous) throw new Error('Ya se preparó este envío. Consultá Jira antes de volver a intentarlo.')
     if (jira.method === 'acli') {
       const account = checkSession(jira, run)

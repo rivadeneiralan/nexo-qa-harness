@@ -6,8 +6,9 @@ import { readProject } from './project.js'
 import { sanitized } from './environment.js'
 import { redact } from './redact.js'
 
-const severity = ['crítica', 'alta', 'media', 'baja']
-const conclusions = ['Cumple', 'No cumple', 'Indeterminado']
+export const findingKinds = ['criterio', 'observado', 'código', 'hipótesis']
+export const severity = ['crítica', 'alta', 'media', 'baja']
+export const conclusions = ['Cumple', 'No cumple', 'Indeterminado']
 interface Finding { id: string; kind: string; criterion: string; conclusion?: string; severity?: string; impact?: string; action?: string; caseId?: string; detail: string; source: string; revision: string }
 // Reúne hallazgos y resultados observados para la revisión vigente.
 export async function auditReport(root: string, key: string, input?: Record<string, unknown>) {
@@ -31,7 +32,7 @@ export async function auditReport(root: string, key: string, input?: Record<stri
       result.conclusion = field('conclusion')
       if (!conclusions.includes(result.conclusion) || story.criterionIds?.length && !story.criterionIds.includes(result.criterion)) throw new Error('Indicá la conclusión de código para un criterio vigente.')
     } else {
-      if (!['observado', 'código', 'hipótesis'].includes(result.kind)) throw new Error('Indicá el origen del hallazgo.')
+      if (!findingKinds.includes(result.kind)) throw new Error('Indicá el origen del hallazgo.')
       if (result.kind === 'observado') {
         result.caseId = field('caseId')
         if (!cases.some(c => c.id === result.caseId && c.status === 'FAIL')) throw new Error('Vinculá el defecto observado a un caso con ejecución FAIL.')

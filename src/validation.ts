@@ -6,6 +6,11 @@ import { readProject } from './project.js'
 import { readInput } from './json-input.js'
 import { workContext } from './work.js'
 
+export const executionStatuses = ['PASS', 'FAIL']
+export const skippedStatus = 'skipped'
+export const executionSource = 'execution'
+export const accessStates = ['verificado', 'denegado']
+
 interface Observation {
   status: 'PASS' | 'FAIL' | 'bloqueado'
   date: string
@@ -32,7 +37,7 @@ function required(value: unknown, field: string) {
 async function importObservations(root: string, current: Scenario[], input: Record<string, unknown>) {
   const environment = required(input.environment, 'environment')
   await checkEnvironment(root, environment)
-  if (input.source !== 'execution' || input.authorizedTestEnvironment !== true || !Array.isArray(input.cases) || !input.cases.length)
+  if (input.source !== executionSource || input.authorizedTestEnvironment !== true || !Array.isArray(input.cases) || !input.cases.length)
     throw new Error('Indicá los casos observados del reporter y el ambiente autorizado.')
   const tool = required(input.tool, 'tool')
   const seen = new Set<string>()
@@ -40,8 +45,8 @@ async function importObservations(root: string, current: Scenario[], input: Reco
     const scenario = current.find(c => c.id === row?.id)
     if (!scenario || seen.has(scenario.id)) throw new Error('El reporter contiene un ID desconocido o repetido.')
     seen.add(scenario.id)
-    if (row.status === 'skipped') continue
-    if (scenario.question || !['PASS', 'FAIL'].includes(row.status)) throw new Error('Revisá los resultados y esperados del reporter.')
+    if (row.status === skippedStatus) continue
+    if (scenario.question || !executionStatuses.includes(row.status)) throw new Error('Revisá los resultados y esperados del reporter.')
     const observed = required(row.observed, 'observed')
     const evidence = required(row.evidence, 'evidence')
     const runId = input.runId === undefined ? undefined : required(input.runId, 'runId')
@@ -121,7 +126,7 @@ export async function validation(root: string, key: string, action?: string, inp
       const environment = await checkEnvironment(root, required(input.environment, 'environment'))
       if (scenario.question || input.authorizedTestEnvironment !== true || input.scopeConfirmed !== true)
         throw new Error('Verificá el esperado y el permiso para este caso antes de ejecutarlo.')
-      if (input.accessState !== undefined && !['verificado', 'denegado'].includes(String(input.accessState)))
+      if (input.accessState !== undefined && !accessStates.includes(String(input.accessState)))
         throw new Error('Revisá el resultado observado de la comprobación de acceso.')
       const recordAccess = async (state: string) => {
         scenario.access = { environment: environment.name, state, date: new Date().toISOString() }
@@ -148,7 +153,7 @@ export async function validation(root: string, key: string, action?: string, inp
       scenario.attempts.push({ status: 'bloqueado', reason: required(input.reason, 'reason'), date: new Date().toISOString() })
     } else if (action === 'observe') {
       if (scenario.question) throw new Error('Confirmá el esperado antes de ejecutar el caso.')
-      if (input.authorizedTestEnvironment !== true || input.source !== 'execution' || !['PASS', 'FAIL'].includes(String(input.status)))
+      if (input.authorizedTestEnvironment !== true || input.source !== executionSource || !executionStatuses.includes(String(input.status)))
         throw new Error('Para registrar PASS o FAIL necesitás una ejecución observada en un ambiente de prueba autorizado.')
       await checkEnvironment(root, required(input.environment, 'environment'))
       scenario.attempts.push({
