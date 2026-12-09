@@ -21,15 +21,18 @@ test('todo FAIL, denegación y todo PASS conservan las ejecuciones del runner en
     await writeFile(join(root, '.env'), 'QA_ROLE=denegado')
     expect(read).toThrow()
     await validation(root, key, 'block', { revision, id: 'api', reason: 'El cliente requiere rol de lectura.' })
-    expect(await auditReport(root, key)).toContain('0 de 2')
+    const empty = await auditReport(root, key)
+    expect(empty).toContain('0 de 2')
+    expect(empty).toContain('No hay casos ejecutados.')
+    expect(empty).toContain('No se registraron hallazgos.')
     await writeFile(join(root, '.env'), 'QA_ROLE=lectura')
     for (const price of [8, 12, 8]) {
       await writeFile(join(root, 'catalogo.json'), JSON.stringify({ api: price, web: price }))
       await validation(root, key, 'import', { ...input, cases: read() })
       const report = await auditReport(root, key)
       const status = price === 12 ? 'PASS' : 'FAIL'
-      expect(report).toContain('api · ' + status)
-      expect(report).toContain('web · ' + status)
+      expect(report).toContain('| api | ' + status + ' |')
+      expect(report).toContain('| web | ' + status + ' |')
       expect(report.includes('borrador')).toBe(price !== 12)
     }
     expect((await validation(root, key)).cases?.[0].attempts).toHaveLength(4)

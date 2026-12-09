@@ -159,7 +159,7 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
     expect(json(['work', 'resume', key]).discovery.status).toBe('vigente')
     json(['validate', key, 'import'], { revision, environment, tool: 'reporter del equipo', source: 'execution', authorizedTestEnvironment: true, cases: rows })
     const report = command(['audit', key, 'summary'])
-    for (const text of ['No cumple', 'C1 · PASS', 'C2 · FAIL', 'Pendientes · C3', 'Chrome', 'borrador']) expect(report).toContain(text)
+    for (const text of ['No cumple', '| C1 | PASS |', '| C2 | FAIL |', 'Pendientes · C3', 'Chrome', 'borrador']) expect(report).toContain(text)
     expect(report).not.toContain('fixture-reservada')
     issue.fields.status.name = 'Cerrada'
     json(['work', 'start', key], issue)
@@ -177,7 +177,7 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
         revision, id: 'C3', tool: 'Chrome headless', environment, source: 'execution', authorizedTestEnvironment: true,
         status: visible === '12' ? 'PASS' : 'FAIL', observed: visible, evidence: 'precio.html#precio'
       })
-      expect(command(['audit', key, 'summary'])).toContain('C3 · FAIL')
+      expect(command(['audit', key, 'summary'])).toContain('| C3 | FAIL |')
     }
     issue.fields.summary = 'Cambió la regla de precio'
     json(['work', 'start', key], issue)

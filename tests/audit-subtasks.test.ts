@@ -195,7 +195,7 @@ test('el CLI audita las dos subtareas bajo los criterios del padre y refresca so
     expect(json(['validate', parent, '--latest']).cases[0]).toMatchObject({ id: 'C-1', criterion, status: 'PASS' })
     expect(json(['work', 'story', parent]).criterionIds).toEqual([criterion])
     const summary = run([...audit, 'summary'])
-    for (const part of [parent, 'C-1 · PASS', 'Cumple', 'Subtareas incorporadas · QA-103', 'Contrastá los resultados']) expect(summary).toContain(part)
+    for (const part of [parent, '| C-1 | PASS |', 'Cumple', 'Subtareas incorporadas · QA-103', 'Contrastá los resultados']) expect(summary).toContain(part)
     expect(await readFile(join(dir, 'validaciones.json'))).toEqual(validations)
     expect(await readFile(join(dir, 'hallazgos.json'))).toEqual(findings)
     expect((await readdir(join(qa, '.nexo/stories'))).filter(name => /^[a-f0-9]{64}$/.test(name))).toEqual([key])

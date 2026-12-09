@@ -20,8 +20,10 @@ test('ordena impactos y ofrece acciones según ejecuciones y casos pendientes', 
     await auditReport(root, key, { ...finding, id: 'F1', kind: 'hipótesis', severity: 'baja' })
     const report = await auditReport(root, key, { ...finding, id: 'F2', kind: 'observado', caseId: 'B', severity: 'alta' })
     expect(report).toContain('2 de 4')
-    for (const s of ['A · PASS', 'B · FAIL', 'Pendientes · C', 'Bloqueado · D', 'Chrome', 'automatizar', 'borrador']) expect(report).toContain(s)
-    expect(report.indexOf('alta ·')).toBeLessThan(report.indexOf('baja ·'))
+    for (const s of ['| A | PASS | 10 | dato | fixture |', '| B | FAIL | 10 | dato | fixture |', 'Pendientes · C', 'Bloqueado · D', 'Chrome', 'automatizar', 'borrador']) expect(report).toContain(s)
+    expect(report.indexOf('| F2 | alta | observado |')).toBeLessThan(report.indexOf('| F1 | baja |'))
+    expect(report).toContain('| F2 | alta | observado |')
+    expect(report).toContain('| F1 | baja |')
     expect(report).not.toContain('fuente-privada')
   } finally { await rm(root, { recursive: true, force: true }) }
 })
