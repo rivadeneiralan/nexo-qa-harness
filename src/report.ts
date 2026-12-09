@@ -62,6 +62,13 @@ export async function saveFinding(root: string, key: string, input: MutationInpu
   return { saved: result.id, kind: result.kind, severity: result.severity, conclusion: result.conclusion, findings }
 }
 
+// Conserva una fila por resultado aunque el texto contenga separadores o saltos.
+function table(headers: string[], rows: string[][]) {
+  const cell = (value: string) => value.replaceAll('\\', '\\\\').replaceAll('|', '\\|').replace(/\r?\n/g, ' ')
+  const row = (values: string[]) => '| ' + values.map(cell).join(' | ') + ' |'
+  return [row(headers), row(headers.map(() => '---')), ...rows.map(row)].join('\n')
+}
+
 // Reúne hallazgos y resultados observados para la revisión vigente.
 export async function auditReport(root: string, key: string, input?: Record<string, unknown>) {
   if (input) await saveFinding(root, key, input)
@@ -71,7 +78,7 @@ export async function auditReport(root: string, key: string, input?: Record<stri
   const findings = current.filter(f => f.kind !== 'criterio').sort((a, b) => severity.indexOf(a.severity!) - severity.indexOf(b.severity!))
   const executed = cases.flatMap(c => {
     const run = [...c.attempts].reverse().find(a => a.status === 'PASS' || a.status === 'FAIL')
-    return run ? [{ id: c.id, status: run.status, run }] : []
+    return run ? [{ id: c.id, expected: c.expected, status: run.status, run }] : []
   })
   const blocked = cases.filter(c => c.status === 'bloqueado')
   const pending = cases.filter(c => c.status === 'pendiente')
@@ -86,10 +93,11 @@ export async function auditReport(root: string, key: string, input?: Record<stri
   const ids: string[] = story.criterionIds ?? []
   for (const [i, id] of ids.entries()) lines.push(story.criteria[i] + ' — ' + (criteria.find(f => f.criterion === id)?.conclusion ?? 'Indeterminado'))
   for (const c of criteria.filter(c => !ids.includes(c.criterion))) lines.push(c.criterion + ' — ' + c.conclusion)
-  for (const c of executed) {
-    const run = c.run
-    lines.push(c.id + ' · ' + c.status + ' · ' + run.observed + ' (' + run.environment + ')')
-  }
+  lines.push('', '## Casos ejecutados', '')
+  if (executed.length) lines.push(table(['ID', 'Resultado', 'Esperado', 'Observado', 'Ambiente'], executed.map(c =>
+    [c.id, c.status, c.expected, c.run.observed ?? '', c.run.environment ?? ''])))
+  else lines.push('No hay casos ejecutados.')
+  lines.push('')
   const progress = context.progress
   if ('current' in progress) {
     for (const item of progress.current.filter(p => ['abierto', 'abierta'].includes(p.state)))
@@ -97,7 +105,11 @@ export async function auditReport(root: string, key: string, input?: Record<stri
   }
   if (pending.length) lines.push('Pendientes · ' + pending.map(c => c.id).join(', '))
   for (const c of blocked) lines.push('Bloqueado · ' + c.id + ' · ' + c.attempts.at(-1)?.reason)
-  for (const f of findings) lines.push(f.severity + ' · ' + f.kind + ' · ' + f.detail + ' ' + f.impact + ' ' + f.action)
+  lines.push('', '## Hallazgos', '')
+  if (findings.length) lines.push(table(['ID', 'Criticidad', 'Tipo', 'Hallazgo', 'Impacto', 'Acción sugerida'], findings.map(f =>
+    [f.id, f.severity ?? '', f.kind, f.detail, f.impact ?? '', f.action ?? ''])))
+  else lines.push('No se registraron hallazgos.')
+  lines.push('')
   if (executed.some(c => c.status === 'FAIL')) lines.push('Podés revalidar los fallos después de la corrección.')
   if (cases.length && (await readProject(root))?.config.mode !== 'libre') lines.push(executed.some(c => c.status === 'FAIL') ? 'Podés elegir casos para automatizar, incluidos los que reproducen un fallo.' : 'Podés elegir casos para automatizar.')
   if ([...pending, ...blocked].some(c => c.layer === 'frontend')) lines.push('¿Querés continuar en Chrome con los casos de frontend?')
