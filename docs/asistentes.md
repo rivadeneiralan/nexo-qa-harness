@@ -39,15 +39,17 @@ nexo activities
 nexo activities automation-review
 ```
 
-La política `delegation: auto` está activa por defecto. El coordinador aplica los disparadores del catálogo cuando la actividad requiere al menos cinco lecturas de archivos o comandos. Delega requisitos y diseño para historias nuevas con ocho o más criterios, lectura de código por repo si hay cambios en al menos dos repos en la etapa vigente, e informes de cierre o solicitados con diez o más casos. Antes de registrar un observado de criticidad alta o crítica, un FAIL que pueda deberse a un componente compartido o un borrador de issue, pide una revisión independiente con `finding-review`.
+Con `delegation: auto`, el coordinador decide si delegar según los cambios, el riesgo, la incertidumbre y el valor de una revisión independiente. Un solo hallazgo crítico puede justificar `finding-review`. También puede resolver historias grandes en la sesión principal.
 
-El host decide si puede iniciar el agente. Nexo recomienda el modelo y el esfuerzo de cada actividad. Si el host carece de subagentes, el coordinador hace el trabajo en la sesión principal. El máximo global es de tres subagentes en paralelo.
+El host decide si puede iniciar el agente. Nexo recomienda el modelo y el esfuerzo de cada actividad. Si el host carece de subagentes, el coordinador hace el trabajo en la sesión principal. El máximo global es de tres subagentes en paralelo. Podés continuar por tandas.
 
 En `nexo setup` elegí **Delegación automática** para cambiar la política. También podés editar `delegation: auto` u `off` en `.nexo/config.yaml` y ejecutar `nexo update` para regenerar las instrucciones y las descripciones en ambos hosts.
 
 > Revisá de forma independiente la automatización de esta historia. Contrastá criterios, código y resultados de pruebas.
 
-Para una revisión por repo, el coordinador obtiene el alcance con `nexo audit CLAVE` y prepara `nexo delegate functional-audit CLAVE --repo ID` para cada componente, incluidos los relacionados sin cambios propios. El paquete ocupa hasta 4.000 bytes. Si hay contenido omitido, incluye las referencias para consultarlo. Cada agente devuelve hasta 40 líneas de conclusiones y hasta 10 adicionales de impacto entre repos. El coordinador contrasta los cruces, verifica las referencias que va a registrar y guarda cada delegación en la historia.
+Para repartir la lectura, consultá `nexo audit CLAVE` y elegí cambios pertinentes o consumidores cuyo contrato pueda verse afectado. Con `nexo delegate functional-audit CLAVE --repo ID [ID ...]` la tanda recorre el inventario una vez. Con un ID recibís el paquete directo. Con varios, combiná `shared` con cada entrada de `packets`. El coordinador conserva `blocked`, la cobertura, los pendientes y los cambios de subtareas. Volvé a preparar la tanda cuando cambien las referencias, las subtareas, el mapa, el inventario o la etapa. Conservá todos los hallazgos y sus referencias. Si necesitás más detalle, consultá la vista indicada en el paquete.
+
+En el paquete, `matchedKeys` identifica las claves encontradas y `commitKeys`, cuando aparece, las vincula por posición con `commits`. Contrastá esos candidatos con `changes`, que enumera los commits integrados en el SHA de `ref`. Para acreditar el despliegue de la segunda etapa, consultá `deployed`. Un repo incorporado después del avance necesita una referencia autorizada para esa etapa.
 
 ```mermaid
 flowchart TD

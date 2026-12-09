@@ -45,7 +45,7 @@ test.each(['adopt', 'seed', 'libre'])('setup %s preserva la skill homónima y pe
     expect(await readFile(join(root, configName), 'utf8')).toContain('off')
     expect(await readFile(join(root, '.nexo/hosts/claude.md'), 'utf8')).not.toContain('## Delegación automática')
     const agent = await readFile(join(root, '.claude/agents/nexo-finding-review.md'), 'utf8')
-    expect(parse(agent.split('---')[1]).description).not.toContain('Usar automáticamente')
+    expect(parse(agent.split('---')[1]).description).not.toContain('Considerá delegar')
     expect(await readFile(join(root, 'CLAUDE.md'), 'utf8')).toContain('.nexo/hosts/claude.md')
     expect(await readFile(join(root, own), 'utf8')).toBe('Equipo')
     await expect(readFile(join(root, '.agents/skills/nexo-test-design/SKILL.md'))).rejects.toThrow()

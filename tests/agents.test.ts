@@ -20,11 +20,11 @@ test.each(['codex', 'claude'] as const)('describe cuándo delegar en %s', async 
   for (const id of ['functional-audit', 'automation-review']) {
     const activity = catalog.activities.find(a => a.id === id)!
     const { body } = agentFile(host, activity, catalog.profiles[activity.profile], 'procedimiento')
-    expect(body).toContain('40 líneas')
+    expect(body).not.toMatch(/(?:40|10) líneas/)
     expect(body).toContain('Impacto fuera de este repo')
-    expect(body).toContain('10 líneas adicionales')
+    expect(body).toContain('todos los hallazgos')
     const description = descriptionOf(body, host)
-    expect(description).toBe(activity.name + (activity.delegation ? '. Usar automáticamente cuando ' + activity.delegation.trigger : ''))
+    expect(description).toBe(activity.name + (activity.delegation ? '. Considerá delegar cuando ' + activity.delegation.trigger : ''))
   }
 })
 
@@ -79,7 +79,7 @@ test('genera perfiles independientes y actualiza solo recursos gestionados', asy
       await applyPlan(root, update.files, update.originals)
       for (const host of config.assistants) {
         const path = '.' + host + '/agents/nexo-finding-review.' + (host === 'claude' ? 'md' : 'toml')
-        expect(descriptionOf(await readFile(join(root, path), 'utf8'), host).includes('Usar automáticamente')).toBe(delegation === 'auto')
+        expect(descriptionOf(await readFile(join(root, path), 'utf8'), host).includes('Considerá delegar')).toBe(delegation === 'auto')
       }
       for (const host of config.assistants)
         expect((await readFile(join(root, '.nexo/hosts', host + '.md'), 'utf8')).includes('## Delegación automática')).toBe(delegation === 'auto')

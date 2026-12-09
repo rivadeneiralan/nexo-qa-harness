@@ -39,7 +39,7 @@ const help = `Uso: nexo <comando>
   capabilities [refresh|repo ID]  Consultar capacidades y comandos existentes
   repos [inventory|add|configure|map|fetch]  Administrar raíces, componentes y referencias de validación
   doctor [--verbose] [--json]  Comprobar la instalación y detallar los recursos
-  delegate ACTIVIDAD [IDENTIDAD [--repo ID]]  Preparar el contexto para el agente nativo
+  delegate ACTIVIDAD [IDENTIDAD [--repo ID ...]]  Preparar el contexto para el agente nativo
   activities [actividad]  Consultar actividades y recomendaciones del proyecto
   work       Iniciar o retomar una historia y consultar su contexto
   story      Leer Markdown o normalizar una respuesta de Jira/Azure

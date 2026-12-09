@@ -25,12 +25,12 @@ function automaticDelegation(activities: Activity[]) {
   ] : [])
   return [
     '## Delegación automática',
-    'Como coordinador, aplicá estos disparadores. Prepará un contexto independiente con nexo delegate ACTIVIDAD CLAVE [--repo ID]. Para finding-review agregá el ID del caso, el detalle propuesto, el criterio y la ruta de evidencia.',
+    'Como coordinador, decidí si delegar según la complejidad, el volumen, la incertidumbre y el riesgo. Considerá el valor de una revisión independiente incluso para un único hallazgo crítico. Para finding-review agregá el ID del caso, el detalle propuesto, el criterio y la ruta de evidencia.',
     triggers.join('\n'),
-    'No delegues consultas que resolvés con menos de 5 lecturas de archivos o comandos. Como mucho 3 subagentes en paralelo. Si el host no tiene subagentes disponibles, hacé la actividad vos con el perfil de la sesión (fallback: host).',
+    'Usá hasta 3 subagentes en paralelo. Si hace falta, continuá por tandas. Si el host no tiene subagentes disponibles, hacé la actividad en la sesión principal con la misma cobertura (fallback: host).',
     'Conservá la conversación con el QA, las preguntas, las autorizaciones, el navegador y la sesión. Solo vos decidís PASS/FAIL/descartado y hacés todas las escrituras en Nexo, incluidos work record, audit finding, validate e issue.',
-    'El análisis de impacto entre repos lo hace el coordinador. Antes de delegar por repo, corré nexo audit CLAVE. Si esa primera lectura acaba de registrar la etapa, consultá stageRecord en nexo work resume CLAVE y contá los repos con cambios en la etapa vigente (next o first). Delegá también los repos relacionados por el mapa aunque no tengan cambios. Contrastá entre sí todas las secciones "Impacto fuera de este repo" para detectar qué contrato de un repo afecta a otro.',
-    'Verificá las conclusiones que vas a registrar abriendo solo las referencias citadas. Evitá repetir la lectura completa.',
+    'Con el alcance de nexo audit CLAVE, elegí los repos con cambios pertinentes y los consumidores con un riesgo concreto respaldado por el mapa. Prepará la tanda con nexo delegate ACTIVIDAD CLAVE --repo ID [ID ...]. Combiná shared con cada entrada de packets. Conservá blocked, coverage, pending, pendingRepositories y subtaskChange en la historia principal. Contrastá las secciones "Impacto fuera de este repo" y sus fuentes.',
+    'Reutilizá las conclusiones para el mismo objetivo, repo, revisión y referencias. Comprobá las fuentes citadas antes de registrar. Volvé a preparar el alcance si cambia la evidencia, el inventario, el mapa o la etapa.',
     'Después de cada delegación registrá un avance con nexo work record CLAVE. Usá la revision vigente, kind: actividad, id: DELEG-<actividad>-<n> con un número nuevo, state: completa y source con el ID del agente. En detail indicá perfil, modelo y esfuerzo efectivos si el host los muestra, alcance (repo o caso) y resultado (confirma, refuta, dudoso o una línea de resumen). Aclará si el modelo o esfuerzo efectivo es desconocido. En next indicá el paso que sigue. Agrupá los avances pendientes en una sola llamada con un arreglo por stdin.'
   ].join('\n\n')
 }

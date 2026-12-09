@@ -142,24 +142,24 @@ export async function saveSnapshot(root: string, identity: string[], story: Stor
 }
 
 // Desambigua la clave por origen y admite proyectos anteriores al índice local.
-export async function resolveKey(root: string, reference: string) {
+export async function resolveKey(root: string, reference: string, repairIndex = true) {
   if (hashPattern.test(reference)) return reference
   if (!/^[A-Z][A-Z0-9_]*-[1-9]\d*$|^\d+$/.test(reference)) throw new Error('Revisá la identidad y la actividad.')
   const integrations = (await readProject(root))?.config.integrations
   if (reference.includes('-') && integrations?.jira?.instance) return digest(JSON.stringify(['jira', integrations.jira.instance, reference]))
   if (/^\d+$/.test(reference) && integrations?.azure) return digest(JSON.stringify(['azure', integrations.azure.organization, integrations.azure.project, reference]))
   const { keys, raw } = await storyKeys(root)
-  if (!raw && Object.keys(keys).length) await applyPlan(root, new Map([[lookup, JSON.stringify(keys) + '\n']]))
+  if (repairIndex && !raw && Object.keys(keys).length) await applyPlan(root, new Map([[lookup, JSON.stringify(keys) + '\n']]))
   const found = Object.keys(keys).filter(key => keys[key] === reference)
   if (found.length !== 1) throw new Error(found.length ? 'Hay varias historias con esa clave. Elegí su origen o identidad.' : 'Primero recuperá la historia con la integración configurada.')
   return found[0]
 }
 
 // Acota la búsqueda de antecedentes a la historia y sus componentes.
-export function storyTopics(story: Story, candidates: (string | undefined)[]) {
+export function storyTopics(story: Story, candidates: (string | undefined)[], includeStoryComponents = true) {
   const metadata = story.metadata
   const labels = Array.isArray(metadata?.labels) ? metadata.labels : []
-  const components = Array.isArray(metadata?.components) ? metadata.components : []
+  const components = includeStoryComponents && Array.isArray(metadata?.components) ? metadata.components : []
   return [...new Set([story.id, ...components, ...candidates, ...labels].filter((t): t is string => typeof t === 'string'))]
 }
 
@@ -176,9 +176,9 @@ export async function latestStory(root: string, dir: string) {
 }
 
 // Prepara las referencias de la actividad para la revisión y la etapa vigentes.
-export async function workContext(root: string, key: string, activity?: string, knowledge = Boolean(activity)) {
+export async function readWorkContext(root: string, key: string, activity?: string, { knowledge = Boolean(activity), repairIndex = true } = {}) {
   const reference = key
-  key = await resolveKey(root, key)
+  key = await resolveKey(root, key, repairIndex)
   if (!hashPattern.test(key) || activity && !Object.hasOwn(contextFiles, activity)) throw new Error('Revisá la identidad y la actividad.')
   const dir = base + key + '/'
   const { latest, source, story } = await latestStory(root, dir)
@@ -196,8 +196,9 @@ export async function workContext(root: string, key: string, activity?: string, 
   const revision = stage === 2 ? nextRevision(functional) : functional
   const state = await progress(root, dir, revision)
   if (state.current.length || state.review.length) references.push(state.path)
-  const cases = JSON.parse(resultBytes?.toString() ?? '[]') as { id: string; revision: string; attempts: { status: string }[] }[]
-  const caseStates = cases.filter(c => c.revision === revision).map(c => ({ id: c.id, state: c.attempts.at(-1)?.status ?? 'pendiente' }))
+  const cases = JSON.parse(resultBytes?.toString() ?? '[]') as { id: string; revision: string; selected?: boolean; attempts: { status: string }[] }[]
+  const currentCases = cases.filter(c => c.revision === revision)
+  const caseStates = currentCases.map(c => ({ id: c.id, state: c.attempts.at(-1)?.status ?? 'pendiente' }))
   if (reference !== key && story.id !== reference) throw new Error('El índice de historias difiere de la revisión. Revisá la identidad y el origen.')
   const targets = stageRecord?.next ?? stageRecord?.first ?? []
   const topics = storyTopics(story, targets.map(t => t.component))
@@ -207,8 +208,13 @@ export async function workContext(root: string, key: string, activity?: string, 
     else await verifyKnowledge(root)
   }
   const packetCases = activity && knowledge ? caseStates.slice(0, 16) : caseStates
-  return { key, antecedents, ...(latest.subtaskChange && { subtaskChange: latest.subtaskChange }), affectedCriteria: latest.affectedCriteria ?? [], progress: activity ? { next: state.next, path: state.path } : state, caseStates: packetCases, ...(packetCases.length < caseStates.length ? { totalCases: caseStates.length } : {}), stage,
+  const packet = { key, antecedents, ...(latest.subtaskChange && { subtaskChange: latest.subtaskChange }), affectedCriteria: latest.affectedCriteria ?? [], progress: activity ? { next: state.next, path: state.path } : state, caseStates: packetCases, ...(packetCases.length < caseStates.length ? { totalCases: caseStates.length } : {}), stage,
     stageRecord: activity && knowledge ? undefined : stageRecord, functional, revision, snapshot: latest.snapshot, changed: latest.changed, references }
+  return { story, packet, state, currentCases }
+}
+
+export async function workContext(root: string, key: string, activity?: string, knowledge = Boolean(activity)) {
+  return (await readWorkContext(root, key, activity, { knowledge })).packet
 }
 
 function compactDiscovery(discovery: Awaited<ReturnType<typeof auditDiscovery>>) {

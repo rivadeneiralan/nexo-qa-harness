@@ -11,7 +11,7 @@ import { progress } from './progress.js'
 import { readProject } from './project.js'
 import { digest, localFile } from './local-files.js'
 import { gitRead, readRepos, verifyRepo, branchRef, type Repo } from './repos.js'
-import { resolveKey, storyTopics, startStory, workContext } from './work.js'
+import { readWorkContext, resolveKey, storyTopics, startStory, workContext } from './work.js'
 
 function commitFor(repo: Repo, ref: string) {
   const git = (...args: string[]) => gitRead(repo.path, args)
@@ -120,7 +120,7 @@ async function storyKey(root: string, reference: string) {
 // Reúne referencias locales, etiquetas y dependencias antes de comparar commits.
 async function findCandidates(root: string, story: Story, selected?: string) {
   const inventory = await loadInventory(root)
-  const repos = await readRepos(root)
+  const repos = await readRepos(root, inventory)
   if (selected && !repos.some(r => r.id === selected)) throw new Error('El repositorio no está seleccionado en nexo repos.')
   const { map, bindings } = await readMap(root)
   const links = associations(map, inventory?.clones ?? [], bindings)
@@ -178,22 +178,66 @@ async function findCandidates(root: string, story: Story, selected?: string) {
   return { inventory, repos, map, reviews, matched, rows, subtaskCoverage, dependencies, related, pending, searched, limitations }
 }
 
-// Proyecta un clon autorizado sin seleccionar un candidato artificial ni registrar una etapa.
-export async function delegationRepo(root: string, story: Story, id: string, stage: Awaited<ReturnType<typeof workContext>>['stageRecord']) {
-  const { rows, map, dependencies } = await findCandidates(root, story)
-  const targets = stage?.next ?? stage?.first ?? []
-  const target = targets.find(t => t.repo === id)
-  const row = rows.find(r => r.repo === id)
-  const relations = map.relations.filter(r => r.from === row?.component || r.to === row?.component)
-  const changed = new Set(targets.filter(t => t.changes?.length).map(t => t.component))
-  const link = relations.find(r => dependencies.includes(r) || changed.has(r.from) || changed.has(r.to))
-  if (!row || !(row.direct || row.labels.length || target?.changes?.length || link))
-    throw new Error('Ese repositorio está fuera del alcance vigente. Revisá los candidatos con nexo audit CLAVE.')
-  const peer = link?.from === row.component ? link?.to : link?.from
-  const reason = row.direct || target?.changes?.length ? 'evidencia directa' :
-    row.labels.length ? 'etiqueta de la historia' : 'relacionado con ' + peer
-  return { id, path: row.path, component: row.component, reason, ref: target?.ref, sha: target?.sha,
-    changes: target?.changes, branches: row.candidates, commits: row.commits, references: row.references, labels: row.labels, relations }
+type AuditContext = Awaited<ReturnType<typeof workContext>>
+
+// Lee el alcance de esta revisión y sus referencias efectivas. Solo el comando de auditoría registra etapas.
+export async function readAuditScope(root: string, story: Story, context: AuditContext, selected?: string) {
+  const { inventory, repos, map, reviews, matched, rows, subtaskCoverage, dependencies, related, pending, searched, limitations } =
+    await findCandidates(root, story, selected)
+  const scope = [], targets = []
+  for (const row of rows) {
+    const { direct, configured, clone, ...publicRow } = row
+    if (!direct && !row.labels.length && !related.has(row.component ?? '')) continue
+    const repo = repos.find(r => r.id === row.repo)!
+    const deployment = context.stageRecord?.next?.find(target => target.repo === repo.id)
+    let integrated: string[] = []
+    let ref = configured[context.stage - 1]
+    let status: Awaited<ReturnType<typeof freshness>> | undefined, limitation: string | undefined
+    try {
+      if (context.stage === 2 && !deployment) throw new Error('Este componente no tiene una referencia autorizada para la segunda etapa. Revisá su alcance con el QA.')
+      if (!ref) throw new Error('Confirmá el orden de validación de las ramas remotas.')
+      if (!ref.startsWith('refs/remotes/')) {
+        const matches = gitRead(repo.path, ['for-each-ref', '--format=%(refname)', 'refs/remotes']).split(/\r?\n/).filter(r => r.split('/').slice(3).join('/') === ref || r.slice(13) === ref)
+        if (matches.length !== 1) throw new Error('Referencia remota ausente o ambigua. Confirmá el remoto y la rama.')
+        ref = matches[0]
+      }
+      if (deployment && ref !== deployment.ref) throw new Error('Cambió la referencia autorizada para la segunda etapa. Revisá el orden y el despliegue con el QA.')
+      const active = clone ?? { ...repo, remotes: listRemotes(repo) } as Clone
+      const actual = listRemotes(repo)
+      if (!active.remotes.some(r => ref.startsWith('refs/remotes/' + r.name + '/') && actual.some(a => a.name === r.name && a.endpoint === r.endpoint)))
+        throw new Error('Revisá el remoto en el inventario.')
+      status = await freshness(root, active, ref)
+      if (deployment && status.sha !== deployment.sha)
+        throw new Error('El SHA de la segunda etapa cambió desde su autorización. Contrastá la referencia y el despliegue antes de continuar.')
+      integrated = row.commits.filter(commit => {
+        try { gitRead(repo.path, ['merge-base', '--is-ancestor', commit, status!.sha]); return true } catch { return false }
+      })
+      targets.push({ component: row.component, repo: repo.id, ref, sha: status.sha, changes: integrated })
+    } catch (error) { limitation = (error as Error).message }
+    const item = map.components.find(c => c.id === row.component)
+    let review, fetchHeadAt
+    try {
+      if (clone && item) review = await sourceReview(root, clone, map, item)
+      if (clone) fetchHeadAt = await fetchHeadDate(clone)
+    } catch (error) { limitation ??= (error as Error).message }
+    if (limitation) limitations.push({ repo: repo.id, detail: limitation })
+    scope.push({
+      ...publicRow, review, integrated, authorizedChanges: deployment?.changes, bases: configured, deployed: deployment?.deployed,
+      ref: status?.ref, freshness: status, fetchHeadAt,
+      association: direct ? 'directa' : row.labels.length ? 'hipótesis' : 'dependencia confirmada', limitation
+    })
+  }
+  return { scope, targets, repos, indexed: Boolean(inventory), dependencies, pending,
+    pendingRepositories: reviews.filter(l => !matched.has(l.url)).map(l => ({
+      ...l, component: map.components.find(c => c.identity === l.repository)?.id,
+      next: 'Indicá la ubicación del clon o confirmá la asociación del componente.'
+    })),
+    coverage: {
+      ...(subtaskCoverage && { subtasks: subtaskCoverage }),
+      known: inventory?.clones.length ?? repos.length, searched, excluded: inventory?.clones.filter(c => c.excluded).length ?? 0,
+      absent: inventory?.clones.filter(c => c.absent).map(c => c.id) ?? [], warnings: inventory?.warnings ?? [], limitations
+    },
+  }
 }
 
 // Relaciona la historia con sus clones y registra las comparaciones autorizadas.
@@ -237,76 +281,33 @@ export async function auditCommand(args: string[], root = process.cwd()) {
   if (![1, 4].includes(args.length)) throw new Error('Usá nexo audit CLAVE [REPO auto|BASE CAMBIO].')
   if (selected) await verifyKnowledge(root)
   const key = await storyKey(root, reference)
-  const context = await workContext(root, key, 'functional-audit', false)
-  const snapshot = JSON.parse((await localFile(root, context.references[0]))!.toString())
-  const { inventory, repos, map, reviews, matched, rows, subtaskCoverage, dependencies, related, pending, searched, limitations } =
-    await findCandidates(root, snapshot.story, selected)
+  const { packet: context, story } = await readWorkContext(root, key, 'functional-audit', { knowledge: false })
+  const { scope, targets, repos, indexed, ...details } = await readAuditScope(root, story, context, selected)
   const changes = []
-  const scope = [], targets = []
-  for (const row of rows) {
-    const { direct, configured, clone, ...publicRow } = row
-    if (!direct && !row.labels.length && !related.has(row.component ?? '')) continue
-    const repo = repos.find(r => r.id === row.repo)!
-    const deployment = context.stageRecord?.next?.find(target => target.repo === repo.id)
-    const subtaskOutsideStage = context.stage === 2 && !deployment && row.matchedKeys.some(ticket => ticket !== snapshot.story.id)
-    let ref = deployment?.ref ?? configured[context.stage - 1]
-    let status: Awaited<ReturnType<typeof freshness>> | undefined, limitation: string | undefined
-    try {
-      if (subtaskOutsideStage) throw new Error('Este componente no tiene una referencia autorizada para la segunda etapa. Revisá su alcance con el QA.')
-      if (!ref) throw new Error('Confirmá el orden de validación de las ramas remotas.')
-      if (!ref.startsWith('refs/remotes/')) {
-        const matches = gitRead(repo.path, ['for-each-ref', '--format=%(refname)', 'refs/remotes']).split(/\r?\n/).filter(r => r.split('/').slice(3).join('/') === ref || r.slice(13) === ref)
-        if (matches.length !== 1) throw new Error('Referencia remota ausente o ambigua. Confirmá el remoto y la rama.')
-        ref = matches[0]
+  if (selected) {
+    const row = scope.find(item => item.repo === selected)
+    const repo = repos.find(item => item.id === selected)
+    if (!repo || !row) throw new Error('El repositorio no está en el alcance de la auditoría.')
+    if (row.limitation && (baseRef === 'auto' || context.stage === 2)) throw new Error(row.limitation)
+    const next = row.bases[1]
+    if (context.stage === 1 && next && [baseRef, changeRef].some(r => r === next || 'refs/remotes/' + r === next || r === next.split('/').slice(3).join('/'))) throw new Error('Autorizá el avance antes de validar la segunda etapa.')
+    const comparison = compareChanges(repo, baseRef === 'auto' ? row.freshness!.ref : baseRef, changeRef)
+    const verified = (r: string, sha: string) => row.freshness?.status === 'fetch verificado' && r === row.freshness.ref && sha === row.freshness.sha
+    changes.push({
+      ...comparison, freshness: {
+        baseVerified: verified(comparison.baseRef, comparison.base), changeVerified: verified(comparison.changeRef, comparison.change),
+        checkedAt: row.freshness?.at, deployedVersion: row.deployed ?? 'desconocida'
       }
-      const active = clone ?? { ...repo, remotes: listRemotes(repo) } as Clone
-      const actual = listRemotes(repo)
-      if (!active.remotes.some(r => ref.startsWith('refs/remotes/' + r.name + '/') && actual.some(a => a.name === r.name && a.endpoint === r.endpoint)))
-        throw new Error('Revisá el remoto en el inventario.')
-      status = await freshness(root, active, ref)
-      const integrated = row.commits.filter(commit => {
-        try { gitRead(repo.path, ['merge-base', '--is-ancestor', commit, status!.sha]); return true } catch { return false }
-      })
-      targets.push({ component: row.component, repo: repo.id, ref, sha: status.sha, changes: integrated })
-    } catch (error) { limitation = (error as Error).message }
-    const item = map.components.find(c => c.id === row.component)
-    const review = clone && item ? await sourceReview(root, clone, map, item) : undefined
-    scope.push({
-      ...publicRow, review, integrated: targets.find(t => t.repo === repo.id)?.changes ?? [], bases: configured, deployed: deployment?.deployed, ref: status?.ref, freshness: status, fetchHeadAt: clone ? await fetchHeadDate(clone) : undefined,
-      association: direct ? 'directa' : row.labels.length ? 'hipótesis' : 'dependencia confirmada', limitation
     })
-    if (selected === repo.id) {
-      if (subtaskOutsideStage) throw new Error(limitation)
-      if (baseRef === 'auto' && !status) throw new Error(limitation)
-      const next = configured[1]
-      if (context.stage === 1 && next && [baseRef, changeRef].some(r => r === next || 'refs/remotes/' + r === next || r === next.split('/').slice(3).join('/'))) throw new Error('Autorizá el avance antes de validar la segunda etapa.')
-      const comparison = compareChanges(repo, baseRef === 'auto' ? status!.ref : baseRef, changeRef)
-      const verified = (r: string, sha: string) => status?.status === 'fetch verificado' && r === status.ref && sha === status.sha
-      changes.push({
-        ...comparison, freshness: {
-          baseVerified: verified(comparison.baseRef, comparison.base), changeVerified: verified(comparison.changeRef, comparison.change),
-          checkedAt: status?.at, deployedVersion: deployment?.deployed ?? 'desconocida'
-        }
-      })
-      if (clone) await progress(root, '.nexo/stories/' + key + '/', context.revision, {
-        id: 'git-' + repo.id, kind: 'asociación', state: 'confirmada',
-        revision: context.revision, detail: 'Comparación ' + comparison.base + ' / ' + comparison.change, source: 'Git local', next: 'Contrastá el contrato y sus consumidores.'
-      })
-    }
+    if (indexed) await progress(root, '.nexo/stories/' + key + '/', context.revision, {
+      id: 'git-' + repo.id, kind: 'asociación', state: 'confirmada',
+      revision: context.revision, detail: 'Comparación ' + comparison.base + ' / ' + comparison.change, source: 'Git local', next: 'Contrastá el contrato y sus consumidores.'
+    })
   }
-  if (!selected) context.antecedents = await recall(root, storyTopics(snapshot.story, scope.map(row => row.component)))
+  if (!selected) context.antecedents = await recall(root, storyTopics(story, scope.map(row => row.component)))
   if (context.stage === 1) await recordFirst(root, key, context.functional, targets)
   return JSON.stringify({
-    ...context, scope, changes, dependencies, pending,
-    pendingRepositories: reviews.filter(l => !matched.has(l.url)).map(l => ({
-      ...l, component: map.components.find(c => c.identity === l.repository)?.id,
-      next: 'Indicá la ubicación del clon o confirmá la asociación del componente.'
-    })),
-    coverage: {
-      ...(subtaskCoverage && { subtasks: subtaskCoverage }),
-      known: inventory?.clones.length ?? repos.length, searched, excluded: inventory?.clones.filter(c => c.excluded).length ?? 0,
-      absent: inventory?.clones.filter(c => c.absent).map(c => c.id) ?? [], warnings: inventory?.warnings ?? [], limitations
-    },
+    ...context, scope, changes, ...details,
     freshness: 'FETCH_HEAD es un indicio local. Verificá la referencia efectiva y el despliegue por separado.',
     limitation: !scope.length ? 'Sin candidatos en las referencias consultadas. Podés solicitar nexo repos fetch --all para comprobar el inventario autorizado.' : undefined
   }, null, 2)

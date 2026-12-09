@@ -1,6 +1,6 @@
 import { fetchCommand } from './fetch-refs.js'
 import { mapCommand } from './component-map.js'
-import { configureInventory, loadInventory, inventoryReport, wizardInventory } from './repo-inventory.js'
+import { configureInventory, loadInventory, inventoryReport, wizardInventory, type Inventory } from './repo-inventory.js'
 import { applyPlan, type Files } from './install.js'
 import { confirm } from '@clack/prompts'
 import { answer } from './ui.js'
@@ -9,8 +9,8 @@ import { verifyRepo, branchRef, readLegacyRepos, type Repo } from './git-repo.js
 export * from './git-repo.js'
 
 // Limita la consulta a clones activos y admite selecciones heredadas.
-export async function readRepos(root: string): Promise<Repo[]> {
-  const inventory = await loadInventory(root)
+export async function readRepos(root: string, inventory?: Inventory): Promise<Repo[]> {
+  inventory ??= await loadInventory(root)
   return inventory ? inventory.clones.filter(c => !c.excluded && !c.absent) : readLegacyRepos(root)
 }
 

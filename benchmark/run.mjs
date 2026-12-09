@@ -103,7 +103,13 @@ export async function score(file) {
   let context
   if (run.cliVersion !== undefined && (!text(run.cliVersion) || !delegationCase(item.id) && !['nexo', 'unified-memory'].includes(run.workflow)))
     throw new Error('Indicá la versión del CLI que usaste con Nexo.')
-  if (item.id.startsWith('memory-') || run.cliVersion !== undefined && !delegationCase(item.id)) {
+  if (delegationCase(item.id) && run.context !== undefined) {
+    context = run.context
+    const fields = ['bytes', 'queries', 'repeatedReads', 'responseBytes']
+    if (!context || typeof context !== 'object' || !Object.keys(context).length ||
+        !Object.entries(context).every(([key, value]) => fields.includes(key) && Number.isSafeInteger(value) && value >= 0))
+      throw new Error('Indicá solo las mediciones de contexto observadas, con cantidades enteras desde cero.')
+  } else if (item.id.startsWith('memory-') || run.cliVersion !== undefined && !delegationCase(item.id)) {
     context = run.context
     if (!context || !['bytes', 'queries', 'repeatedReads'].every(k => Number.isSafeInteger(context[k]) && context[k] >= 0))
       throw new Error('Registrá los bytes UTF-8 entregados, las consultas y las lecturas repetidas observadas.')

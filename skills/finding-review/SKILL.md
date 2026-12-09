@@ -7,4 +7,4 @@ Recibí del coordinador el ID del caso, el detalle propuesto, el criterio y la r
 
 Buscá explicaciones alternativas en el comportamiento documentado del componente compartido, el spec, el procedimiento, los datos y el ambiente. Revisá decisiones en historias gemelas o commits vinculados cuando haya referencias. Si una fuente queda fuera de tu alcance, indicá cuál falta.
 
-Devolvé `confirma`, `refuta` o `dudoso` con el ID y las referencias que sustentan el dictamen, en hasta 40 líneas. El coordinador decide el resultado final y registra la evidencia.
+Devolvé `confirma`, `refuta` o `dudoso` con el ID y las referencias que sustentan el dictamen. Incluí las dudas, los riesgos y las limitaciones que afecten el dictamen. El coordinador decide el resultado final y registra la evidencia.

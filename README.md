@@ -99,7 +99,7 @@ Las tres plantillas vienen incluidas con Nexo. Elegí una en el wizard, confirm�
 - **Herramientas existentes:** reutilizá el framework, helpers y conectores autorizados de tu proyecto.
 - **Utilidades opcionales:** matrices PICT, datos sintéticos con Faker.js y alternativas de testing web o mobile cuando falte una capacidad.
 - **Engram:** memoria local obligatoria para recuperar reglas aprobadas entre auditorías. Init verifica Engram 3.7.2 antes de pedir los datos del proyecto.
-- **Agentes especializados.** Con `delegation: auto`, el asistente puede repartir la lectura de código entre repos y pedir una segunda revisión con `finding-review` antes de registrar un hallazgo. Cada agente usa el perfil de su actividad cuando el host lo permite. Elegí `off` en `nexo setup` si preferís trabajar en la sesión principal.
+- **Agentes especializados.** Con `delegation: auto`, el asistente puede repartir por tandas la lectura de cambios y contratos con riesgo de regresión y pedir una segunda revisión con `finding-review` antes de registrar un hallazgo. Cada agente usa el perfil de su actividad cuando el host lo permite. Elegí `off` en `nexo setup` si preferís trabajar en la sesión principal.
 
 [Ver utilidades](docs/utilidades.md) · [Configurar Engram y agentes](docs/asistentes.md#memoria-local-con-engram) · [Actividades y subagentes](docs/asistentes.md#actividades-y-subagentes)
 

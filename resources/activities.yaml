@@ -1,4 +1,4 @@
-version: 6
+version: 7
 date: '2026-12-09'
 status: provisional
 sources:
@@ -39,7 +39,7 @@ activities:
     reason: Releva indicios y contrasta archivos del proyecto.
   - id: requirements-review
     delegation:
-      trigger: la historia es nueva y tiene 8 criterios o más.
+      trigger: la complejidad, la incertidumbre o el riesgo de los criterios justifiquen otra revisión.
     inputs: [snapshot y antecedentes]
     outputs: [criterios refinados y dudas]
     dependencies: [read-story]
@@ -52,7 +52,7 @@ activities:
     reason: Identifica ambigüedades y criterios comprobables.
   - id: test-design
     delegation:
-      trigger: la historia es nueva y tiene 8 criterios o más.
+      trigger: la complejidad, la incertidumbre o el riesgo de los criterios justifiquen otra revisión.
     inputs: [criterios y riesgos]
     outputs: [plan y matriz]
     dependencies: [requirements-review]
@@ -98,7 +98,7 @@ activities:
     reason: Contrasta resultados del runner con los cambios.
   - id: test-reporting
     delegation:
-      trigger: la auditoría se cierra o el QA pide el informe, y hay 10 casos o más registrados.
+      trigger: el volumen de evidencia o la complejidad de los resultados justifiquen apoyo para preparar el informe.
     inputs: [conclusiones y ejecuciones]
     outputs: [resumen y opciones]
     dependencies: []
@@ -112,7 +112,7 @@ activities:
 
   - id: functional-audit
     delegation:
-      trigger: la etapa vigente tiene cambios en 2 o más repos en stageRecord y hay que contrastar el código de cada uno. Delegá un subagente por repo.
+      trigger: haya cambios relevantes o un contrato con riesgo de regresión que convenga contrastar por separado.
       maxParallel: 3
     inputs: [matriz preliminar y referencias]
     outputs: [conclusiones por criterio y riesgos]

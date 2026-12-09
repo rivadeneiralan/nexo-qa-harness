@@ -29,8 +29,8 @@ test.each(['auto', 'off'] as const)('reglas de delegación del host con %s', asy
     const body = files.get('.nexo/hosts/' + host + '.md')!.toString()
     expect(body.includes('## Delegación automática')).toBe(delegation === 'auto')
     if (delegation === 'auto') {
-      for (const rule of ['Delegá también los repos relacionados', 'Impacto fuera de este repo', '5 lecturas', '3 subagentes',
-        'fallback: host', 'PASS/FAIL/descartado', '8 criterios', '10 casos', 'finding-review:', 'DELEG-<actividad>-<n>', 'source con el ID del agente', 'arreglo por stdin'])
+      for (const rule of ['consumidores con un riesgo concreto', 'Impacto fuera de este repo', 'por tandas', '3 subagentes',
+        'fallback: host', 'PASS/FAIL/descartado', 'revisión independiente', 'mismo objetivo', 'finding-review:', 'DELEG-<actividad>-<n>', 'source con el ID del agente', 'arreglo por stdin'])
         expect(body).toContain(rule)
     }
   }

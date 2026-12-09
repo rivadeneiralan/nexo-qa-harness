@@ -47,7 +47,6 @@ test('delega sólo el clon pedido, incluso un consumidor sin cambios en una audi
     expect(audit.scope).toEqual(expect.arrayContaining([expect.objectContaining({ repo: ids.web, association: 'dependencia confirmada' })]))
     const run = (id: string) => delegation(['functional-audit', 'QA-123', '--repo', id], root)
     const raw = await run(ids.web)
-    expect(Buffer.byteLength(raw)).toBeLessThan(4000)
     const packet = JSON.parse(raw)
     expect(packet).toMatchObject({ criteria: ['Mostrar el total'], criterionIds: ['C-1'], progress: { open: [] },
       repo: { id: ids.web, ref: 'refs/remotes/origin/qa', changes: [], reason: 'relacionado con api', relations: [relation] } })
@@ -58,11 +57,9 @@ test('delega sólo el clon pedido, incluso un consumidor sin cambios en una audi
     await progress(root, dir, audit.revision, { revision: audit.revision, id: 'P-1', kind: 'pregunta',
       state: 'abierta', detail: '🌱'.repeat(390), source: 'QA', next: '🌱'.repeat(390) })
     const large = JSON.parse(await run(ids.web))
-    expect(large).toMatchObject({ truncated: true, repo: { id: ids.web, relations: [relation] },
-      omitted: expect.arrayContaining([{ field: 'progress', source: dir + 'progreso.json' }]) })
-    for (const data of [large, JSON.parse(await delegation(['functional-audit', key], root))]) {
-      expect(Buffer.byteLength(JSON.stringify(data) + '\n')).toBeLessThanOrEqual(4000)
-      expect(data.restrictions).toContain('40 líneas')
-    }
+    expect(large).toMatchObject({ repo: { id: ids.web, relations: [relation] }, progress: { open: [], path: dir + 'progreso.json' } })
+    expect(JSON.stringify(large)).not.toContain('🌱')
+    expect(large.criteria).toEqual(packet.criteria)
+    expect(large).not.toHaveProperty('truncated')
   } finally { await rm(root, { recursive: true, force: true }) }
 }, 60000)

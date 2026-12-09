@@ -89,7 +89,7 @@ nexo work start local historia.md
 
 Dentro del proyecto inicializado, abrí Codex o Claude Code y pedile **«Auditar QA-123»**. Confirmá las dudas que afecten al esperado y revisá el plan preliminar. El asistente actualiza las referencias remotas autorizadas mediante fetch, contrasta las capas y ajusta la matriz con los riesgos que encuentre. Los resultados de ejecución incluyen ambiente y evidencia. Podés pausar y retomar por clave, elegir casos para automatizar (también los que fallaron) o continuar en Chrome. Si querés reportar un defecto, revisá el texto y el vínculo antes de autorizar su envío.
 
-Con `delegation: auto`, el coordinador puede repartir la lectura de repos y reunir el impacto sobre sus consumidores. Para contrastar un hallazgo con `finding-review`, le pasa el ID del caso, el criterio, el detalle propuesto y la evidencia original. El revisor devuelve `confirma`, `refuta` o `dudoso` con referencias. El coordinador maneja la sesión y las autorizaciones, decide PASS/FAIL/descartado y registra los resultados. Podés elegir `off` en la sección **Delegación automática** de `nexo setup`.
+Con `delegation: auto`, el coordinador puede preparar una tanda de repos con cambios y contrastar consumidores cuando sus contratos indiquen riesgo de regresión. Para contrastar un hallazgo con `finding-review`, le pasa el ID del caso, el criterio, el detalle propuesto y la evidencia original. El revisor devuelve `confirma`, `refuta` o `dudoso` con referencias. El coordinador maneja la sesión y las autorizaciones, decide PASS/FAIL/descartado y registra los resultados. Podés elegir `off` en la sección **Delegación automática** de `nexo setup`.
 
 También podés pedir una sola actividad.
 
