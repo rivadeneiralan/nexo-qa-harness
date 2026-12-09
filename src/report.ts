@@ -112,7 +112,7 @@ export async function auditReport(root: string, key: string, input?: Record<stri
   lines.push('')
   if (executed.some(c => c.status === 'FAIL')) lines.push('Podés revalidar los fallos después de la corrección.')
   if (cases.length && (await readProject(root))?.config.mode !== 'libre') lines.push(executed.some(c => c.status === 'FAIL') ? 'Podés elegir casos para automatizar, incluidos los que reproducen un fallo.' : 'Podés elegir casos para automatizar.')
-  if ([...pending, ...blocked].some(c => c.layer === 'frontend')) lines.push('¿Querés continuar en Chrome con los casos de frontend?')
+  if ([...pending, ...blocked].some(c => c.layer === 'frontend')) lines.push('¿Querés continuar con los casos de frontend en Chrome? Si la sesión carece de navegador nativo, podemos usar el runner visible del proyecto.')
   if (findings.length || executed.some(c => c.status === 'FAIL')) lines.push('Si querés reportar un hallazgo, revisemos el borrador del issue.')
   lines.push('Detalle local · ' + dir)
   return redact(lines.join('\n'))

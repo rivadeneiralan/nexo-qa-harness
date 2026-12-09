@@ -6,6 +6,7 @@ import { constants } from 'node:fs'
 import { delimiter, isAbsolute, join } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { inventory, type Capability } from './capabilities.js'
+import { hostPreferences } from './hosts.js'
 import { localFile } from './local-files.js'
 import { privateDir, writePrivate } from './private.js'
 import { readProject } from './project.js'
@@ -70,7 +71,14 @@ export async function utilitiesCommand(args: string[], root = process.cwd()) {
   if (action === 'for' && args.length === 2) {
     const options = Object.entries(utilities).filter(([, u]) => u.capability === target)
     if (!options.length) throw new Error('Consultá matrix, data, web o mobile.')
-    const existing = (await inventory(root)).capabilities.find(c => c.capability === target as Capability)!
+    const { capabilities, scripts } = await inventory(root)
+    const existing = capabilities.find(c => c.capability === target as Capability)!
+    if (target === 'web' && existing.sources.length) {
+      return JSON.stringify({ existing, options: [], visibleRunners: scripts.filter(script => script.visible),
+        defaultVisible: existing.sources.includes('package.json · @playwright/test') ? 'npx playwright test --headed --workers=1 --retries=0' : null,
+        preferences: await hostPreferences(root),
+        host: 'Si la sesión no tiene navegador nativo, usá visibleRunners o defaultVisible en modo visible; no lo sustituyas por headless.' }, null, 2)
+    }
     return JSON.stringify({ existing, host: 'Comprobá primero las capacidades autorizadas de la sesión.',
       options: existing.sources.length ? [] : options.map(([id, u]) => ({ id, ...u })) }, null, 2)
   }
