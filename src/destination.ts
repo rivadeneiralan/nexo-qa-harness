@@ -29,7 +29,7 @@ export async function chooseDestination(cwd: string, ui: Wizard = terminalWizard
   if (location === 'new') {
     const name = await ui.text({ message: '¿Cómo se llama tu nuevo proyecto de automatización?' })
     if (pathParts(name).length !== 1 || name.trim() !== name || name.startsWith('.')) throw new Error('Indicá un nombre de carpeta válido.')
-    const folder = await ui.text({ message: '¿Dónde querés crearlo?', defaultValue: '.' })
+    const folder = await ui.text({ message: '¿Dónde querés crearlo?', defaultValue: '.', browseFolders: true })
     const parent = await realpath(resolve(root, folder)).catch(() => { throw new Error('Elegí una carpeta existente para crear el proyecto.') })
     await checkParent(parent)
     root = join(parent, name)
