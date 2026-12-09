@@ -1,3 +1,4 @@
+import { delegationPacket, outputRule } from './delegation-packet.js'
 import { validation } from './validation.js'
 import { projectActivities } from './activities.js'
 import { delegationRepo } from './audit.js'
@@ -39,6 +40,6 @@ export async function delegation(args: string[], root = process.cwd()) {
     selectedCases = state.cases?.filter(s => s.selected).map(s => s.id)
     if (!selectedCases?.length) throw new Error('Elegí los casos que querés automatizar con nexo validate IDENTIDAD select.')
   }
-  return JSON.stringify({ selectedCases, agent: 'nexo-' + id, activity: activity.name, recommended: 'recommended' in activity ? activity.recommended : undefined, ...context,
-    restrictions: 'Usá solo las referencias pertinentes, respetá los permisos vigentes y devolvé hallazgos trazables.' }, null, 2)
+  return delegationPacket({ selectedCases, agent: 'nexo-' + id, activity: activity.name, recommended: 'recommended' in activity ? activity.recommended : undefined, ...context,
+    restrictions: 'Usá solo las referencias pertinentes y respetá los permisos vigentes. ' + outputRule })
 }

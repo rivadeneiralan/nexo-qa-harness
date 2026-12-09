@@ -9,6 +9,7 @@ import { mapCommand } from '../src/component-map'
 import { nativeFiles } from '../src/native'
 import { applyPlan } from '../src/install'
 import { configureInventory, loadInventory } from '../src/repo-inventory'
+import { progress } from '../src/progress'
 import { saveSnapshot } from '../src/work'
 
 vi.mock('../src/learnings', () => ({ recall: async () => [], verifyKnowledge: async () => {} }))
@@ -53,5 +54,15 @@ test('delega sólo el clon pedido, incluso un consumidor sin cambios en una audi
     expect(raw).not.toContain(ids.api)
     expect(JSON.parse(await run(ids.api)).repo).toMatchObject({ changes: [expect.any(String)], sha: expect.any(String), relations: [relation] })
     await expect(run(ids.otro)).rejects.toThrow('fuera del alcance')
+    const dir = '.nexo/stories/' + key + '/'
+    await progress(root, dir, audit.revision, { revision: audit.revision, id: 'P-1', kind: 'pregunta',
+      state: 'abierta', detail: '🌱'.repeat(390), source: 'QA', next: '🌱'.repeat(390) })
+    const large = JSON.parse(await run(ids.web))
+    expect(large).toMatchObject({ truncated: true, repo: { id: ids.web, relations: [relation] },
+      omitted: expect.arrayContaining([{ field: 'progress', source: dir + 'progreso.json' }]) })
+    for (const data of [large, JSON.parse(await delegation(['functional-audit', key], root))]) {
+      expect(Buffer.byteLength(JSON.stringify(data) + '\n')).toBeLessThanOrEqual(4000)
+      expect(data.restrictions).toContain('40 líneas')
+    }
   } finally { await rm(root, { recursive: true, force: true }) }
 }, 60000)

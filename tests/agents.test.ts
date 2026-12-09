@@ -16,6 +16,9 @@ test.each(['codex', 'claude'] as const)('describe cuándo delegar en %s', async 
   for (const id of ['functional-audit', 'automation-review']) {
     const activity = catalog.activities.find(a => a.id === id)!
     const { body } = agentFile(host, activity, catalog.profiles[activity.profile], 'procedimiento')
+    expect(body).toContain('40 líneas')
+    expect(body).toContain('Impacto fuera de este repo')
+    expect(body).toContain('10 líneas adicionales')
     const description = host === 'claude' ? parse(body.split('---')[1]).description :
       JSON.parse(body.match(/^description = (.+)$/m)![1])
     expect(description).toBe(activity.name + (activity.delegation ? '. Usar automáticamente cuando ' + activity.delegation.trigger : ''))
