@@ -17,3 +17,6 @@ AGENTS.md
 CLAUDE.md
 .mcp.json
 *.tgz
+.ruff_cache/
+reports/
+.coverage

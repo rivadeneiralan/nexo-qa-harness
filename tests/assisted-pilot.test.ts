@@ -41,7 +41,7 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
     await mkdir(clones)
     await writeFile(join(root, '.agents/skills/test-design/SKILL.md'), 'Skill propia')
     await writeFile(join(root, 'package.json'), JSON.stringify({ scripts: { 'test:catalogo': 'node --env-file=.env tests/reporter.mjs' } }))
-    await writeFile(join(root, '.env.example'), 'QA_CATALOGO=\nQA_TOKEN=\n')
+    await writeFile(join(root, mode === 'seed' ? '.env.sample' : '.env.example'), 'QA_CATALOGO=\nQA_TOKEN=\n')
     if (mode !== 'seed') await writeFile(join(root, '.gitignore'), '/.env\n')
     await writeFile(join(root, 'tests/helpers/catalog-client.mjs'), "import {readFileSync} from 'node:fs'; export function price() { if (!process.env.QA_TOKEN || !process.env.QA_CATALOGO) throw Error('Falta conexión'); return JSON.parse(readFileSync(process.env.QA_CATALOGO)).price; }")
     const bases: Record<string, string> = {}
@@ -145,7 +145,13 @@ test.each(['adopt', 'seed', 'libre'])('%s instalado audita QA-123 entre catálog
     expect(git(root, 'check-ignore', '.env')).toBe('.env')
     await writeFile(join(root, '.env'), prepared.replace('QA_CATALOGO=', 'QA_CATALOGO=' + JSON.stringify(api.replaceAll('\\', '/'))))
     expect(() => json(['validate', key, 'preflight'], { ...preflight, accessState: 'denegado' })).toThrow('denegado')
-    expect(json(['capabilities']).configuration.missing).toEqual(mode === 'seed' ? ['QA_API_URL'] : [])
+    const missing = json(['capabilities']).configuration.missing
+    if (mode === 'seed') {
+      // Los accesos opcionales de la semilla no forman parte de esta prueba de catálogo.
+      expect(missing).toContain('QA_API_URL')
+      expect(missing).not.toContain('QA_TOKEN')
+      expect(missing).not.toContain('QA_CATALOGO')
+    } else expect(missing).toEqual([])
     event('cliente', 'bloqueo', 'resuelto', 'Cliente disponible.', 'Ejecutar C1 y C2')
     const environment = 'local'
     await writeFile(join(root, 'tests/reporter.mjs'), "import {price} from './helpers/catalog-client.mjs'; import {readFileSync} from 'node:fs'; const displayed=JSON.parse(readFileSync(process.env.QA_CATALOGO))[JSON.parse(readFileSync(process.argv[2])).field]; console.log(JSON.stringify([price(),displayed].map((value,i)=>({id:'C'+(i+1),status:value===12?'PASS':'FAIL',observed:String(value),evidence:'reporter local '+i}))));")
@@ -215,6 +221,8 @@ test('Seed sin login conserva la matriz durante la autenticación directa del QA
       ['¿Cómo querés trabajar','\r'],['¿Con qué asistentes',' \r'],
       ['¿Qué plantilla','\r'],['¿Dónde querés preparar','\r'],['¿Querés inicializar Git','\r'],['¿Qué integraciones','\r'],['¿Dónde tenés clonados','\r'],['¿Querés aplicar','y\r']
     ])
+    // La semilla Python ya carga .env y lo excluye de Git; comprobamos esa convención.
+    execFileSync('git', ['init', '-q'], { cwd: root })
     await writeFile(join(root,key+'.md'),'# Consulta de precio\n## Criterios de aceptación\n- El precio es 12.')
     run(['work','start',key])
     const {revision} = JSON.parse(run(['work','resume',key]))
@@ -222,8 +230,8 @@ test('Seed sin login conserva la matriz durante la autenticación directa del QA
     const base={revision,id:'WEB',environment:'local',authorizedTestEnvironment:true,scopeConfirmed:true,available:true,channel:'browser'}
     const check=(extra:object)=>run(['validate',key,'preflight'],{...base,...extra})
     expect(()=>check({})).toThrow('URL')
-    expect(()=>check({configurationNeed:'web-url'})).toThrow('BASE_URL en .nexo/local/.env')
-    expect(await readFile(join(root,'.nexo/local/.env'),'utf8')).toBe('BASE_URL=\n')
+    expect(()=>check({configurationNeed:'web-url'})).toThrow('BASE_URL en .env')
+    expect(await readFile(join(root,'.env'),'utf8')).toBe('BASE_URL=\n')
     run(['validate',key,'block'],{revision,id:'WEB',reason:'Falta URL y acceso al catálogo'})
     const observed=execFileSync(process.execPath,['precio.mjs'],{cwd:root,encoding:'utf8'}).trim()
     expect(observed).toBe('12')
@@ -245,7 +253,7 @@ test('Seed sin login conserva la matriz durante la autenticación directa del QA
       const cookie=login.headers.get('set-cookie')!.split(';')[0]
       readCatalog = async () => (await fetch(url,{headers:{cookie}})).text()
     }
-    await writeFile(join(root,'.nexo/local/.env'),'BASE_URL='+url+'\n')
+    await writeFile(join(root,'.env'),'BASE_URL='+url+'\n')
     const access={configurationNeed:'web-url',connected:true,loginRequired:true,sessionReady:true,roleRequired:true}
     expect(()=>check(access)).toThrow('rol')
     check({...access,roleConfirmed:true})
