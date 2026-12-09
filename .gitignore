@@ -4,10 +4,14 @@ dist/
 .env
 .env.*
 !/examples/nexo-qa-seeds/playwright/.env.example
+!/examples/nexo-qa-seeds/pytest/.env.example
 .npmrc
 __pycache__/
 /examples/nexo-qa-seeds/**/.venv/
 .pytest_cache/
+/examples/nexo-qa-seeds/**/.ruff_cache/
+/examples/nexo-qa-seeds/**/reports/
+/examples/nexo-qa-seeds/**/.coverage
 test-results/
 playwright-report/
 

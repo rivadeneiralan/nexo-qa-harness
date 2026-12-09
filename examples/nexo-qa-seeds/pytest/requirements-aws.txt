@@ -1,0 +1,2 @@
+# Instalá estas dependencias solo si utilizás AWS.
+boto3>=1.44,<2

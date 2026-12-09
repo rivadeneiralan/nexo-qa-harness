@@ -52,6 +52,17 @@ Nexo verifica la cuenta y el sitio activos en ACLI y comprueba que la clave reci
 
 Si elegiste MCP con ACLI como alternativa, podés empezar por MCP desde tu asistente. Nexo verifica la sesión de ACLI cuando usás esa alternativa. Si elegiste solo ACLI, `nexo doctor` comprueba la sesión y el sitio activo.
 
+**Login asistido con API token.** Si ACLI está autorizado y OAuth no está disponible, ejecutá `nexo jira login` desde tu terminal. Si configuraste ambos métodos y hubo una falla técnica de MCP, usá `nexo jira login mcp-unavailable`. Ante una denegación, un ticket no visible o falta de consentimiento, resolvé ese bloqueo con el responsable.
+
+1. Nexo comprueba la sesión activa. Si ya corresponde al proyecto, podés seguir con la lectura. Si falta sesión, confirmá que tu organización permite este método.
+2. Nexo propone el archivo de entorno del proyecto o `.nexo/local/.env`. En una carpeta sin Git usa la ubicación privada de Nexo. Puede pedirte permiso para agregar una exclusión específica. Si el archivo ya está versionado o sus permisos lo exponen a terceros, resolvelo antes de cargar credenciales.
+3. Generá el token según la política del equipo y completá `JIRA_EMAIL` y `JIRA_API_TOKEN` en el archivo indicado, directamente en tu equipo. [Administrar API tokens de Atlassian](https://id.atlassian.com/manage-profile/security/api-tokens)
+4. Retomá el comando en la terminal. Antes del login, Nexo pide confirmación para usar el **perfil global de ACLI**. Entrega el token por entrada estándar y verifica el sitio y la cuenta. Volvé a la misma clave de historia si el asistente había quedado esperando. Para un token vencido, revisá su vigencia localmente antes de reintentar.
+
+La referencia oficial documenta el ingreso del token por entrada estándar. Para Windows, Linux y macOS el aislamiento de la sesión y de su almacén de credenciales sigue sin verificar. Nexo requiere confirmación de cambio global en las tres plataformas. Doctor solo consulta el estado. [Referencia de ACLI](https://developer.atlassian.com/cloud/acli/reference/commands/jira-auth-login/)
+
+Conservá en `.nexo/.gitignore` las reglas `/config.yaml`, `/local/` y `/stories/`. Podés compartir los recursos gestionados con el equipo. Compartí el contexto solo con autorización y después de revisar su contenido.
+
 ### Azure DevOps
 
 Configurá la organización y proyecto en `nexo init`. Conectá el servidor oficial mediante el mecanismo compatible con tu asistente y tenant:

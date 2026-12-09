@@ -1,3 +1,4 @@
+import { formatterPlan } from './formatter.js'
 import { defaultDelegation } from './config.js'
 import { requireTool } from './checks.js'
 import { migrateKnowledge, migrationPending } from './learnings.js'
@@ -20,12 +21,13 @@ import { workModes } from './ui.js'
 
 async function connectExisting(ui: Wizard, root: string, project: NonNullable<Awaited<ReturnType<typeof readProject>>>, version: string, message: string) {
   const files: Files = new Map(), originals: Files = new Map()
+  await formatterPlan(root, files, originals)
   await configureMemory(root, project, files, originals, version)
   const pending = project.config.memory && await migrationPending(root, project.config.memory.project)
   if (files.size || pending) {
     if (files.size) ui.note([...files.keys()].join('\n'))
     if (pending) ui.note('Hay reglas de conocimiento pendientes de migrar a Engram.', 'warn')
-    if (!await ui.confirm({ message: '¿Querés conectar Engram en este proyecto?', initialValue: false })) throw new Error('Operación cancelada.')
+    if (!await ui.confirm({ message: '¿Querés aplicar estos cambios en el proyecto?', initialValue: false })) throw new Error('Operación cancelada.')
     await applyPlan(root, files, originals)
     await migrateKnowledge(root)
   }
@@ -106,6 +108,7 @@ export async function init(root = process.cwd(), ui: Wizard = terminalWizard) {
   await planNative(root, assistants, mode, files, originals, hashes, delegation)
   files.set(manifestName, manifest(hashes))
   files.set(configName, stringify({ ...previous, mode, assistants, delegation, seed, discovery, integrations, memory }))
+  await formatterPlan(root, files, originals, hashes)
   await checkPlan(root, files, originals)
   ui.note([...files.keys()].join('\n'))
   const assistantNames = assistants.map(host => host === 'codex' ? 'Codex' : 'Claude Code').join(' o ')

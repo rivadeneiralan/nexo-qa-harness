@@ -2,6 +2,9 @@ import { localFile } from './local-files.js'
 import { applyPlan, type Files } from './install.js'
 
 export const privateDir = '.nexo/local/'
+export const setupRecords = { inventory: 'inventory', utilities: 'utilities', environments: 'environments' } as const
+export const qaInventoryFiles = { sources: 'sources', capabilities: 'capabilities' } as const
+
 // Prepara las exclusiones Git para los datos privados de Nexo.
 export async function privacyPlan(root: string, files: Files, originals: Files) {
   const ignore = '.nexo/.gitignore'

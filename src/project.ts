@@ -43,6 +43,7 @@ function validProject(value: unknown): value is ProjectConfig {
   const { jira, azure } = integrations
   return ['local','engram'].every(k => integrations[k] === undefined || typeof integrations[k] === 'boolean') &&
     (jira === undefined || isRecord(jira) && (Object.keys(jira).length === 0 || typeof jira.instance === 'string') &&
+      (jira.accountHash === undefined || typeof jira.accountHash === 'string' && /^[a-f0-9]{64}$/.test(jira.accountHash)) &&
       (jira.method === undefined || jira.method === 'acli' || jira.method === 'mcp' || jira.method === 'mcp-acli')) &&
     (azure === undefined || isRecord(azure) && typeof azure.organization === 'string' && typeof azure.project === 'string')
 }

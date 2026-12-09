@@ -4,13 +4,13 @@ import { catalogPath, catalogUrl, parseCatalog, type Activity } from './activity
 import { readFile } from 'node:fs/promises'
 import type { Files } from './install.js'
 import { digest, localFile } from './local-files.js'
-import { hosts, type Host } from './hosts.js'
+import { hosts, instructionBlock as block, sharedInstructions, type Host } from './hosts.js'
 export { digest, localFile } from './local-files.js'
 export { hosts, type Host } from './hosts.js'
 
-const block = (host: Host) => '<!-- nexo:qa -->\nPara trabajar con Nexo, leé .nexo/hosts/' + host + '.md.\n<!-- /nexo:qa -->\n'
-export const instruction = block('codex')
+export const instruction = block('codex') + '\n'
 const guidance = [
+  'Consultá .nexo/hosts/local.md si existe. Usá las preferencias del equipo para elegir el comando de arranque, el runner o el instrumento antes de aplicar los valores predeterminados. El contexto y las capacidades relevadas se consultan en .nexo/context/project.md y .nexo/context/testing.md. Respetá siempre las políticas del host, los permisos de Jira y del ambiente, la protección de credenciales y las aprobaciones del QA. Registrá PASS/FAIL solo tras una ejecución observada. Un hallazgo de análisis conserva su carácter de hallazgo.',
   'Cuando el QA pida «Auditar QA-123», aplicá functional-audit a esa clave. Para retomar, consultá nexo work context CLAVE ACTIVIDAD. Usá nexo work resume CLAVE si necesitás el estado general de la historia o el detalle de discovery. Atendé discovery del inicio o la reanudación: aplicá project-discovery en esta sesión si es inicial y revisá solo las fuentes afectadas si es parcial.',
   'Consultá el contexto de proyecto y las entradas, salidas, dependencias y permisos de la actividad en nexo activities --json. Conservá las notas en la historia y cerrá con el resultado y la siguiente decisión del QA.',
   'Al iniciar una auditoría verificá que nexo-engram esté autorizado en el host y que mem_current_project coincida con memory.project. Si falta autorización, el ámbito difiere o existe captura o sincronización no autorizada, registrá el bloqueo local y retomá después de repararlo.',
@@ -71,7 +71,7 @@ export async function planNative(root: string, assistants: Host[], mode: string,
   for (const [path, content] of await nativeFiles(assistants, mode, root, hashes, files, delegation)) {
     const existing = await localFile(root, path)
     if (existing && files.has(path)) throw new Error('Colisión en ' + path)
-    if (path !== 'AGENTS.md' && path !== 'CLAUDE.md') {
+    if (!sharedInstructions(path)) {
       if (files.has(path)) throw new Error('Colisión en ' + path + '. Revisá el recurso de la plantilla.')
       if (hashes[path] && existing) {
         const agentResource = path.startsWith('.nexo/hosts/') || path.includes('/agents/')
@@ -89,7 +89,9 @@ export async function planNative(root: string, assistants: Host[], mode: string,
       throw new Error('Nexo encontró una sección propia sin registrar. Revisá ' + path)
     }
     if (existing) originals.set(path, existing)
-    files.set(path, Buffer.concat([Buffer.from(base), Buffer.from(base.length ? '\n\n' : ''), Buffer.from(content)]))
+    const eol = base.toString().includes('\r\n') ? '\r\n' : '\n'
+    const separator = base.toString().endsWith(eol + eol) || !base.length ? '' : base.toString().endsWith(eol) ? eol : eol + eol
+    files.set(path, Buffer.concat([Buffer.from(base), Buffer.from(separator + content + eol)]))
     hashes[path] = digest(content)
   }
 }

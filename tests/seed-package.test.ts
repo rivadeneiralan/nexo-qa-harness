@@ -60,7 +60,12 @@ test('el paquete instalado ofrece las plantillas completas y admite otra desde s
       expect(parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8')).seed).toMatchObject({ id: entry.id, nexoVersion: version })
       for (const path of entry.paths) {
         const target = path.replace(/(^|\/)\.gitignore\.template$/, '$1.gitignore')
-        expect(await readFile(join(root, target))).toEqual(await readFile(join(entry.dir, path)))
+        if (target === '.prettierignore') {
+          const original = await readFile(join(entry.dir, path), 'utf8')
+          const ignore = await readFile(join(root, target), 'utf8')
+          expect(ignore.startsWith(original)).toBe(true)
+          expect(ignore.slice(original.length)).toMatch(/^\r?\n?# nexo:qa\r?\n(?:\/[^\r\n]+\r?\n)+# \/nexo:qa\r?\n$/)
+        } else expect(await readFile(join(root, target))).toEqual(await readFile(join(entry.dir, path)))
       }
       expect(await readdir(root)).not.toContain('ejecutado.txt')
     }

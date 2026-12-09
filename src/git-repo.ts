@@ -9,8 +9,8 @@ import { privateDir } from './private.js'
 export interface Repo { locationId?: string; id: string; path: string; branches: string[] }
 
 // Consulta el clon con Git en el entorno que corresponde a su ruta.
-export function gitRead(path: string, args: string[]) {
-  const env = { ...process.env, GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' }
+export function gitRead(path: string, args: string[], environment = process.env) {
+  const env = { ...environment, GIT_NO_LAZY_FETCH: '1', GIT_OPTIONAL_LOCKS: '0', GIT_TERMINAL_PROMPT: '0' }
   for (const key of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_COMMON_DIR', 'GIT_INDEX_FILE', 'GIT_OBJECT_DIRECTORY'])
     Reflect.deleteProperty(env, key)
   const share = process.platform === 'win32' && wslShare(path)

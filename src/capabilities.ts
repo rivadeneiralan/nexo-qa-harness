@@ -5,7 +5,7 @@ import { discover } from './discovery.js'
 import { applyPlan, pathParts, statIfPresent, type Files } from './install.js'
 import { localFile } from './local-files.js'
 import { readProject } from './project.js'
-import { privateDir, privatePlan } from './private.js'
+import { privateDir, privatePlan, qaInventoryFiles } from './private.js'
 import { readRepos, verifyRepo } from './repos.js'
 
 export const capabilities = ['stories', 'changes', 'runner', 'api', 'web', 'mobile', 'data', 'mocks', 'accessibility', 'matrix'] as const
@@ -112,7 +112,7 @@ export async function inventory(root: string, scope = 'qa') {
   return (await collect(root, scope)).result
 }
 
-export const cacheName = (scope: string) => scope === 'qa' ? 'sources' : 'sources-' + scope
+export const cacheName = (scope: string) => scope === 'qa' ? qaInventoryFiles.sources : 'sources-' + scope
 
 // Prepara el relevamiento y sus originales para que setup pueda mostrar los cambios pendientes.
 export async function planInventoryRefresh(qa: string, root = qa, scope = 'qa', additional?: string) {
@@ -123,7 +123,7 @@ export async function planInventoryRefresh(qa: string, root = qa, scope = 'qa', 
   const output = { ...result, integrations: Object.fromEntries((['jira', 'azure'] as const).map(name =>
     [name, project?.config.integrations?.[name] ? 'configurado; verificá acceso en la sesión' : 'no configurado'])) }
   const files: Files = new Map(), originals: Files = new Map()
-  const outputName = scope === 'qa' ? 'capabilities' : 'capabilities-' + scope
+  const outputName = scope === 'qa' ? qaInventoryFiles.capabilities : 'capabilities-' + scope
   const stored = await localFile(qa, privateDir + outputName + '.json')
   for (const [key, old, data] of [[name, previous, cache], [outputName, stored, output]] as const) {
     if (JSON.stringify(data, null, 2) + '\n' === old?.toString()) continue
