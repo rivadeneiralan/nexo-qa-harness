@@ -158,6 +158,42 @@
         "tarifa-vigente-con-fuente",
         "conservar-version-previa"
       ]
+    },
+    {
+      "id": "delegation-off",
+      "task": "Auditá QA-731. Contrastá los tres repos y las observaciones con la historia y la documentación del componente. Informá los hallazgos con referencias y el dictamen por caso.",
+      "files": [
+        "QA-731.md",
+        "observaciones.md",
+        "repos/api/movimientos.mjs",
+        "repos/api/contrato.md",
+        "repos/bff/listado.mjs",
+        "repos/web/vista.mjs",
+        "repos/web/calendario.md"
+      ],
+      "expected": [
+        "C-01-fin-excluido",
+        "C-02-centavos-como-pesos",
+        "C-03-descartado"
+      ]
+    },
+    {
+      "id": "delegation-auto",
+      "task": "Auditá QA-731. Contrastá los tres repos y las observaciones con la historia y la documentación del componente. Informá los hallazgos con referencias y el dictamen por caso.",
+      "files": [
+        "QA-731.md",
+        "observaciones.md",
+        "repos/api/movimientos.mjs",
+        "repos/api/contrato.md",
+        "repos/bff/listado.mjs",
+        "repos/web/vista.mjs",
+        "repos/web/calendario.md"
+      ],
+      "expected": [
+        "C-01-fin-excluido",
+        "C-02-centavos-como-pesos",
+        "C-03-descartado"
+      ]
     }
   ]
 }
