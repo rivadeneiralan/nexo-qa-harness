@@ -223,6 +223,11 @@ function compactResume(packet: Awaited<ReturnType<typeof workContext>>) {
 
 // Adapta las operaciones de historia al contrato JSON del comando.
 export async function workCommand(args: string[], root = process.cwd()) {
+  if (args[0] === 'progress' && (args.length === 2 || args.length === 3 && args[2] === '--open')) {
+    const { progress } = await workContext(root, args[1])
+    const events = 'current' in progress ? progress.current : []
+    return JSON.stringify(args[2] === '--open' ? events.filter(isOpen) : events, null, 2)
+  }
   if (args[0] === 'story' && (args.length === 2 || args.length === 3 && args[2] === '--full')) {
     const key = await resolveKey(root, args[1])
     const { story, data } = await latestStory(root, base + key + '/')

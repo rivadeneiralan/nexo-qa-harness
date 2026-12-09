@@ -118,3 +118,28 @@ test('story proyecta criterios y comentarios sin modificar el snapshot ni su hue
     expect(() => cli(args)).toThrow('revisión cambió')
   } finally { await rm(root, { recursive: true, force: true }) }
 })
+
+test('las vistas vigentes proyectan el último intento y el último avance por ID', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nexo-vigente-'))
+  try {
+    const { cli, key, event, dir, revision } = await fixture(root)
+    const validate = ['validate', key]
+    const design = { revision, criterion: 'AC-1', data: 'Pedido local', steps: ['Consultar'], technique: 'Límites' }
+    cli([...validate, 'design'], [{ ...design, id: 'A', expected: '10' }, { ...design, id: 'B', question: '¿Con IVA?' }])
+    cli([...validate, 'block'], { revision, id: 'A', reason: 'Falta acceso' })
+    cli([...validate, 'revise'], { ...design, id: 'A', expected: '12' })
+    const observation = { revision, id: 'A', status: 'PASS', source: 'execution', authorizedTestEnvironment: true, environment: 'qa', tool: 'runner', observed: '12', evidence: 'precio.txt' }
+    cli([...validate, 'observe'], [{ ...observation, status: 'FAIL' }, observation])
+    cli(['work', 'record', key], [event, { ...event, state: 'resuelta' }, { ...event, id: 'Q-02' }])
+    const persisted = () => Promise.all(['validaciones.json', 'progreso.json'].map(name => readFile(join(dir, name))))
+    const before = await persisted()
+    expect(JSON.parse(cli([...validate, '--latest']))).toEqual({ revision, cases: [
+      { id: 'A', criterion: 'AC-1', expected: '12', status: 'PASS', history: 1, last: { status: 'PASS', date: expect.any(String), environment: 'qa', observed: '12', evidence: 'precio.txt' } },
+      { id: 'B', criterion: 'AC-1', question: '¿Con IVA?', status: 'pendiente', last: null }
+    ] })
+    const progress = ['work', 'progress', key]
+    expect(JSON.parse(cli(progress))).toEqual([{ ...event, state: 'resuelta' }, { ...event, id: 'Q-02' }])
+    expect(JSON.parse(cli([...progress, '--open']))).toEqual([{ ...event, id: 'Q-02' }])
+    expect(await persisted()).toEqual(before)
+  } finally { await rm(root, { recursive: true, force: true }) }
+}, 20000)

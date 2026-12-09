@@ -189,6 +189,15 @@ export async function validation(root: string, key: string, action?: string, inp
 // Valida la acción solicitada antes de interpretar la propuesta de stdin.
 export async function validationCommand(args: string[], root = process.cwd()) {
   const [key, action, flag] = args
+  if (args.length === 2 && key && action === '--latest') {
+    const { revision, cases } = await validation(root, key)
+    return JSON.stringify({ revision, cases: cases!.map(s => {
+      const last = s.attempts.at(-1)
+      return { id: s.id, criterion: s.criterion, ...(s.question ? { question: s.question } : { expected: s.expected }),
+        status: s.status, last: last ? { status: last.status, date: last.date, environment: last.environment, observed: last.observed, evidence: last.evidence } : null,
+        ...(s.history?.length ? { history: s.history.length } : {}) }
+    }) }, null, 2)
+  }
   const mutations = ['design', 'revise', 'link', 'plan', 'observe', 'block', 'select']
   const modifiesCase = mutations.includes(action)
   if (!key || args.length > 3 || flag && !(modifiesCase && flag === '--full') || action && !modifiesCase && !['preflight', 'import', 'matrix'].includes(action))
