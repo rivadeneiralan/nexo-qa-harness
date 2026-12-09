@@ -14,6 +14,10 @@ test.each([['libre', 6], ['seed', 9], ['adopt', 9]] as const)('catálogo nativo 
     expect(metadata.description.trim()).toBeTruthy()
     expect(body.trim()).toBeTruthy()
   }
+  expect(files.get('.agents/skills/functional-audit/SKILL.md')?.toString()).toContain('work context CLAVE functional-audit')
+  const validation = files.get('.agents/skills/functional-validation/SKILL.md')?.toString()
+  expect(validation).toContain('test-results/')
+  expect(validation).toContain('confirmá el esperado con el QA')
   expect(files.has('.agents/skills/test-automation/SKILL.md')).toBe(mode !== 'libre')
 })
 

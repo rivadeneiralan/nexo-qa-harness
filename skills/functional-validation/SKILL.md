@@ -16,3 +16,7 @@ Ejecutá el caso con el helper HTTP, runner, navegador nativo o herramienta ya d
 Consultá la selección del QA antes de pasar casos a automatización. En los modos con framework, registrá cada elección mediante `select` y aplicá test-automation. Confirmá el permiso para editar pruebas existentes y solicitá revisión independiente con las fuentes originales. En QA funcional entregá el resumen de estados y pendientes. Conservá el trabajo en la historia local.
 
 Solo cuando falte una capacidad, consultá `nexo utilities for data|web|mobile`. Para datos sintéticos guardá semilla, cantidad, locale y versión de Faker.js. Antes de explorar web o mobile, comprobá autorización para ese ambiente y que el navegador o dispositivo está efectivamente disponible en la sesión. Identificá si probaste un navegador, un simulador nativo o un dispositivo físico.
+
+Guardá la evidencia mínima en la carpeta de la historia (`.nexo/stories/<identidad>/`) antes de referenciarla. Algunos runners vacían su carpeta de salida en cada corrida, como `test-results/` de Playwright.
+
+Si un FAIL puede deberse al comportamiento estándar de un componente compartido, como un calendario del design system, registrá una pregunta y confirmá el esperado con el QA antes de abrir el hallazgo o preparar el borrador del issue.

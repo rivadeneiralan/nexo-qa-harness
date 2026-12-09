@@ -3,7 +3,7 @@ name: functional-audit
 description: Coordinar «Auditar QA-123», contrastar criterios y contratos entre los componentes seleccionados y retomar el progreso de la historia.
 ---
 
-Cuando el QA pida «Auditar QA-123», coordiná el recorrido en esta conversación. Para retomar, consultá primero `nexo work resume CLAVE`. Para una auditoría nueva o una fuente modificada, actualizá la revisión con la integración configurada. Con ACLI usá `nexo work start CLAVE`; con MCP oficial verificá el sitio, leé el ticket y pasá el JSON a ese comando por stdin. Si la petición es una actividad aislada, respetá ese alcance.
+Cuando el QA pida «Auditar QA-123», coordiná el recorrido en esta conversación. Para retomar, consultá `nexo work context CLAVE functional-audit`. Usá `nexo work resume CLAVE` cuando necesites el estado general de la historia o el detalle de discovery. Para una auditoría nueva o una fuente modificada, actualizá la revisión con la integración configurada. Con ACLI usá `nexo work start CLAVE`; con MCP oficial verificá el sitio, leé el ticket y pasá el JSON a ese comando por stdin. Si la petición es una actividad aislada, respetá ese alcance.
 
 Usá el campo discovery de work start o resume. Con estado inicial, aplicá project-discovery en esta misma sesión antes del diseño. Si indica revisión parcial, contrastá solo changed con las secciones afectadas. Con estado vigente, reutilizá el contexto y profundizá únicamente una capacidad nueva que el caso necesite. Un repositorio unavailable queda pendiente para los casos que dependen de él.
 
