@@ -124,6 +124,19 @@ activities:
     profile: standard
     skill: functional-audit
     reason: Contrasta requisitos, cambios y contratos entre componentes seleccionados.
+  - id: finding-review
+    delegation:
+      trigger: se vaya a registrar un hallazgo observado de criticidad alta o crítica, un FAIL que pueda deberse a un componente compartido o un borrador con issue draft.
+    inputs: [ID del caso, detalle propuesto, evidencia y criterio]
+    outputs: [dictamen con referencias]
+    dependencies: [read-story]
+    next: decisión del coordinador
+    access: lectura
+    name: Revisar un hallazgo independiente del análisis inicial
+    modes: [seed, adopt, libre]
+    profile: detailed
+    skill: finding-review
+    reason: Contrasta el hallazgo con fuentes originales y explicaciones alternativas.
   - id: functional-validation
     inputs: [casos y ambiente autorizado]
     outputs: [observaciones por ID]

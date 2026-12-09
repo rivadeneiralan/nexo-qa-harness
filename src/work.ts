@@ -20,6 +20,7 @@ const contextFiles: Record<string, string[]> = {
   'requirements-review': ['aclaraciones', 'reglas'],
   'test-design': ['aclaraciones', 'reglas', 'casos'],
   'test-automation': ['casos', 'cambios', 'reglas'],
+  'finding-review': ['aclaraciones', 'casos', 'cambios', 'evidencias'],
   'automation-review': ['aclaraciones', 'casos', 'cambios', 'evidencias'],
   'regression-analysis': ['cambios', 'casos', 'evidencias'],
   'test-reporting': ['casos', 'estado', 'evidencias']

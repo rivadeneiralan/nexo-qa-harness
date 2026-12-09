@@ -27,11 +27,19 @@ test('genera perfiles independientes y actualiza solo recursos gestionados', asy
   const config = { mode: 'adopt', assistants: ['codex', 'claude'] as ('codex' | 'claude')[] }
   try {
     const files = await nativeFiles(config.assistants, config.mode)
+    const findingSkill = '.agents/skills/finding-review/SKILL.md'
+    const finding = files.get('.claude/agents/nexo-finding-review.md')!.toString()
+    expect(parse(finding.split('---')[1]).tools).toEqual(['Read', 'Grep', 'Glob'])
+    expect(files.get('.codex/agents/nexo-finding-review.toml')).toContain('solo lectura')
+    files.delete(findingSkill) // Instalación anterior a la incorporación de la skill.
     const agent = '.codex/agents/nexo-automation-review.toml'
     const reviewer = files.get('.claude/agents/nexo-automation-review.md')!.toString()
     expect(parse(reviewer.split('---')[1]).tools).toEqual(['Read', 'Grep', 'Glob'])
     const policy = await parseCatalog(await readFile(catalogUrl, 'utf8'))
     const review = policy.activities.find(a => a.id === 'automation-review')!
+    expect(policy.activities.find(a => a.id === 'finding-review')).toMatchObject({
+      profile: 'detailed', access: 'lectura', modes: ['seed', 'adopt', 'libre']
+    })
     const profile = structuredClone(policy.profiles[review.profile])
     profile.codex.model = 'candidate'
     expect(agentFile('codex', review, profile, 'procedimiento').body).toContain('model = "candidate"')
@@ -50,6 +58,8 @@ test('genera perfiles independientes y actualiza solo recursos gestionados', asy
     const plan = await inspectResources(root, config)
     expect(plan.conflicts).toEqual([])
     await applyPlan(root, plan.files, plan.originals)
+    expect(await readFile(join(root, findingSkill), 'utf8')).toContain('dudoso')
+    expect(JSON.parse(await delegation(['finding-review', story.key], root)).agent).toBe('nexo-finding-review')
     expect(await readFile(join(root, agent), 'utf8')).toContain('model_reasoning_effort')
     expect(await readFile(join(root, story.path), 'utf8')).toContain('fuente original')
     await writeFile(join(root, agent), 'cambio propio')
