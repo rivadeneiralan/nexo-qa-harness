@@ -1,9 +1,10 @@
 import { expect, test, vi } from 'vitest'
-import { mkdtemp, readdir, readFile, writeFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, realpath, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setup } from '../src/setup'
 import { init } from '../src/init'
+import { chooseDestination } from '../src/destination'
 import { wizard, type Question } from '../src/wizard'
 
 vi.mock('../src/memory', async original => ({ ...await original<typeof import('../src/memory')>(), prepareWizard: async () => ({ version: '3.7.2', availableHosts: ['codex', 'claude'] }) }))
@@ -35,6 +36,23 @@ test('el flujo rechaza opciones ajenas y confirmaciones ambiguas', async () => {
   const ui = wizard({ ask: async () => 'sí', note() {} })
   await expect(ui.confirm({ message: '¿Aplicar?', initialValue: false })).rejects.toThrow('Confirmá')
   await expect(ui.select({ message: 'Modo', options: [{ label: 'Libre', value: 'libre' }] })).rejects.toThrow('Elegí')
+})
+
+test.each([true, false])('el destino de una nueva semilla admite el selector de carpetas (interfaz gráfica: %s)', async graphical => {
+  const root = await mkdtemp(join(tmpdir(), 'nexo-seed-destination-'))
+  try {
+    const parent = join(root, 'Mis proyectos QA')
+    await mkdir(parent)
+    const ui = wizard({ graphical, note() {}, async ask(q) {
+      if (q.kind === 'select') return q.options.some(option => option.value === 'new') ? 'new' : 'current'
+      if (q.kind !== 'text') throw new Error('Pregunta inesperada')
+      if (q.message.includes('nombre') || q.message.includes('llama')) return 'proyecto-qa'
+      expect(q.browseFolders).toBe(true)
+      return parent
+    } })
+    expect(await chooseDestination(root, ui)).toEqual({ root: join(await realpath(parent), 'proyecto-qa'), create: true, git: false })
+    expect(await readdir(parent)).toEqual([])
+  } finally { await rm(root, { recursive: true, force: true }) }
 })
 
 test('setup permite cancelar el refresco pendiente sin cambiar el inventario original', async () => {
