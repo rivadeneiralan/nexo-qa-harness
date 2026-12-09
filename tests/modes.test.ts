@@ -40,7 +40,7 @@ test.each(['pytest', 'playwright'])('Adopt reconoce %s y preserva sus archivos',
 
 test('ambos asistentes reciben la misma skill y preservan sus instrucciones', async () => {
   for (const name of ['CLAUDE.md', 'AGENTS.md']) await writeFile(join(root, name), 'Regla del equipo')
-  vi.mocked(prompts.select).mockResolvedValue('libre')
+  vi.mocked(prompts.select).mockImplementation(async q => q.options.some(o => o.value === 'libre') ? 'libre' : 'current')
   vi.mocked(prompts.multiselect).mockResolvedValue(['codex', 'claude'])
   await init(root)
   await init(root)
@@ -55,7 +55,7 @@ test('ambos asistentes reciben la misma skill y preservan sus instrucciones', as
 })
 
 test('Libre, reinstalación y paso a Adopt conservan contexto', async () => {
-  vi.mocked(prompts.select).mockResolvedValueOnce('libre').mockResolvedValueOnce('libre').mockResolvedValueOnce('adopt')
+  vi.mocked(prompts.select).mockResolvedValueOnce('libre').mockResolvedValueOnce('current').mockResolvedValueOnce('libre').mockResolvedValueOnce('adopt')
   await init(root)
   expect((await readdir(root)).sort()).toEqual(['.claude', '.engram', '.mcp.json', '.nexo', 'CLAUDE.md'])
   const path = join(root, '.nexo/context/testing.md')

@@ -61,7 +61,7 @@ export async function setup(root = process.cwd(), ui: Wizard = terminalWizard) {
       ['repos', 'Repositorios y ramas'], ['environments', 'Ambientes de prueba'], ['utilities', 'Capacidades bajo demanda'], ['delegation', 'Delegación automática']
     ].map(([value, label]) => ({ value, label }))
   })
-  const next = () => gettingStarted(config.assistants)
+  const next = () => gettingStarted(config.assistants, config.mode === 'libre' ? root : undefined)
   const files: Files = new Map(), originals: Files = new Map()
   const removals: Files = new Map()
   if (sections.includes('hosts')) {

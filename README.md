@@ -33,12 +33,13 @@ nexo init
 | **Integrar un framework existente** | Ya tenés pruebas automatizadas y querés conservarlas. |
 | **Trabajar con QA funcional** | Querés auditar, diseñar y validar pruebas sin un framework. |
 
-El wizard te guía para elegir el asistente y las integraciones. Si ya tenés clones del producto, indicá las carpetas que los contienen. Nexo arma el inventario y, durante la primera auditoría, te pide confirmar qué rama se valida primero y si hay una segunda etapa. Si elegís una plantilla, también te permite indicar el nombre y destino del nuevo proyecto.
+El wizard te guía para elegir el asistente y las integraciones. Si ya tenés clones del producto, indicá las carpetas que los contienen. Nexo arma el inventario y, durante la primera auditoría, te pide confirmar qué rama se valida primero y si hay una segunda etapa. Si elegís una plantilla o QA funcional, también podés elegir dónde guardar tu proyecto. En QA funcional no necesitás Git ni un framework: Nexo guarda tus historias y resultados en esa carpeta para que puedas retomarlos en otra sesión.
 
 <img src="https://cdn.jsdelivr.net/npm/nexo-qa-harness@beta/docs/flujo-inicio.png" alt="nexo init: crear desde plantilla, integrar framework o trabajar con QA funcional; configurar el proyecto y abrir el asistente." width="600">
 
 - [Crear un proyecto desde una plantilla](docs/mantenimiento.md#crear-un-proyecto-desde-una-plantilla)
 - [Integrar un proyecto existente](docs/mantenimiento.md#integrar-un-proyecto-existente)
+- [Trabajar con QA funcional sin un repositorio](docs/mantenimiento.md#trabajar-con-qa-funcional-sin-un-repositorio)
 - [Configurar repositorios del producto y ramas de prueba](docs/mantenimiento.md#repositorios-del-producto-y-ramas)
 - [Conectar Jira, Azure DevOps o usar historias locales](docs/historias.md#elegí-de-dónde-leer-las-historias)
 
