@@ -1,6 +1,6 @@
 import type { Story } from './stories.js'
 import { recall, verifyKnowledge } from './learnings.js'
-import { auditReport } from './report.js'
+import { auditReport, saveFinding } from './report.js'
 import { readInput } from './json-input.js'
 import { fetchHeadDate, freshness } from './fetch-refs.js'
 import { advance, recordFirst } from './audit-stage.js'
@@ -148,7 +148,14 @@ async function findCandidates(root: string, story: Story, selected?: string) {
 // Relaciona la historia con sus clones y registra las comparaciones autorizadas.
 export async function auditCommand(args: string[], root = process.cwd()) {
   const [reference, selected, baseRef, changeRef] = args
-  if (args.length === 2 && ['summary', 'finding'].includes(selected)) return auditReport(root, await storyKey(root, reference), selected === 'finding' ? await readInput() : undefined)
+  if (args.length === 2 && selected === 'summary') return auditReport(root, await storyKey(root, reference))
+  if (selected === 'finding' && (args.length === 2 || args.length === 3 && baseRef === '--full')) {
+    const key = await storyKey(root, reference)
+    const input = await readInput()
+    if (baseRef === '--full') return auditReport(root, key, input)
+    const saved = await saveFinding(root, key, input)
+    return JSON.stringify({ ...saved, next: 'nexo audit ' + reference + ' summary' })
+  }
   if (selected === 'advance') {
     const key = await storyKey(root, reference)
     const context = await workContext(root, key)

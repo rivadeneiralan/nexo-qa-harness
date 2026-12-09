@@ -3,7 +3,7 @@ import { nextRevision, stageHistory } from './audit-stage.js'
 import { auditDiscovery } from './context.js'
 import { sanitized } from './environment.js'
 import { recall, verifyKnowledge } from './learnings.js'
-import { progress } from './progress.js'
+import { isOpen, progress } from './progress.js'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathParts, statIfPresent } from './install.js'
@@ -210,10 +210,14 @@ export async function workCommand(args: string[], root = process.cwd()) {
     const discovery = !activity || activity === 'functional-audit' ? await auditDiscovery(root, packet.key) : undefined
     return JSON.stringify({ ...packet, discovery }, null, 2)
   }
-  if (args[0] === 'record' && args.length === 2) {
+  if (args[0] === 'record' && (args.length === 2 || args.length === 3 && args[2] === '--full')) {
     if (!await readProject(root)) throw new Error('Ejecutá nexo init en este proyecto.')
     const context = await workContext(root, args[1])
-    return JSON.stringify(await progress(root, base + context.key + '/', context.revision, await readInput()), null, 2)
+    const input = await readInput()
+    const state = await progress(root, base + context.key + '/', context.revision, input)
+    if (args[2] === '--full') return JSON.stringify(state, null, 2)
+    const clean = await sanitized(root, input)
+    return JSON.stringify({ saved: clean.id, state: clean.state, open: state.current.filter(isOpen).length, next: state.next })
   }
   if (args[0] !== 'start') throw new Error('Usá nexo work start, resume o context.')
   return JSON.stringify(await startStory(root, args.slice(1)), null, 2)

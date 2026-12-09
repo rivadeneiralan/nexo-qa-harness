@@ -11,6 +11,10 @@ export const states: Record<Kind, string[]> = {
   aprendizaje: ['propuesta', 'corregida', 'rechazada', 'postergada', 'aprobada']
 }
 
+export function isOpen(entry: Entry) {
+  return ['abierta', 'abierto', 'pendiente', 'pausada', 'en curso', 'candidata'].includes(entry.state)
+}
+
 // Conserva decisiones y bloqueos por revisión para poder retomar la historia.
 export async function progress(root: string, directory: string, revision: string, input?: Record<string, unknown>) {
   const path = directory + 'progreso.json'
@@ -32,7 +36,7 @@ export async function progress(root: string, directory: string, revision: string
   }
   const latest = new Map(events.map(e => [e.id, e]))
   const current = [...latest.values()].filter(e => e.revision === revision)
-  const open = current.filter(e => ['abierta', 'abierto', 'pendiente', 'pausada', 'en curso', 'candidata'].includes(e.state))
+  const open = current.filter(isOpen)
   return {
     path, current, review: [...latest.values()].filter(e => e.revision !== revision).map(e => e.id),
     next: open.at(-1)?.next ?? current.at(-1)?.next ?? 'Revisá los criterios de la historia.'
