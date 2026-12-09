@@ -21,4 +21,6 @@ Solo cuando falte una capacidad, consultá `nexo utilities for data|web|mobile`.
 
 Guardá la evidencia mínima en la carpeta de la historia (`.nexo/stories/<identidad>/`) antes de referenciarla. Algunos runners vacían su carpeta de salida en cada corrida, como `test-results/` de Playwright.
 
+Antes de registrar un FAIL que puede deberse a un componente compartido, o antes de preparar un borrador de issue, aplicá `finding-review` según las reglas del host.
+
 Si un FAIL puede deberse al comportamiento estándar de un componente compartido, como un calendario del design system, registrá una pregunta y confirmá el esperado con el QA antes de abrir el hallazgo o preparar el borrador del issue.

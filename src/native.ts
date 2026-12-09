@@ -1,5 +1,5 @@
 import { agentFile } from './agent-file.js'
-import { catalogPath, catalogUrl, parseCatalog } from './activity-catalog.js'
+import { catalogPath, catalogUrl, parseCatalog, type Activity } from './activity-catalog.js'
 import { readFile } from 'node:fs/promises'
 import type { Files } from './install.js'
 import { digest, localFile } from './local-files.js'
@@ -12,15 +12,29 @@ export const instruction = block('codex')
 const guidance = [
   'Cuando el QA pida «Auditar QA-123», aplicá functional-audit a esa clave. Para retomar, consultá nexo work context CLAVE ACTIVIDAD. Usá nexo work resume CLAVE si necesitás el estado general de la historia o el detalle de discovery. Atendé discovery del inicio o la reanudación: aplicá project-discovery en esta sesión si es inicial y revisá solo las fuentes afectadas si es parcial.',
   'Consultá el contexto de proyecto y las entradas, salidas, dependencias y permisos de la actividad en nexo activities --json. Conservá las notas en la historia y cerrá con el resultado y la siguiente decisión del QA.',
-  'Cuando sea útil delegar, nexo delegate ACTIVIDAD [CLAVE] prepara las referencias para el agente nativo. Usá contexto independiente con el objetivo y las restricciones de esa actividad. Verificá sus fuentes antes de incorporar las conclusiones.',
   'Al iniciar una auditoría verificá que nexo-engram esté autorizado en el host y que mem_current_project coincida con memory.project. Si falta autorización, el ámbito difiere o existe captura o sincronización no autorizada, registrá el bloqueo local y retomá después de repararlo.',
   'Leé los criterios con nexo work story CLAVE. Consultá nexo schema COMANDO ACCIÓN antes de registrar. Para varios resultados del reporter usá validate import. Para varios casos, avances o hallazgos de una acción, enviá un arreglo.',
   'Usá los antecedentes de work context. Reutilizá esa selección para la misma revisión, actividad y fuentes. Consultá nexo learning recall TEMA solo para temas adicionales. Al retomar o cambiar una regla, verificá la versión y la fuente.',
   'Contrastá reglas con requisitos y validaciones. Documentá propuestas, correcciones, rechazos y postergaciones en la historia. Solo tras aprobación explícita del QA usá nexo learning confirm o retire con id, topic, text, source, confirmed y shareable. Para cambios indicá la versión aprobada en version.'
 ].join('\n\n')
 
+function automaticDelegation(activities: Activity[]) {
+  const triggers = activities.flatMap(a => a.delegation ? [
+    '- ' + a.id + ': ' + a.delegation.trigger + ' Máximo en paralelo para esta actividad: ' + (a.delegation.maxParallel ?? 1) + '.'
+  ] : [])
+  return [
+    '## Delegación automática',
+    'Como coordinador, aplicá estos disparadores. Prepará un contexto independiente con nexo delegate ACTIVIDAD CLAVE [--repo ID]. Para finding-review agregá el ID del caso, el detalle propuesto, el criterio y la ruta de evidencia.',
+    triggers.join('\n'),
+    'No delegues consultas que resolvés con menos de 5 lecturas de archivos o comandos. Como mucho 3 subagentes en paralelo. Si el host no tiene subagentes disponibles, hacé la actividad vos con el perfil de la sesión (fallback: host).',
+    'Conservá la conversación con el QA, las preguntas, las autorizaciones, el navegador y la sesión. Solo vos decidís PASS/FAIL/descartado y hacés todas las escrituras en Nexo, incluidos work record, audit finding, validate e issue.',
+    'El análisis de impacto entre repos lo hace el coordinador. Antes de delegar por repo, corré nexo audit CLAVE. Delegá también los repos relacionados por el mapa aunque no tengan cambios. Contrastá entre sí todas las secciones "Impacto fuera de este repo" para detectar qué contrato de un repo afecta a otro.',
+    'Verificá las conclusiones que vas a registrar abriendo solo las referencias citadas. Evitá repetir la lectura completa. Registrá cada delegación con nexo work record CLAVE.'
+  ].join('\n\n')
+}
+
 // Genera en memoria los recursos del host y evita colisiones con skills ajenas.
-export async function nativeFiles(assistants: Host[], mode: string, root?: string, managed: Record<string,string> = {}, pending?: Files) {
+export async function nativeFiles(assistants: Host[], mode: string, root?: string, managed: Record<string,string> = {}, pending?: Files, delegation: 'auto' | 'off' = 'auto') {
   const data = await readFile(catalogUrl)
   const catalog = await parseCatalog(data.toString())
   const files: Files = new Map([[catalogPath, data]])
@@ -45,7 +59,7 @@ export async function nativeFiles(assistants: Host[], mode: string, root?: strin
     const hostName = host === 'codex' ? 'Codex' : 'Claude Code'
     const hostRule = host === 'codex' ? 'Para una revisión aislada de solo lectura, usá el sandbox de lectura del host.' :
       'Para revisión independiente usá el agente nexo-automation-review si está instalado y disponible en Claude Code.'
-    files.set('.nexo/hosts/' + host + '.md', ['# Nexo para ' + hostName,guidance,hostRule,procedures.join('\n')].join('\n\n') + '\n')
+    files.set('.nexo/hosts/' + host + '.md', ['# Nexo para ' + hostName, guidance, delegation === 'auto' ? automaticDelegation(activities) : '', hostRule, procedures.join('\n')].filter(Boolean).join('\n\n') + '\n')
   }
   return files
 }

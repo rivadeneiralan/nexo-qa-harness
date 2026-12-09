@@ -16,9 +16,24 @@ test.each([['libre', 7], ['seed', 10], ['adopt', 10]] as const)('catálogo nativ
   }
   expect(files.get('.agents/skills/functional-audit/SKILL.md')?.toString()).toContain('work context CLAVE functional-audit')
   const validation = files.get('.agents/skills/functional-validation/SKILL.md')?.toString()
+  expect(validation).toContain('finding-review')
+  expect(files.get('.agents/skills/functional-audit/SKILL.md')).toContain('reglas de delegación automática del host')
   expect(validation).toContain('test-results/')
   expect(validation).toContain('confirmá el esperado con el QA')
   expect(files.has('.agents/skills/test-automation/SKILL.md')).toBe(mode !== 'libre')
+})
+
+test.each(['auto', 'off'] as const)('reglas de delegación del host con %s', async delegation => {
+  const files = await nativeFiles(['codex', 'claude'], 'adopt', undefined, {}, undefined, delegation)
+  for (const host of ['codex', 'claude']) {
+    const body = files.get('.nexo/hosts/' + host + '.md')!.toString()
+    expect(body.includes('## Delegación automática')).toBe(delegation === 'auto')
+    if (delegation === 'auto') {
+      for (const rule of ['Delegá también los repos relacionados', 'Impacto fuera de este repo', '5 lecturas', '3 subagentes',
+        'fallback: host', 'PASS/FAIL/descartado', '8 criterios', '10 casos', 'finding-review:'])
+        expect(body).toContain(rule)
+    }
+  }
 })
 
 test('normaliza evidencia del runner y preserva reintentos y errores generales', async () => {
