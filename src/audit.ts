@@ -178,6 +178,24 @@ async function findCandidates(root: string, story: Story, selected?: string) {
   return { inventory, repos, map, reviews, matched, rows, subtaskCoverage, dependencies, related, pending, searched, limitations }
 }
 
+// Proyecta un clon autorizado sin seleccionar un candidato artificial ni registrar una etapa.
+export async function delegationRepo(root: string, story: Story, id: string, stage: Awaited<ReturnType<typeof workContext>>['stageRecord']) {
+  const { rows, map, dependencies } = await findCandidates(root, story)
+  const targets = stage?.next ?? stage?.first ?? []
+  const target = targets.find(t => t.repo === id)
+  const row = rows.find(r => r.repo === id)
+  const relations = map.relations.filter(r => r.from === row?.component || r.to === row?.component)
+  const changed = new Set(targets.filter(t => t.changes?.length).map(t => t.component))
+  const link = relations.find(r => dependencies.includes(r) || changed.has(r.from) || changed.has(r.to))
+  if (!row || !(row.direct || row.labels.length || target?.changes?.length || link))
+    throw new Error('Ese repositorio está fuera del alcance vigente. Revisá los candidatos con nexo audit CLAVE.')
+  const peer = link?.from === row.component ? link?.to : link?.from
+  const reason = row.direct || target?.changes?.length ? 'evidencia directa' :
+    row.labels.length ? 'etiqueta de la historia' : 'relacionado con ' + peer
+  return { id, path: row.path, component: row.component, reason, ref: target?.ref, sha: target?.sha,
+    changes: target?.changes, branches: row.candidates, commits: row.commits, references: row.references, labels: row.labels, relations }
+}
+
 // Relaciona la historia con sus clones y registra las comparaciones autorizadas.
 export async function auditCommand(args: string[], root = process.cwd()) {
   const [reference, selected, baseRef, changeRef] = args

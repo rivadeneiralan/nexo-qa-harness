@@ -164,7 +164,7 @@ export function storyTopics(story: Story, candidates: (string | undefined)[]) {
 }
 
 // Verifica la huella antes de usar la última revisión como fuente de contexto.
-async function latestStory(root: string, dir: string) {
+export async function latestStory(root: string, dir: string) {
   const history = await localFile(root, dir + 'historial.json')
   if (!history) throw new Error('No encontramos esa historia en este proyecto.')
   const latest: Revision = JSON.parse(history.toString()).at(-1)
