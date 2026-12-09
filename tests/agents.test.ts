@@ -11,6 +11,17 @@ import { applyPlan } from '../src/install'
 import { saveSnapshot } from '../src/work'
 import { agentFile, delegation } from '../src/agents'
 import { parseCatalog, catalogUrl } from '../src/activities'
+test.each(['codex', 'claude'] as const)('describe cuándo delegar en %s', async host => {
+  const catalog = await parseCatalog(await readFile(catalogUrl, 'utf8'))
+  for (const id of ['functional-audit', 'automation-review']) {
+    const activity = catalog.activities.find(a => a.id === id)!
+    const { body } = agentFile(host, activity, catalog.profiles[activity.profile], 'procedimiento')
+    const description = host === 'claude' ? parse(body.split('---')[1]).description :
+      JSON.parse(body.match(/^description = (.+)$/m)![1])
+    expect(description).toBe(activity.name + (activity.delegation ? '. Usar automáticamente cuando ' + activity.delegation.trigger : ''))
+  }
+})
+
 test('genera perfiles independientes y actualiza solo recursos gestionados', async () => {
   const root = await mkdtemp(join(tmpdir(), 'nexo-agent-'))
   const config = { mode: 'adopt', assistants: ['codex', 'claude'] as ('codex' | 'claude')[] }
