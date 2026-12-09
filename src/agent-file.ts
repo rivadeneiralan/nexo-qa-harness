@@ -1,12 +1,13 @@
+import { defaultDelegation, type DelegationMode } from './config.js'
 import { outputRule } from './delegation-packet.js'
 import { stringify } from 'yaml'
 import type { Activity, Catalog } from './activity-catalog.js'
 import type { Host } from './hosts.js'
 
 // Prepara las instrucciones y el perfil nativo de un agente para el host elegido.
-export function agentFile(host: Host, activity: Activity, policy: Catalog['profiles'][string], skillPath: string) {
+export function agentFile(host: Host, activity: Activity, policy: Catalog['profiles'][string], skillPath: string, delegation: DelegationMode = defaultDelegation) {
   const name = 'nexo-' + activity.id
-  const description = activity.delegation ? activity.name + '. Usar automáticamente cuando ' + activity.delegation.trigger : activity.name
+  const description = delegation === 'auto' && activity.delegation ? activity.name + '. Usar automáticamente cuando ' + activity.delegation.trigger : activity.name
   const profile = policy[host]
   const readOnlyReview = activity.id === 'automation-review' || activity.id === 'finding-review'
   const instructions = [

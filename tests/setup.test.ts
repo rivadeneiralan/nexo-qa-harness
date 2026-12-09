@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
+import { parse } from 'yaml'
 import * as prompts from '@clack/prompts'
 import { planNative } from '../src/native'
 import { applyPlan, type Files } from '../src/install'
@@ -37,6 +38,14 @@ test.each(['adopt', 'seed', 'libre'])('setup %s preserva la skill homónima y pe
         expect(await readFile(join(root, configName), 'utf8')).toBe(JSON.stringify(config))
       }
     }
+    vi.mocked(prompts.multiselect).mockResolvedValueOnce(['delegation'])
+    vi.mocked(prompts.select).mockResolvedValueOnce('off')
+    vi.mocked(prompts.confirm).mockResolvedValueOnce(true)
+    await setup(root)
+    expect(await readFile(join(root, configName), 'utf8')).toContain('off')
+    expect(await readFile(join(root, '.nexo/hosts/claude.md'), 'utf8')).not.toContain('## Delegación automática')
+    const agent = await readFile(join(root, '.claude/agents/nexo-finding-review.md'), 'utf8')
+    expect(parse(agent.split('---')[1]).description).not.toContain('Usar automáticamente')
     expect(await readFile(join(root, 'CLAUDE.md'), 'utf8')).toContain('.nexo/hosts/claude.md')
     expect(await readFile(join(root, own), 'utf8')).toBe('Equipo')
     await expect(readFile(join(root, '.agents/skills/nexo-test-design/SKILL.md'))).rejects.toThrow()

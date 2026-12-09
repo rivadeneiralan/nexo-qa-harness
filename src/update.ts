@@ -4,6 +4,7 @@ import { privacyPlan } from './private.js'
 import { confirm } from '@clack/prompts'
 import { applyPlan, checkPlan, type Files } from './install.js'
 import { digest, localFile } from './local-files.js'
+import type { DelegationMode } from './config.js'
 import { type Host } from './hosts.js'
 import { nativeFiles } from './native.js'
 import { manifest, manifestName, readManifest, readProject, version } from './project.js'
@@ -18,14 +19,14 @@ export function managedPart(path: string, data: Buffer) {
 }
 
 // Compara las huellas instaladas con los archivos actuales sin aplicar reparaciones.
-export async function inspectResources(root: string, config: { assistants: Host[]; mode: string }) {
+export async function inspectResources(root: string, config: { assistants: Host[]; mode: string; delegation?: DelegationMode }) {
   const installed = await readManifest(root)
   const files: Files = new Map()
   const originals: Files = new Map()
   const conflicts: string[] = []
   const report: string[] = []
   const hashes = { ...installed.resources }
-  for (const [name, desired] of await nativeFiles(config.assistants, config.mode, root, hashes)) {
+  for (const [name, desired] of await nativeFiles(config.assistants, config.mode, root, hashes, undefined, config.delegation)) {
     const data = await localFile(root, name)
     const part = data && managedPart(name, data)
     const expected = installed.resources[name]

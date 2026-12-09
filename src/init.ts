@@ -1,3 +1,4 @@
+import { defaultDelegation } from './config.js'
 import { requireTool } from './checks.js'
 import { migrateKnowledge, migrationPending } from './learnings.js'
 import { refreshInventory } from './capabilities.js'
@@ -97,9 +98,10 @@ export async function init(root = process.cwd(), ui: Wizard = terminalWizard) {
     await wizardInventory(root, files, originals, ui)
   }
   await privacyPlan(root, files, originals)
-  await planNative(root, assistants, mode, files, originals, hashes)
+  const delegation = previous?.delegation ?? defaultDelegation
+  await planNative(root, assistants, mode, files, originals, hashes, delegation)
   files.set(manifestName, manifest(hashes))
-  files.set(configName, stringify({ ...previous, mode, assistants, seed, discovery, integrations, memory }))
+  files.set(configName, stringify({ ...previous, mode, assistants, delegation, seed, discovery, integrations, memory }))
   await checkPlan(root, files, originals)
   ui.note([...files.keys()].join('\n'))
   const assistantNames = assistants.map(host => host === 'codex' ? 'Codex' : 'Claude Code').join(' o ')

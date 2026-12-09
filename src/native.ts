@@ -1,3 +1,4 @@
+import { defaultDelegation, type DelegationMode } from './config.js'
 import { agentFile } from './agent-file.js'
 import { catalogPath, catalogUrl, parseCatalog, type Activity } from './activity-catalog.js'
 import { readFile } from 'node:fs/promises'
@@ -34,7 +35,7 @@ function automaticDelegation(activities: Activity[]) {
 }
 
 // Genera en memoria los recursos del host y evita colisiones con skills ajenas.
-export async function nativeFiles(assistants: Host[], mode: string, root?: string, managed: Record<string,string> = {}, pending?: Files, delegation: 'auto' | 'off' = 'auto') {
+export async function nativeFiles(assistants: Host[], mode: string, root?: string, managed: Record<string,string> = {}, pending?: Files, delegation: DelegationMode = defaultDelegation) {
   const data = await readFile(catalogUrl)
   const catalog = await parseCatalog(data.toString())
   const files: Files = new Map([[catalogPath, data]])
@@ -51,13 +52,13 @@ export async function nativeFiles(assistants: Host[], mode: string, root?: strin
       const collision = root && !managed[legacy] && (await localFile(root, legacy) || pending?.has(legacy))
       const skillPath = collision || managed[prefixed] ? prefixed : legacy
       procedures.push('- ' + activity.id + ' · ' + skillPath)
-      const agent = agentFile(host, activity, catalog.profiles[activity.profile], skillPath)
+      const agent = agentFile(host, activity, catalog.profiles[activity.profile], skillPath, delegation)
       files.set(agent.path, agent.body)
       const body = await readFile(new URL('../skills/' + name + '/SKILL.md', import.meta.url), 'utf8')
       files.set(skillPath, skillPath === legacy ? body : body.replace('name: ' + name, 'name: nexo-' + name))
     }
     const hostName = host === 'codex' ? 'Codex' : 'Claude Code'
-    const hostRule = host === 'codex' ? 'Para una revisión aislada de solo lectura, usá el sandbox de lectura del host.' :
+    const hostRule = delegation === 'off' ? 'Hacé las actividades en la sesión principal. La delegación automática está desactivada en este proyecto.' : host === 'codex' ? 'Para una revisión aislada de solo lectura, usá el sandbox de lectura del host.' :
       'Para revisión independiente usá el agente nexo-automation-review si está instalado y disponible en Claude Code.'
     files.set('.nexo/hosts/' + host + '.md', ['# Nexo para ' + hostName, guidance, delegation === 'auto' ? automaticDelegation(activities) : '', hostRule, procedures.join('\n')].filter(Boolean).join('\n\n') + '\n')
   }
@@ -65,13 +66,18 @@ export async function nativeFiles(assistants: Host[], mode: string, root?: strin
 }
 
 // Incorpora los recursos al plan conservando las instrucciones existentes del equipo.
-export async function planNative(root: string, assistants: Host[], mode: string, files: Files, originals: Files, hashes: Record<string, string>) {
-  for (const [path, content] of await nativeFiles(assistants, mode, root, hashes, files)) {
+export async function planNative(root: string, assistants: Host[], mode: string, files: Files, originals: Files, hashes: Record<string, string>, delegation: DelegationMode = defaultDelegation, refreshAgents = false) {
+  for (const [path, content] of await nativeFiles(assistants, mode, root, hashes, files, delegation)) {
     const existing = await localFile(root, path)
     if (existing && files.has(path)) throw new Error('Colisión en ' + path)
     if (path !== 'AGENTS.md' && path !== 'CLAUDE.md') {
       if (files.has(path)) throw new Error('Colisión en ' + path + '. Revisá el recurso de la plantilla.')
-      if (hashes[path] && existing) continue
+      if (hashes[path] && existing) {
+        const agentResource = path.startsWith('.nexo/hosts/') || path.includes('/agents/')
+        if (!refreshAgents || !agentResource || digest(content) === hashes[path]) continue
+        if (digest(existing) !== hashes[path]) throw new Error('Revisá el recurso modificado antes de cambiar la delegación: ' + path)
+        originals.set(path, existing)
+      }
       files.set(path, content)
       hashes[path] = digest(content)
       continue

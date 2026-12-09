@@ -19,7 +19,7 @@ import { enabledUtilities, utilities } from './utilities.js'
 import { gettingStarted } from './destination.js'
 
 // Al quitar un host, conserva las instrucciones ajenas y exige la huella del recurso instalado.
-async function planHostChanges(root: string, config: ProjectConfig, previous: Host[], files: Files, originals: Files, removals: Files) {
+async function planHostChanges(root: string, config: ProjectConfig, previous: Host[], files: Files, originals: Files, removals: Files, refreshAgents: boolean) {
   const installed = await readManifest(root)
   const hashes = installed.resources
   for (const host of previous.filter(h => !config.assistants.includes(h))) {
@@ -36,7 +36,7 @@ async function planHostChanges(root: string, config: ProjectConfig, previous: Ho
       delete hashes[name]
     }
   }
-  await planNative(root, config.assistants, config.mode, files, originals, hashes)
+  await planNative(root, config.assistants, config.mode, files, originals, hashes, config.delegation, refreshAgents)
   files.set(manifestName, manifest(hashes))
   originals.set(manifestName, installed.raw)
 }
@@ -58,7 +58,7 @@ export async function setup(root = process.cwd(), ui: Wizard = terminalWizard) {
   const sections = await ui.multiselect({
     message: '¿Qué querés cambiar?', required: false, options: [
       ['hosts', 'Asistentes'], ['integrations', 'Integraciones de historias'], ['memory', 'Verificar memoria local'],
-      ['repos', 'Repositorios y ramas'], ['environments', 'Ambientes de prueba'], ['utilities', 'Capacidades bajo demanda']
+      ['repos', 'Repositorios y ramas'], ['environments', 'Ambientes de prueba'], ['utilities', 'Capacidades bajo demanda'], ['delegation', 'Delegación automática']
     ].map(([value, label]) => ({ value, label }))
   })
   const next = () => gettingStarted(config.assistants)
@@ -69,8 +69,14 @@ export async function setup(root = process.cwd(), ui: Wizard = terminalWizard) {
       message: '¿Qué asistentes querés usar?', required: true, initialValues: previous.filter(host => availableHosts.includes(host)),
       options: availableHosts.map(value => ({ value, label: value === 'codex' ? 'Codex' : 'Claude Code' }))
     })
-    await planHostChanges(root, config, previous, files, originals, removals)
   }
+  if (sections.includes('delegation')) {
+    config.delegation = await ui.select({ message: '¿Cómo querés delegar las actividades?', initialValue: config.delegation,
+      options: [{ value: 'auto', label: 'Usar los disparadores del catálogo' }, { value: 'off', label: 'Trabajar en la sesión principal' }] })
+  }
+  const changedDelegation = config.delegation !== before.delegation
+  if (sections.includes('hosts') || changedDelegation)
+    await planHostChanges(root, config, previous, files, originals, removals, changedDelegation)
   if (config.assistants.some(host => !availableHosts.includes(host)))
     throw new Error('Falta un asistente configurado. Instalalo o elegí la sección Asistentes en nexo setup.')
   if (sections.includes('integrations')) {
@@ -107,7 +113,7 @@ export async function setup(root = process.cwd(), ui: Wizard = terminalWizard) {
   await privacyPlan(root, files, originals)
   if (!isDeepStrictEqual(before,config)) {
     const doc = parseDocument(raw.toString())
-    for (const key of ['assistants','integrations','memory'] as const) {
+    for (const key of ['assistants','integrations','memory','delegation'] as const) {
       if (isDeepStrictEqual(before[key],config[key])) continue
       if (config[key] === undefined) doc.delete(key)
       else doc.set(key,config[key])

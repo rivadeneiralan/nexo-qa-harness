@@ -39,11 +39,15 @@ nexo activities
 nexo activities automation-review
 ```
 
-Nexo recomienda un modelo y esfuerzo para el **subagente especializado**. Tu conversación principal conserva su configuración.
+La política `delegation: auto` está activa por defecto. El coordinador aplica los disparadores del catálogo cuando la actividad requiere al menos cinco lecturas de archivos o comandos. Delega requisitos y diseño para historias nuevas con ocho o más criterios, lectura de código por repo si hay cambios en al menos dos repos en la etapa vigente, e informes de cierre o solicitados con diez o más casos. Antes de registrar un observado de criticidad alta o crítica, un FAIL que pueda deberse a un componente compartido o un borrador de issue, pide una revisión independiente con `finding-review`.
+
+El host decide si puede iniciar el agente. Nexo recomienda el modelo y el esfuerzo de cada actividad. Si el host carece de subagentes, el coordinador hace el trabajo en la sesión principal. El máximo global es de tres subagentes en paralelo.
+
+En `nexo setup` elegí **Delegación automática** para cambiar la política. También podés editar `delegation: auto` u `off` en `.nexo/config.yaml` y ejecutar `nexo update` para regenerar las instrucciones y las descripciones en ambos hosts.
 
 > Revisá de forma independiente la automatización de esta historia. Contrastá criterios, código y resultados de pruebas.
 
-El coordinador puede preparar `nexo delegate automation-review IDENTIDAD` y utilizar el agente nativo con las referencias pertinentes, sin transferir todo el historial.
+Para una revisión por repo, el coordinador obtiene el alcance con `nexo audit CLAVE` y prepara `nexo delegate functional-audit CLAVE --repo ID` para cada componente, incluidos los relacionados sin cambios propios. El paquete ocupa hasta 4.000 bytes. Si hay contenido omitido, incluye las referencias para consultarlo. Cada agente devuelve hasta 40 líneas de conclusiones y hasta 10 adicionales de impacto entre repos. El coordinador contrasta los cruces, verifica las referencias que va a registrar y guarda cada delegación en la historia.
 
 ```mermaid
 flowchart TD

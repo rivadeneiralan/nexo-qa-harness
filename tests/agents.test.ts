@@ -6,11 +6,15 @@ import { join } from 'node:path'
 import { parse } from 'yaml'
 import { nativeFiles, digest } from '../src/native'
 import { inspectResources } from '../src/update'
-import { manifest } from '../src/project'
+import { manifest, readProject } from '../src/project'
 import { applyPlan } from '../src/install'
 import { saveSnapshot } from '../src/work'
 import { agentFile, delegation } from '../src/agents'
 import { parseCatalog, catalogUrl } from '../src/activities'
+function descriptionOf(body: string, host: 'codex' | 'claude'): string {
+  return host === 'claude' ? parse(body.split('---')[1]).description : JSON.parse(body.match(/^description = (.+)$/m)![1])
+}
+
 test.each(['codex', 'claude'] as const)('describe cuándo delegar en %s', async host => {
   const catalog = await parseCatalog(await readFile(catalogUrl, 'utf8'))
   for (const id of ['functional-audit', 'automation-review']) {
@@ -19,8 +23,7 @@ test.each(['codex', 'claude'] as const)('describe cuándo delegar en %s', async 
     expect(body).toContain('40 líneas')
     expect(body).toContain('Impacto fuera de este repo')
     expect(body).toContain('10 líneas adicionales')
-    const description = host === 'claude' ? parse(body.split('---')[1]).description :
-      JSON.parse(body.match(/^description = (.+)$/m)![1])
+    const description = descriptionOf(body, host)
     expect(description).toBe(activity.name + (activity.delegation ? '. Usar automáticamente cuando ' + activity.delegation.trigger : ''))
   }
 })
@@ -53,6 +56,10 @@ test('genera perfiles independientes y actualiza solo recursos gestionados', asy
     files.set('.nexo/managed.json', manifest(hashes))
     files.set('.nexo/config.yaml', JSON.stringify(config))
     await applyPlan(root, files)
+    expect((await readProject(root))?.config.delegation).toBe('auto')
+    await writeFile(join(root, '.nexo/config.yaml'), JSON.stringify({ ...config, delegation: 'siempre' }))
+    await expect(readProject(root)).rejects.toThrow('Configuración inválida')
+    await writeFile(join(root, '.nexo/config.yaml'), JSON.stringify(config))
     const story = await saveSnapshot(root, ['local', 'demo.md'], { origin: 'demo.md' }, 'fuente original')
     const packet = JSON.parse(await delegation(['automation-review', story.key], root))
     expect(packet.references).toContain(story.path)
@@ -65,6 +72,18 @@ test('genera perfiles independientes y actualiza solo recursos gestionados', asy
     expect(JSON.parse(await delegation(['finding-review', story.key], root)).agent).toBe('nexo-finding-review')
     expect(await readFile(join(root, agent), 'utf8')).toContain('model_reasoning_effort')
     expect(await readFile(join(root, story.path), 'utf8')).toContain('fuente original')
+    for (const delegation of ['off', 'auto'] as const) {
+      await writeFile(join(root, '.nexo/config.yaml'), JSON.stringify({ ...config, delegation }))
+      const update = await inspectResources(root, (await readProject(root))!.config)
+      expect(update.conflicts).toEqual([])
+      await applyPlan(root, update.files, update.originals)
+      for (const host of config.assistants) {
+        const path = '.' + host + '/agents/nexo-finding-review.' + (host === 'claude' ? 'md' : 'toml')
+        expect(descriptionOf(await readFile(join(root, path), 'utf8'), host).includes('Usar automáticamente')).toBe(delegation === 'auto')
+      }
+      for (const host of config.assistants)
+        expect((await readFile(join(root, '.nexo/hosts', host + '.md'), 'utf8')).includes('## Delegación automática')).toBe(delegation === 'auto')
+    }
     await writeFile(join(root, agent), 'cambio propio')
     expect((await inspectResources(root, config)).conflicts.join()).toContain(agent)
   } finally { await rm(root, { recursive: true, force: true }) }
