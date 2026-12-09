@@ -4,6 +4,16 @@ import { tmpdir } from 'node:os'
 import { expect, test } from 'vitest'
 import { parse, stringify } from 'yaml'
 import { activitiesCommand, catalogUrl, parseCatalog } from '../src/activities'
+test('valida los disparadores y el límite paralelo del catálogo', async () => {
+  const catalog = parse(await readFile(catalogUrl, 'utf8'))
+  const audit = catalog.activities.find((a: { id: string }) => a.id === 'functional-audit')
+  expect((await parseCatalog(stringify(catalog))).activities.find(a => a.id === audit.id)?.delegation?.maxParallel).toBe(3)
+  for (const rule of [{ trigger: ' ' }, ...[0, 4, 1.5, '2', null].map(maxParallel => ({ trigger: 'revisar', maxParallel }))]) {
+    audit.delegation = rule
+    await expect(parseCatalog(stringify(catalog))).rejects.toThrow('esquema')
+  }
+})
+
 test('aplica la política declarada a ambos hosts y filtra por modo e integración', async () => {
   const root = await mkdtemp(join(tmpdir(), 'nexo-policy-'))
   try {

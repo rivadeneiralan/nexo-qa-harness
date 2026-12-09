@@ -1,5 +1,5 @@
-version: 5
-date: '2026-12-01'
+version: 6
+date: '2026-12-09'
 status: provisional
 sources:
   - https://learn.chatgpt.com/docs/agent-configuration/subagents
@@ -38,6 +38,8 @@ activities:
     skill: project-discovery
     reason: Releva indicios y contrasta archivos del proyecto.
   - id: requirements-review
+    delegation:
+      trigger: la historia es nueva y tiene 8 criterios o más.
     inputs: [snapshot y antecedentes]
     outputs: [criterios refinados y dudas]
     dependencies: [read-story]
@@ -49,6 +51,8 @@ activities:
     skill: requirements-review
     reason: Identifica ambigüedades y criterios comprobables.
   - id: test-design
+    delegation:
+      trigger: la historia es nueva y tiene 8 criterios o más.
     inputs: [criterios y riesgos]
     outputs: [plan y matriz]
     dependencies: [requirements-review]
@@ -93,6 +97,8 @@ activities:
     skill: regression-analysis
     reason: Contrasta resultados del runner con los cambios.
   - id: test-reporting
+    delegation:
+      trigger: la auditoría se cierra o el QA pide el informe, y hay 10 casos o más registrados.
     inputs: [conclusiones y ejecuciones]
     outputs: [resumen y opciones]
     dependencies: []
@@ -102,9 +108,12 @@ activities:
     modes: [seed, adopt, libre]
     profile: standard
     skill: test-reporting
-    reason: Resume resultados trazables y pendientes.
+    reason: Resume resultados trazables y pendientes. Evaluar light después del benchmark.
 
   - id: functional-audit
+    delegation:
+      trigger: la etapa vigente tiene cambios en 2 o más repos en stageRecord y hay que contrastar el código de cada uno. Delegá un subagente por repo.
+      maxParallel: 3
     inputs: [matriz preliminar y referencias]
     outputs: [conclusiones por criterio y riesgos]
     dependencies: [read-story]
@@ -112,7 +121,7 @@ activities:
     access: análisis
     name: Auditar el impacto funcional de una historia
     modes: [seed, adopt, libre]
-    profile: detailed
+    profile: standard
     skill: functional-audit
     reason: Contrasta requisitos, cambios y contratos entre componentes seleccionados.
   - id: functional-validation
