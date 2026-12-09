@@ -108,7 +108,7 @@ Las nuevas versiones del catálogo llegan al actualizar el paquete Nexo. Los pro
 
 Solo se actualizan los recursos gestionados por Nexo. Si modificaste alguno, se informa el conflicto para evitar sobrescribirlo. Compará tu edición con el recurso original antes de reintentar.
 
-En proyectos con Prettier, el plan incluye las rutas gestionadas en un bloque de `.prettierignore`. Las reglas del equipo se conservan. Si `nexo doctor` indica que falta protección, ejecutá `nexo update`. Si el formateador ya cambió un recurso, comparalo con la versión de `.nexo/managed.json` y restaurá el contenido original antes de actualizar.
+En proyectos con Prettier, Nexo agrega al `.prettierignore` de la raíz los recursos gestionados y las carpetas `.nexo/stories/`, `.nexo/local/` y `.nexo/context/`. Las reglas del equipo se conservan. Si `nexo doctor` indica que falta protección, ejecutá `nexo update`. Si el formateador ya cambió un recurso, comparalo con la versión de `.nexo/managed.json` y restaurá el contenido original antes de actualizar.
 
 ## Dónde se guarda la información
 

@@ -1,8 +1,7 @@
-import { join } from 'node:path'
 import { readdir } from 'node:fs/promises'
-import { pathParts, statIfPresent, type Files } from './install.js'
+import { pathParts, type Files } from './install.js'
 import { localFile, digest } from './local-files.js'
-import { privateDir, qaInventoryFiles, setupRecords } from './private.js'
+import { privateDir } from './private.js'
 import { hosts, instructionBlock, managedPart, sharedInstructions } from './hosts.js'
 import { configName, manifest, manifestName, readManifest } from './project.js'
 
@@ -54,14 +53,9 @@ export async function formatterPlan(root: string, files: Files, originals: Files
   const markers = [...before.matchAll(/^(# \/?nexo:qa)\r?$/gm)]
   if (markers.length && (markers.length !== 2 || markers[0][1] !== start || markers[1][1] !== end))
     throw new Error('Revisá los límites del bloque de Nexo en .prettierignore antes de actualizar.')
-  const inventory = Object.values(qaInventoryFiles).map(key => privateDir + key + '.json')
-  for (const key of Object.values(setupRecords)) {
-    const path = privateDir + key + '.json'
-    if (files.has(path) || (await statIfPresent(join(root, path)))?.isFile()) inventory.push(path)
-  }
-  const names = [configName, manifestName, ...inventory, ...Object.keys(hashes).filter(path => !sharedInstructions(path))]
+  const names = [configName, manifestName, ...Object.keys(hashes).filter(path => !sharedInstructions(path))]
   const rules = [...new Set(names)].sort().map(path => '/' + pathParts(path).join('/').replace(/[\[\]]/g, '\\$&'))
-  const block = [start, ...rules, end].join(eol)
+  const block = [start, ...rules, '/.nexo/stories/', '/' + privateDir, '/.nexo/context/', end].join(eol)
   const userRules = markers.length
     ? before.slice(0, markers[0].index) + before.slice(markers[1].index! + end.length).replace(/^\r?\n/, '')
     : before
