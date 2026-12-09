@@ -24,6 +24,15 @@ Abrí una terminal en la raíz de tu proyecto y ejecutá `nexo init`.
 
 Si comenzaste en QA funcional y luego incorporaste un framework, repetí `nexo init` y elegí integrar el framework existente. Se conservan tus notas.
 
+## Trabajar con QA funcional sin un repositorio
+
+1. Ejecutá `nexo init` y elegí **Trabajar con QA funcional**.
+2. Elegí la carpeta actual, buscá una carpeta existente o creá una nueva indicando un nombre y su ubicación. Te recomendamos una carpeta por producto.
+3. Confirmá la configuración. Nexo crea la carpeta nueva recién al confirmar y no inicializa Git ni instala un framework.
+4. Abrí Codex o Claude Code en la carpeta indicada al finalizar y pedile que audite una historia.
+
+Nexo guarda el contexto del proyecto en `.nexo/context/` y las historias, casos, hallazgos, avances y resultados en `.nexo/stories/` a medida que trabajás. Volvé a abrir el asistente desde esa misma carpeta para retomar el trabajo, aunque hayas cerrado el chat. Conservá la carpeta o un respaldo autorizado para no perder el historial; Engram mantiene el conocimiento aprobado por separado.
+
 ## Reconfigurar el proyecto
 
 Ejecutá `nexo setup` para ver la configuración y elegir qué secciones cambiar. Revisá el alcance y la ventana UTC al registrar ambientes de prueba. Podés cancelar antes de guardar. `nexo doctor` indica si falta confirmar el contexto. `nexo activities --json` mantiene la salida para integraciones y scripts. En la terminal, `nexo activities` muestra un listado legible.

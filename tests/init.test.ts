@@ -140,6 +140,43 @@ test('el configurador web ofrece el catálogo completo y aplica una plantilla nu
   expect(await readFile(join(root, '.nexo/context/testing.md'), 'utf8')).toContain('(../../README.md)')
 })
 
+test('el configurador web explica y crea el destino de QA funcional', async () => {
+  const parent = join(temp, 'Mis proyectos QA')
+  await mkdir(parent)
+  const target = join(parent, 'Mi producto')
+  let open!: (url: string) => void
+  const ready = new Promise<string>(resolve => { open = resolve })
+  const done = browserSetup('init', ui => init(root, ui), open)
+  const url = new URL(await ready)
+  const headers = { Authorization: 'Bearer ' + url.hash.slice(1), Origin: url.origin, 'Content-Type': 'application/json' }
+  const post = (path: string, body: object) => fetch(url.origin + path, { headers, method: 'POST', body: JSON.stringify(body) })
+  const answers = ['2', ['0'], '2', 'Mi producto', parent, [], '', true]
+  let step = 0
+  const deadline = Date.now() + 8000
+  while (Date.now() < deadline) {
+    const state = await fetch(url.origin + '/state', { headers }).then(r => r.json())
+    if (state.final) {
+      expect(state.final.failed).toBe(false)
+      expect(state.final.message).toContain(target)
+      expect(step).toBe(answers.length)
+      await post('/received', {})
+      break
+    }
+    if (!state.question || state.step <= step) { await delay(15); continue }
+    if (step === 2) {
+      expect(state.question.options.map((o: { label: string }) => o.label)).toContain('Crear una carpeta de trabajo nueva')
+      expect(JSON.stringify(state.notes)).toContain('historias, casos, hallazgos, resultados y avances')
+    }
+    if (step === 4) expect(state.question.browseFolders).toBe(true)
+    expect(await readdir(parent)).toEqual([])
+    expect((await post('/answer', { id: state.step, value: answers[step++] })).status).toBe(204)
+  }
+  expect(await done).toContain(target)
+  expect(await readdir(root)).toEqual([])
+  expect(await readdir(target)).not.toContain('.git')
+  expect(parse(await readFile(join(target, '.nexo/config.yaml'), 'utf8')).mode).toBe('libre')
+}, 12000)
+
 test('colisión y cancelación conservan el destino', async () => {
   chooseSeed().mockResolvedValueOnce('nueva')
   vi.mocked(prompts.confirm).mockResolvedValueOnce(false)

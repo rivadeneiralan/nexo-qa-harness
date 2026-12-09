@@ -27,7 +27,7 @@ test('resume 53 clones y detecta la excepción sin asignar orden', async () => {
     await mkdir(join(roots[0], '.git'))
     const qa = join(temp, 'qa')
     await mkdir(qa)
-    vi.mocked(prompts.select).mockResolvedValueOnce('libre')
+    vi.mocked(prompts.select).mockResolvedValueOnce('libre').mockResolvedValueOnce('current')
     vi.mocked(prompts.multiselect).mockResolvedValueOnce(['codex']).mockResolvedValueOnce([])
     for (const path of [...roots, '']) vi.mocked(prompts.text).mockResolvedValueOnce(path)
     vi.mocked(prompts.confirm).mockResolvedValueOnce(true)

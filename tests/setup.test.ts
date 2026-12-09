@@ -32,7 +32,7 @@ test.each(['adopt', 'seed', 'libre'])('setup %s preserva la skill homónima y pe
     for (const save of [false, true]) {
       vi.mocked(prompts.multiselect).mockResolvedValueOnce(['hosts']).mockResolvedValueOnce(['claude'])
       vi.mocked(prompts.confirm).mockResolvedValueOnce(save)
-      if (save) expect(await setup(root)).toBe('Cambios guardados.\nAbrí Claude Code en este repositorio y pedile «auditá QA-123».')
+      if (save) expect(await setup(root)).toBe('Cambios guardados.\nAbrí Claude Code en ' + (mode === 'libre' ? 'la carpeta «' + root + '»' : 'este repositorio') + ' y pedile «auditá QA-123».')
       else {
         await expect(setup(root)).rejects.toThrow('cancelada')
         expect(await readFile(join(root, configName), 'utf8')).toBe(JSON.stringify(config))

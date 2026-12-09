@@ -20,14 +20,28 @@ async function checkParent(parent: string) {
   if (await insideGit(parent)) throw new Error('Elegí una carpeta fuera del repositorio para crear el proyecto independiente.')
 }
 
-// Valida la ubicación de la plantilla antes de crear el proyecto.
-export async function chooseDestination(cwd: string, ui: Wizard = terminalWizard) {
-  const location = await ui.select({ message: '¿Dónde querés preparar la plantilla?', options: [
-    { value: 'current', label: 'Utilizar la carpeta actual' }, { value: 'new', label: 'Crear un proyecto nuevo' }
-  ] })
+// Comparte la selección de destino sin exigir Git ni un framework en QA funcional.
+export async function chooseDestination(cwd: string, ui: Wizard = terminalWizard, mode: 'seed' | 'libre' = 'seed') {
+  const functional = mode === 'libre'
+  if (functional) ui.note([
+    'No necesitás un repositorio de QA ni un framework de automatización.',
+    'Te recomendamos una carpeta por producto. Nexo guardará ahí las historias, casos, hallazgos, resultados y avances de forma local en .nexo/.',
+    'Abrí siempre el asistente desde esa misma carpeta para retomar tus historias, aunque cierres el chat. Conservá la carpeta para no perder el historial local; Engram guarda el conocimiento aprobado por separado.'
+  ].join('\n'))
+  const options = [
+    { value: 'current', label: 'Utilizar la carpeta actual', ...(functional ? { hint: cwd } : {}) },
+    ...(functional ? [{ value: 'existing', label: 'Elegir una carpeta existente' }] : []),
+    { value: 'new', label: functional ? 'Crear una carpeta de trabajo nueva' : 'Crear un proyecto nuevo', ...(functional ? { hint: 'Se crea cuando confirmes la configuración.' } : {}) }
+  ]
+  const location = await ui.select({ message: functional ? '¿Dónde querés guardar tu trabajo de QA funcional?' : '¿Dónde querés preparar la plantilla?', options })
   let root = await realpath(cwd)
+  if (location === 'existing') {
+    const folder = await ui.text({ message: '¿Qué carpeta querés utilizar?', defaultValue: '.', browseFolders: true })
+    root = await realpath(resolve(root, folder)).catch(() => { throw new Error('Elegí una carpeta existente para trabajar.') })
+    if (!(await stat(root)).isDirectory()) throw new Error('Elegí una carpeta existente para trabajar.')
+  }
   if (location === 'new') {
-    const name = await ui.text({ message: '¿Cómo se llama tu nuevo proyecto de automatización?' })
+    const name = await ui.text({ message: functional ? '¿Cómo se llama tu proyecto de QA funcional?' : '¿Cómo se llama tu nuevo proyecto de automatización?' })
     if (pathParts(name).length !== 1 || name.trim() !== name || name.startsWith('.')) throw new Error('Indicá un nombre de carpeta válido.')
     const folder = await ui.text({ message: '¿Dónde querés crearlo?', defaultValue: '.', browseFolders: true })
     const parent = await realpath(resolve(root, folder)).catch(() => { throw new Error('Elegí una carpeta existente para crear el proyecto.') })
@@ -38,7 +52,7 @@ export async function chooseDestination(cwd: string, ui: Wizard = terminalWizard
   const repository = await insideGit(root)
   if (repository === 'metadata') throw new Error('Elegí la carpeta de trabajo del proyecto. Esta ruta contiene los archivos internos de Git.')
   ui.note('Destino del proyecto: ' + root)
-  const git = !repository && await ui.select({ message: '¿Querés inicializar Git en el proyecto?', options: [
+  const git = !functional && !repository && await ui.select({ message: '¿Querés inicializar Git en el proyecto?', options: [
     { value: 'current', label: 'Continuar sin Git' }, { value: 'git', label: 'Inicializar un repositorio local' }
   ] }) === 'git'
   return { root, create: location === 'new', git }
@@ -86,7 +100,7 @@ export function namePackage(files: Files, name: string) {
   } catch { /* Conservá los manifests que no reconozcamos. */ }
 }
 
-// Si la plantilla creó otra carpeta, indicá dónde abrir el asistente.
+// Indica dónde abrir el asistente cuando elegimos un destino de trabajo.
 export function gettingStarted(assistants: readonly Host[], newRoot?: string) {
   const assistant = assistants.includes('codex') ? 'Codex' : 'Claude Code'
   const location = newRoot ? 'la carpeta «' + newRoot + '»' : 'este repositorio'

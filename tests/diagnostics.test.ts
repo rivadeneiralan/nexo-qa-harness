@@ -107,7 +107,7 @@ test('doctor produce JSON y texto sin datos privados con proyectos nuevos, invá
     expect(await run(['doctor'])).not.toContain(secret)
     await rm(join(root,'.nexo/config.yaml'))
     await init(root, wizard({ note() {}, async ask(q) {
-      if (q.kind === 'select') return 'libre'
+      if (q.kind === 'select') return q.options.some(o => o.value === 'libre') ? 'libre' : 'current'
       if (q.kind === 'multiselect') return q.required ? ['codex'] : []
       return q.kind === 'confirm' ? true : ''
     } }))

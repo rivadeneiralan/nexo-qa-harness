@@ -39,6 +39,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       const steps: Step[] = [['¿Cómo querés trabajar en este proyecto?', '\x1b[B'.repeat(index) + '\r'], ['¿Con qué asistentes', ' \r']]
       if (mode === 'seed') steps.push(['¿Qué plantilla', '\r'], ['¿Dónde querés preparar', '\x1b[B\r'], ['¿Cómo se llama tu nuevo', 'seed\r'], ['¿Dónde querés crearlo?', '\r'], ['¿Querés inicializar Git', '\x1b[B\r'])
       if (mode === 'libre') {
+        steps.push(['¿Dónde querés guardar tu trabajo', '\r'])
         steps.push(['¿Qué integraciones', ' \x1b[B \r'], ['URL del tablero de Jira', 'https://example.invalid/jira/software/projects/QA/boards/4?view=planning\r'],
           ['¿Cómo querés leer Jira?', '\x1b[B\x1b[B\r'], ['tu organización en Azure DevOps', 'demo\r'], ['tu proyecto en Azure DevOps', 'QA\r'])
       } else steps.push(['¿Qué integraciones', '\r'])
@@ -55,7 +56,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
       expect(preview).toContain('sin copiar ni enviar su código')
       expect(preview).toContain('Después abrís Codex con tu sesión habitual')
       const nextSteps = result.output.split('Nexo está listo.')[1]?.trim()
-      const location = mode === 'seed' ? 'la carpeta «' + root + '»' : 'este repositorio'
+      const location = mode !== 'adopt' ? 'la carpeta «' + root + '»' : 'este repositorio'
       expect(nextSteps).toBe('Abrí Codex en ' + location + ' y pedile «auditá QA-123».')
       const project = parse(await readFile(join(root, '.nexo/config.yaml'), 'utf8'))
       expect(project.mode).toBe(mode)

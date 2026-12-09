@@ -29,7 +29,7 @@ async function connectExisting(ui: Wizard, root: string, project: NonNullable<Aw
     await applyPlan(root, files, originals)
     await migrateKnowledge(root)
   }
-  return message + '\n' + gettingStarted(project.config.assistants)
+  return message + '\n' + gettingStarted(project.config.assistants, project.config.mode === 'libre' ? root : undefined)
 }
 
 // Prepara los recursos del modo elegido y aplica el plan después de confirmarlo.
@@ -73,6 +73,10 @@ export async function init(root = process.cwd(), ui: Wizard = terminalWizard) {
     if (destination.git) await requireTool('git', ui)
     root = destination.root
     if (destination.create) namePackage(files, basename(root))
+  } else if (mode === 'libre') {
+    destination = await chooseDestination(root, ui, 'libre')
+    root = destination.root
+    if (await readProject(root)) throw new Error('Esa carpeta ya está configurada con Nexo. Abrí el asistente ahí para retomar tu trabajo o ejecutá nexo setup para cambiar la configuración.')
   }
   const discovery = mode === 'libre' ? undefined : await discover(root, files)
   const guidePath = ['testing.md', 'README.md'].find(path => files.has(path))
@@ -117,5 +121,5 @@ export async function init(root = process.cwd(), ui: Wizard = terminalWizard) {
   else await install()
   if (previous) await migrateKnowledge(root)
   await refreshInventory(root)
-  return 'Nexo está listo.\n' + gettingStarted(assistants, destination?.create ? root : undefined)
+  return 'Nexo está listo.\n' + gettingStarted(assistants, mode === 'libre' || destination?.create ? root : undefined)
 }
