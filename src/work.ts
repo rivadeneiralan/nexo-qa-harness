@@ -1,9 +1,9 @@
-import { isRecord } from './json-input.js'
+import { isRecord, readMutation } from './json-input.js'
 import { nextRevision, stageHistory } from './audit-stage.js'
 import { auditDiscovery } from './context.js'
 import { sanitized } from './environment.js'
 import { recall, verifyKnowledge } from './learnings.js'
-import { isOpen, progress } from './progress.js'
+import { progress, progressUpdate } from './progress.js'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathParts, statIfPresent } from './install.js'
@@ -213,11 +213,11 @@ export async function workCommand(args: string[], root = process.cwd()) {
   if (args[0] === 'record' && (args.length === 2 || args.length === 3 && args[2] === '--full')) {
     if (!await readProject(root)) throw new Error('Ejecutá nexo init en este proyecto.')
     const context = await workContext(root, args[1])
-    const input = await readInput()
-    const state = await progress(root, base + context.key + '/', context.revision, input)
+    const input = await readMutation()
+    const { saved, state, open, nextOpen } = await progressUpdate(root, base + context.key + '/', context.revision, input)
     if (args[2] === '--full') return JSON.stringify(state, null, 2)
-    const clean = await sanitized(root, input)
-    return JSON.stringify({ saved: clean.id, state: clean.state, open: state.current.filter(isOpen).length, next: state.next })
+    if (Array.isArray(input)) return JSON.stringify({ saved: saved.map(e => e.id), open })
+    return JSON.stringify({ saved: saved[0].id, state: saved[0].state, open, next: nextOpen })
   }
   if (args[0] !== 'start') throw new Error('Usá nexo work start, resume o context.')
   return JSON.stringify(await startStory(root, args.slice(1)), null, 2)

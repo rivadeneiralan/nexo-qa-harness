@@ -3,7 +3,7 @@ import { prepareVariables } from './env-preparation.js'
 import { applyPlan } from './install.js'
 import { localFile } from './local-files.js'
 import { readProject } from './project.js'
-import { readInput } from './json-input.js'
+import { applyInputs, readInput, readMutation, type Input, type MutationInput } from './json-input.js'
 import { workContext } from './work.js'
 
 export const executionStatuses = ['PASS', 'FAIL']
@@ -78,38 +78,13 @@ function renderMatrix(current: Scenario[]) {
       s.expected || s.question || '', s.attempts.at(-1)?.status ?? (s.question ? 'pendiente de aclaración' : 'preparado')].map(cell).join(' | ') + ' |')].join('\n')
 }
 
-// Aplica la acción al caso de la revisión vigente y conserva el historial de resultados.
-export async function validation(root: string, key: string, action?: string, input: Record<string, unknown> = {}) {
-  const project = await readProject(root)
-  if (!project) throw new Error('Ejecutá nexo init en este proyecto.')
-  const context = await workContext(root, key)
-  key = context.key
-  const { revision } = context
-  const path = '.nexo/stories/' + key + '/validaciones.json'
-  const raw = await localFile(root, path)
-  const scenarios: Scenario[] = raw ? JSON.parse(raw.toString()) : []
-  const current = scenarios.filter(s => s.revision === revision)
-  if (action === 'matrix') {
-    return { matrix: renderMatrix(current) }
-  }
-  if (!action) return {
-    revision, path, history: scenarios.filter(s => s.revision !== revision), previous: scenarios.length - current.length,
-    cases: current.map(s => ({ ...s, status: s.attempts.at(-1)?.status ?? 'pendiente' }))
-  }
-  if (action !== 'preflight') input = await sanitized(root, input)
-  if (!input || input.revision !== revision) throw new Error('La revisión difiere. Consultá nexo validate IDENTIDAD y revisá el escenario.')
-  if (action === 'import') {
-    await importObservations(root, current, input)
-    await applyPlan(root, new Map([[path, JSON.stringify(scenarios, null, 2) + '\n']]), raw ? new Map([[path, raw]]) : undefined)
-    return { revision, path }
-  }
+async function applyCase(root: string, mode: string, scenarios: Scenario[], revision: string, criterionIds: string[] | undefined, action: string, input: Input) {
   const id = required(input.id, 'id')
-  const scenario = current.find(s => s.id === id)
+  const scenario = scenarios.find(s => s.revision === revision && s.id === id)
   if (action === 'design' || action === 'revise') {
     if (action === 'design' && scenario) throw new Error('El ID ya existe. Para ajustarlo usá revise.')
     if (action === 'revise' && !scenario) throw new Error('Revisá el ID del caso que querés ajustar.')
-    const source = JSON.parse((await localFile(root, context.references[0]))!.toString()).story
-    const design = designCase(id, revision, source.criterionIds, input)
+    const design = designCase(id, revision, criterionIds, input)
     if (scenario) {
       const { history = [], ...prior } = scenario
       scenarios[scenarios.indexOf(scenario)] = { ...design, history: [...history, prior] }
@@ -122,31 +97,11 @@ export async function validation(root: string, key: string, action?: string, inp
     })
   } else {
     if (!scenario) throw new Error('Primero registrá el escenario para esta revisión.')
-    if (action === 'preflight') {
-      const environment = await checkEnvironment(root, required(input.environment, 'environment'))
-      if (scenario.question || input.authorizedTestEnvironment !== true || input.scopeConfirmed !== true)
-        throw new Error('Verificá el esperado y el permiso para este caso antes de ejecutarlo.')
-      if (input.accessState !== undefined && !accessStates.includes(String(input.accessState)))
-        throw new Error('Revisá el resultado observado de la comprobación de acceso.')
-      const recordAccess = async (state: string) => {
-        scenario.access = { environment: environment.name, state, date: new Date().toISOString() }
-        await applyPlan(root, new Map([[path, JSON.stringify(scenarios, null, 2) + '\n']]), raw ? new Map([[path, raw]]) : undefined)
-      }
-      if (input.accessState === 'denegado') {
-        await recordAccess('denegado')
-        throw new Error('Acceso denegado. Registrá el bloqueo y retomá cuando se resuelva el permiso.')
-      }
-      const configuration = await prepareVariables(root, input)
-      checkBrowserAccess({ ...input, url: input.url ?? configuration?.browserUrl })
-      if (input.available !== true) throw new Error('Verificá la disponibilidad del ambiente antes de ejecutar el caso.')
-      if (input.accessState === 'verificado') await recordAccess('verificado')
-      return { revision, id, environment, configuration: configuration && { file: configuration.file, variables: configuration.variables }, access: input.accessState ?? 'sin verificar', deployedVersion: input.deployedVersion ?? 'desconocida' }
-    }
     if (action === 'link') {
-      if (project.config.mode === 'libre' || !scenario.selected) throw new Error('Elegí el caso para automatización antes de vincularlo.')
+      if (mode === 'libre' || !scenario.selected) throw new Error('Elegí el caso para automatización antes de vincularlo.')
       scenario.automation = required(input.automation, 'automation')
     } else if (action === 'select') {
-      if (project.config.mode === 'libre') throw new Error('Este proyecto usa QA funcional. Podés conservar los resultados y casos.')
+      if (mode === 'libre') throw new Error('Este proyecto usa QA funcional. Podés conservar los resultados y casos.')
       if (typeof input.selected !== 'boolean') throw new Error('Indicá selected como true o false según la elección del QA.')
       scenario.selected = input.selected
     } else if (action === 'block') {
@@ -164,15 +119,86 @@ export async function validation(root: string, key: string, action?: string, inp
       })
     } else throw new Error('Usá plan, observe, block o select.')
   }
-  await applyPlan(root, new Map([[path, JSON.stringify(scenarios, null, 2) + '\n']]), raw ? new Map([[path, raw]]) : undefined)
-  return { revision, id, path }
+  return id
+}
+
+// Aplica la acción al caso de la revisión vigente y conserva el historial de resultados.
+export async function validation(root: string, key: string, action?: string, input: MutationInput = {}) {
+  const project = await readProject(root)
+  if (!project) throw new Error('Ejecutá nexo init en este proyecto.')
+  const context = await workContext(root, key)
+  key = context.key
+  const { revision } = context
+  const path = '.nexo/stories/' + key + '/validaciones.json'
+  const raw = await localFile(root, path)
+  const scenarios: Scenario[] = raw ? JSON.parse(raw.toString()) : []
+  const current = scenarios.filter(s => s.revision === revision)
+  if (action === 'matrix') {
+    return { matrix: renderMatrix(current) }
+  }
+  if (!action) return {
+    revision, path, history: scenarios.filter(s => s.revision !== revision), previous: scenarios.length - current.length,
+    cases: current.map(s => ({ ...s, status: s.attempts.at(-1)?.status ?? 'pendiente' }))
+  }
+  const persist = () => applyPlan(root, new Map([[path, JSON.stringify(scenarios, null, 2) + '\n']]), raw ? new Map([[path, raw]]) : undefined)
+  function checkRevision(row: Input) {
+    if (row.revision !== revision) throw new Error('La revisión difiere. Consultá nexo validate IDENTIDAD y revisá el escenario.')
+  }
+  if (action === 'import' || action === 'preflight') {
+    if (Array.isArray(input)) throw new Error('Ingresá un objeto JSON por entrada estándar.')
+    if (action === 'import') {
+      const clean = await sanitized(root, input)
+      checkRevision(clean)
+      await importObservations(root, current, clean)
+      await persist()
+      return { revision, path }
+    }
+    checkRevision(input)
+    const id = required(input.id, 'id')
+    const scenario = current.find(s => s.id === id)
+    if (!scenario) throw new Error('Primero registrá el escenario para esta revisión.')
+    const environment = await checkEnvironment(root, required(input.environment, 'environment'))
+    if (scenario.question || input.authorizedTestEnvironment !== true || input.scopeConfirmed !== true)
+      throw new Error('Verificá el esperado y el permiso para este caso antes de ejecutarlo.')
+    if (input.accessState !== undefined && !accessStates.includes(String(input.accessState)))
+      throw new Error('Revisá el resultado observado de la comprobación de acceso.')
+    const recordAccess = async (state: string) => {
+      scenario.access = { environment: environment.name, state, date: new Date().toISOString() }
+      await persist()
+    }
+    if (input.accessState === 'denegado') {
+      await recordAccess('denegado')
+      throw new Error('Acceso denegado. Registrá el bloqueo y retomá cuando se resuelva el permiso.')
+    }
+    const configuration = await prepareVariables(root, input)
+    checkBrowserAccess({ ...input, url: input.url ?? configuration?.browserUrl })
+    if (input.available !== true) throw new Error('Verificá la disponibilidad del ambiente antes de ejecutar el caso.')
+    if (input.accessState === 'verificado') await recordAccess('verificado')
+    return { revision, id, environment, configuration: configuration && { file: configuration.file, variables: configuration.variables }, access: input.accessState ?? 'sin verificar', deployedVersion: input.deployedVersion ?? 'desconocida' }
+  }
+  const criterionIds = action === 'design' || action === 'revise'
+    ? JSON.parse((await localFile(root, context.references[0]))!.toString()).story.criterionIds : undefined
+  const saved = await applyInputs(await sanitized(root, input), clean => {
+    checkRevision(clean)
+    return applyCase(root, project.config.mode, scenarios, revision, criterionIds, action, clean)
+  })
+  await persist()
+  return { revision, id: saved.at(-1), path, ...(Array.isArray(input) ? { saved } : {}) }
 }
 
 // Valida la acción solicitada antes de interpretar la propuesta de stdin.
 export async function validationCommand(args: string[], root = process.cwd()) {
-  const [key, action] = args
-  if (!key || args.length > 2 || action && !['preflight', 'import', 'design', 'revise', 'matrix', 'link', 'plan', 'observe', 'block', 'select'].includes(action))
+  const [key, action, flag] = args
+  const mutations = ['design', 'revise', 'link', 'plan', 'observe', 'block', 'select']
+  const modifiesCase = mutations.includes(action)
+  if (!key || args.length > 3 || flag && !(modifiesCase && flag === '--full') || action && !modifiesCase && !['preflight', 'import', 'matrix'].includes(action))
     throw new Error('Consultá nexo validate --help. Para registrar cambios, pasá el JSON por stdin.')
   if (action === 'matrix') return (await validation(root, key, action)).matrix!
-  return JSON.stringify(await validation(root, key, action, action ? await readInput() : {}), null, 2)
+  const input = modifiesCase ? await readMutation() : action ? await readInput() : {}
+  const result = await validation(root, key, action, input)
+  if ('saved' in result && result.saved) {
+    if (flag !== '--full') return JSON.stringify({ saved: result.saved })
+    return JSON.stringify({ revision: result.revision, id: result.id, path: result.path }, null, 2)
+  }
+  return JSON.stringify(result, null, 2)
 }

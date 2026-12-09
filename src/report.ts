@@ -1,3 +1,4 @@
+import { applyInputs, type Input, type MutationInput } from './json-input.js'
 import { applyPlan } from './install.js'
 import { localFile } from './local-files.js'
 import { workContext } from './work.js'
@@ -21,11 +22,10 @@ async function reportData(root: string, key: string) {
   return { context, dir, path, raw, all, cases, story }
 }
 
-export async function saveFinding(root: string, key: string, input: Record<string, unknown>) {
-  const { context, path, raw, all, cases, story } = await reportData(root, key)
-  const fields = await sanitized(root, input)
+function applyFinding(data: Awaited<ReturnType<typeof reportData>>, input: Input) {
+  const { context, all, cases, story } = data
   const field = (k: string) => {
-    const s = fields[k]
+    const s = input[k]
     if (typeof s !== 'string' || !s.trim() || s.length > 800) throw new Error('Revisá el campo ' + k + ' del hallazgo.')
     return redact(s.trim())
   }
@@ -48,9 +48,18 @@ export async function saveFinding(root: string, key: string, input: Record<strin
   const index = all.findIndex(f => f.revision === result.revision && (f.id === result.id || result.kind === 'criterio' && f.kind === 'criterio' && f.criterion === result.criterion))
   if (index >= 0) all[index] = result
   else all.push(result)
+  return result
+}
+
+export async function saveFinding(root: string, key: string, input: MutationInput) {
+  const data = await reportData(root, key)
+  const saved = await applyInputs(await sanitized(root, input), row => applyFinding(data, row))
+  const { all, path, raw, context } = data
   await applyPlan(root, new Map([[path, JSON.stringify(all, null, 2) + '\n']]), raw ? new Map([[path, raw]]) : undefined)
-  return { saved: result.id, kind: result.kind, severity: result.severity, conclusion: result.conclusion,
-    findings: all.filter(f => f.revision === context.revision && f.kind !== 'criterio').length }
+  const findings = all.filter(f => f.revision === context.revision && f.kind !== 'criterio').length
+  if (Array.isArray(input)) return { saved: saved.map(f => f.id), findings }
+  const result = saved[0]
+  return { saved: result.id, kind: result.kind, severity: result.severity, conclusion: result.conclusion, findings }
 }
 
 // Reúne hallazgos y resultados observados para la revisión vigente.

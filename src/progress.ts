@@ -1,3 +1,4 @@
+import { applyInputs, type Input, type MutationInput } from './json-input.js'
 import { sanitized } from './environment.js'
 import { applyPlan } from './install.js'
 import { localFile } from './local-files.js'
@@ -15,30 +16,40 @@ export function isOpen(entry: Entry) {
   return ['abierta', 'abierto', 'pendiente', 'pausada', 'en curso', 'candidata'].includes(entry.state)
 }
 
-// Conserva decisiones y bloqueos por revisión para poder retomar la historia.
-export async function progress(root: string, directory: string, revision: string, input?: Record<string, unknown>) {
+function appendEvent(events: Entry[], revision: string, input: Input) {
+  const { id, kind, state, detail, source, next } = input
+  if (input.revision !== revision || typeof id !== 'string' || !/^[\w.-]{1,80}$/.test(id) ||
+    !kinds.includes(kind as Kind) || !states[kind as Kind].includes(String(state)) ||
+    ![detail, source, next].every(s => typeof s === 'string' && s.trim() && s.length <= 800))
+    throw new Error('Revisá revision, id, kind, state, detail, source y next del avance.')
+  const entry = { id, kind, state, detail, source, next, revision } as Entry
+  const prior = events.findLast(e => e.id === id)
+  if (prior && prior.kind !== kind) throw new Error('Ese ID pertenece a otro tipo de avance.')
+  if (JSON.stringify(prior) !== JSON.stringify(entry)) events.push(entry)
+  return entry
+}
+
+export async function progressUpdate(root: string, directory: string, revision: string, input?: MutationInput) {
   const path = directory + 'progreso.json'
   const raw = await localFile(root, path)
   const events: Entry[] = raw ? JSON.parse(raw.toString()) : []
-  if (input) {
-    const { id, kind, state, detail, source, next } = await sanitized(root, input)
-    if (input.revision !== revision || typeof id !== 'string' || !/^[\w.-]{1,80}$/.test(id) ||
-      !kinds.includes(kind as Kind) || !states[kind as Kind].includes(String(state)) ||
-      ![detail, source, next].every(s => typeof s === 'string' && s.trim() && s.length <= 800))
-      throw new Error('Revisá revision, id, kind, state, detail, source y next del avance.')
-    const entry = { id, kind, state, detail, source, next, revision } as Entry
-    const prior = [...events].reverse().find(e => e.id === id)
-    if (prior && prior.kind !== kind) throw new Error('Ese ID pertenece a otro tipo de avance.')
-    if (JSON.stringify(prior) !== JSON.stringify(entry)) {
-      events.push(entry)
-      await applyPlan(root, new Map([[path, JSON.stringify(events, null, 2) + '\n']]), raw ? new Map([[path, raw]]) : undefined)
-    }
-  }
+  const count = events.length
+  const saved = input ? await applyInputs(await sanitized(root, input), row => appendEvent(events, revision, row)) : []
+  if (events.length !== count)
+    await applyPlan(root, new Map([[path, JSON.stringify(events, null, 2) + '\n']]), raw ? new Map([[path, raw]]) : undefined)
   const latest = new Map(events.map(e => [e.id, e]))
   const current = [...latest.values()].filter(e => e.revision === revision)
   const open = current.filter(isOpen)
-  return {
+  const state = {
     path, current, review: [...latest.values()].filter(e => e.revision !== revision).map(e => e.id),
     next: open.at(-1)?.next ?? current.at(-1)?.next ?? 'Revisá los criterios de la historia.'
   }
+  const openEntries = new Set(open)
+  const nextOpen = events.findLast(e => openEntries.has(e))?.next ?? state.next
+  return { saved, state, open: open.length, nextOpen }
+}
+
+// Conserva el contrato de lectura del contexto completo y de los consumidores del avance.
+export async function progress(root: string, directory: string, revision: string, input?: Input) {
+  return (await progressUpdate(root, directory, revision, input)).state
 }

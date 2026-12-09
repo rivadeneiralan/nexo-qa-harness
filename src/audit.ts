@@ -1,7 +1,7 @@
 import type { Story } from './stories.js'
 import { recall, verifyKnowledge } from './learnings.js'
 import { auditReport, saveFinding } from './report.js'
-import { readInput } from './json-input.js'
+import { readMutation } from './json-input.js'
 import { fetchHeadDate, freshness } from './fetch-refs.js'
 import { advance, recordFirst } from './audit-stage.js'
 import { readMap, associations, validationOrder, sourceReview } from './component-map.js'
@@ -151,9 +151,10 @@ export async function auditCommand(args: string[], root = process.cwd()) {
   if (args.length === 2 && selected === 'summary') return auditReport(root, await storyKey(root, reference))
   if (selected === 'finding' && (args.length === 2 || args.length === 3 && baseRef === '--full')) {
     const key = await storyKey(root, reference)
-    const input = await readInput()
-    if (baseRef === '--full') return auditReport(root, key, input)
+    const input = await readMutation()
     const saved = await saveFinding(root, key, input)
+    if (baseRef === '--full') return auditReport(root, key)
+    if (Array.isArray(input)) return JSON.stringify(saved)
     return JSON.stringify({ ...saved, next: 'nexo audit ' + reference + ' summary' })
   }
   if (selected === 'advance') {

@@ -36,3 +36,37 @@ test('las escrituras responden con el cambio guardado y permiten consultar el de
     expect(cli([...audit, '--full'], criterion)).toBe(cli(['audit', 'QA-1', 'summary']))
   } finally { await rm(root, { recursive: true, force: true }) }
 }, 30000)
+
+test('valida el lote completo antes de guardar avances, hallazgos o casos', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nexo-lote-'))
+  try {
+    const { cli, event, finding, dir, revision } = await fixture(root)
+    const ids = ['A', 'B', 'C', 'D', 'E']
+    const plan = { revision, criterion: 'AC-1', expected: 'Muestra el precio.' }
+    for (const [command, file, row, invalid] of [
+      [['work', 'record', 'QA-1'], 'progreso.json', event, { state: 'desconocido' }],
+      [['audit', 'QA-1', 'finding'], 'hallazgos.json', finding, { severity: 'desconocida' }],
+      [['validate', 'QA-1', 'plan'], 'validaciones.json', plan, { expected: '' }]
+    ] as const) {
+      const rows = ids.map(id => ({ ...row, id }))
+      expect(JSON.parse(cli([...command], rows)).saved).toEqual(ids)
+      const path = join(dir, file)
+      const before = await readFile(path)
+      expect(JSON.parse(before.toString())).toHaveLength(5)
+      const next = rows.map(r => ({ ...r, id: 'nuevo-' + r.id }))
+      expect(() => cli([...command], [next[0], next[1], { ...next[2], ...invalid }])).toThrow('Elemento 3:')
+      expect(await readFile(path)).toEqual(before)
+      expect(() => cli([...command], [null])).toThrow('Elemento 1:')
+      expect(() => cli([...command], [])).toThrow('al menos un objeto')
+    }
+    const record = ['work', 'record', 'QA-1']
+    expect(JSON.parse(cli(record, [{ ...event, id: 'A' }])).saved).toEqual(['A'])
+    const changed = { ...event, id: 'A', next: 'Revisar A primero.' }
+    expect(JSON.parse(cli(record, changed)).next).toBe(changed.next)
+    const validation = ['validate', 'QA-1']
+    const revised = { ...plan, id: 'A', steps: ['Consultar'], data: 'Pedido', technique: 'Límites' }
+    const full = JSON.parse(cli([...validation, 'revise', '--full'], [revised, { ...revised, expected: 'Nuevo total' }]))
+    expect(full).toEqual({ revision, id: 'A', path: expect.stringContaining('validaciones.json') })
+    expect(JSON.parse(cli(validation)).cases[0].history).toHaveLength(2)
+  } finally { await rm(root, { recursive: true, force: true }) }
+}, 30000)
