@@ -9,4 +9,4 @@ Seguí cada criterio hasta una aserción que pudiera fallar ante la regresión. 
 
 Por hallazgo entregá impacto, archivo y línea, criterio afectado, evidencia y corrección sugerida. Registrá lo que quedó sin comprobar y conservá los resultados originales.
 
-Para trabajar sobre una historia, pedí `nexo work context IDENTIDAD automation-review`. Usá el snapshot y las referencias de esa actividad. Registrá resultados con la revisión utilizada y consultá evidencia adicional solo cuando sea necesaria.
+Para trabajar sobre una historia, pedí `nexo work context IDENTIDAD automation-review`. Leé la historia con `nexo work story CLAVE` y consultá las referencias de esa actividad. Abrí `revisiones/*.json` solo para verificar la fuente original. Registrá resultados con la revisión utilizada y consultá evidencia adicional solo cuando sea necesaria.

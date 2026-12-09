@@ -1,3 +1,4 @@
+import { defaultDelegation, validDelegation, type DelegationMode } from './config.js'
 import type { Jira } from './jira.js'
 import { isRecord } from './json-input.js'
 import { applyPlan } from './install.js'
@@ -15,6 +16,7 @@ export const manifestName = '.nexo/managed.json'
 export interface ProjectConfig {
   mode: 'libre' | 'adopt' | 'seed'
   assistants: Host[]
+  delegation?: DelegationMode
   integrations?: { local?: boolean; engram?: boolean; jira?: Jira | { instance?: undefined; method?: undefined }; azure?: { organization: string; project: string } }
   memory?: { project: string }
   discovery?: { framework?: string; evidence?: string[] }
@@ -26,6 +28,7 @@ function validProject(value: unknown): value is ProjectConfig {
   if (!isRecord(value) || typeof value.mode !== 'string' || !['libre', 'adopt', 'seed'].includes(value.mode) ||
       !Array.isArray(value.assistants) || !value.assistants.length ||
       !value.assistants.every(host => typeof host === 'string' && Object.hasOwn(hosts, host))) return false
+  if (value.delegation !== undefined && !validDelegation(value.delegation)) return false
   const { integrations, memory, discovery, seed } = value
   if (memory !== undefined && (!isRecord(memory) || typeof memory.project !== 'string' || !/^[a-z0-9][a-z0-9_-]{0,127}$/.test(memory.project))) return false
   const texts = (v: unknown) => Array.isArray(v) && v.every(s => typeof s === 'string')
@@ -54,6 +57,7 @@ export async function readProject(root: string) {
     if (doc.errors.length) throw new Error()
     const config: unknown = doc.toJS()
     if (!validProject(config)) throw new Error()
+    config.delegation ??= defaultDelegation
     return { raw, config }
   } catch { throw new Error('Configuración inválida en ' + configName) }
 }

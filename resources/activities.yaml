@@ -1,5 +1,5 @@
-version: 5
-date: '2026-12-01'
+version: 7
+date: '2026-12-09'
 status: provisional
 sources:
   - https://learn.chatgpt.com/docs/agent-configuration/subagents
@@ -38,6 +38,8 @@ activities:
     skill: project-discovery
     reason: Releva indicios y contrasta archivos del proyecto.
   - id: requirements-review
+    delegation:
+      trigger: la complejidad, la incertidumbre o el riesgo de los criterios justifiquen otra revisión.
     inputs: [snapshot y antecedentes]
     outputs: [criterios refinados y dudas]
     dependencies: [read-story]
@@ -49,6 +51,8 @@ activities:
     skill: requirements-review
     reason: Identifica ambigüedades y criterios comprobables.
   - id: test-design
+    delegation:
+      trigger: la complejidad, la incertidumbre o el riesgo de los criterios justifiquen otra revisión.
     inputs: [criterios y riesgos]
     outputs: [plan y matriz]
     dependencies: [requirements-review]
@@ -93,6 +97,8 @@ activities:
     skill: regression-analysis
     reason: Contrasta resultados del runner con los cambios.
   - id: test-reporting
+    delegation:
+      trigger: el volumen de evidencia o la complejidad de los resultados justifiquen apoyo para preparar el informe.
     inputs: [conclusiones y ejecuciones]
     outputs: [resumen y opciones]
     dependencies: []
@@ -102,9 +108,12 @@ activities:
     modes: [seed, adopt, libre]
     profile: standard
     skill: test-reporting
-    reason: Resume resultados trazables y pendientes.
+    reason: Resume resultados trazables y pendientes. Evaluar light después del benchmark.
 
   - id: functional-audit
+    delegation:
+      trigger: haya cambios relevantes o un contrato con riesgo de regresión que convenga contrastar por separado.
+      maxParallel: 3
     inputs: [matriz preliminar y referencias]
     outputs: [conclusiones por criterio y riesgos]
     dependencies: [read-story]
@@ -112,9 +121,22 @@ activities:
     access: análisis
     name: Auditar el impacto funcional de una historia
     modes: [seed, adopt, libre]
-    profile: detailed
+    profile: standard
     skill: functional-audit
     reason: Contrasta requisitos, cambios y contratos entre componentes seleccionados.
+  - id: finding-review
+    delegation:
+      trigger: se vaya a registrar un hallazgo observado de criticidad alta o crítica, un FAIL que pueda deberse a un componente compartido o un borrador con issue draft.
+    inputs: [ID del caso, detalle propuesto, evidencia y criterio]
+    outputs: [dictamen con referencias]
+    dependencies: [read-story]
+    next: decisión del coordinador
+    access: lectura
+    name: Revisar un hallazgo independiente del análisis inicial
+    modes: [seed, adopt, libre]
+    profile: detailed
+    skill: finding-review
+    reason: Contrasta el hallazgo con fuentes originales y explicaciones alternativas.
   - id: functional-validation
     inputs: [casos y ambiente autorizado]
     outputs: [observaciones por ID]

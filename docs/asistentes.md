@@ -39,11 +39,17 @@ nexo activities
 nexo activities automation-review
 ```
 
-Nexo recomienda un modelo y esfuerzo para el **subagente especializado**. Tu conversación principal conserva su configuración.
+Con `delegation: auto`, el coordinador decide si delegar según los cambios, el riesgo, la incertidumbre y el valor de una revisión independiente. Un solo hallazgo crítico puede justificar `finding-review`. También puede resolver historias grandes en la sesión principal.
+
+El host decide si puede iniciar el agente. Nexo recomienda el modelo y el esfuerzo de cada actividad. Si el host carece de subagentes, el coordinador hace el trabajo en la sesión principal. El máximo global es de tres subagentes en paralelo. Podés continuar por tandas.
+
+En `nexo setup` elegí **Delegación automática** para cambiar la política. También podés editar `delegation: auto` u `off` en `.nexo/config.yaml` y ejecutar `nexo update` para regenerar las instrucciones y las descripciones en ambos hosts.
 
 > Revisá de forma independiente la automatización de esta historia. Contrastá criterios, código y resultados de pruebas.
 
-El coordinador puede preparar `nexo delegate automation-review IDENTIDAD` y utilizar el agente nativo con las referencias pertinentes, sin transferir todo el historial.
+Para repartir la lectura, consultá `nexo audit CLAVE` y elegí cambios pertinentes o consumidores cuyo contrato pueda verse afectado. Con `nexo delegate functional-audit CLAVE --repo ID [ID ...]` la tanda recorre el inventario una vez. Con un ID recibís el paquete directo. Con varios, combiná `shared` con cada entrada de `packets`. El coordinador conserva `blocked`, la cobertura, los pendientes y los cambios de subtareas. Volvé a preparar la tanda cuando cambien las referencias, las subtareas, el mapa, el inventario o la etapa. Conservá todos los hallazgos y sus referencias. Si necesitás más detalle, consultá la vista indicada en el paquete.
+
+En el paquete, `matchedKeys` identifica las claves encontradas y `commitKeys`, cuando aparece, las vincula por posición con `commits`. Contrastá esos candidatos con `changes`, que enumera los commits integrados en el SHA de `ref`. Para acreditar el despliegue de la segunda etapa, consultá `deployed`. Un repo incorporado después del avance necesita una referencia autorizada para esa etapa.
 
 ```mermaid
 flowchart TD

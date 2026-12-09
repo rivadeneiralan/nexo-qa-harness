@@ -23,6 +23,8 @@ import { storyCommand } from './stories.js'
 import { resultsCommand } from './results.js'
 import { helpLogo } from './logo.js'
 
+import { schemaCommand } from './schemas.js'
+
 export { version }
 
 const help = `Uso: nexo <comando>
@@ -31,12 +33,13 @@ const help = `Uso: nexo <comando>
   memory enable  Conectar o reparar la memoria local obligatoria
   jira configure  Elegir la instancia y el método de lectura de Jira
   utilities [acción]  Consultar o habilitar utilidades complementarias
+  schema [COMANDO ACCIÓN]  Consultar campos, reglas y ejemplos de entrada
   validate IDENTIDAD [acción]  Retomar casos y registrar ejecuciones observadas
   audit IDENTIDAD [REPO BASE CAMBIO]  Comparar cambios funcionales de una historia
   capabilities [refresh|repo ID]  Consultar capacidades y comandos existentes
   repos [inventory|add|configure|map|fetch]  Administrar raíces, componentes y referencias de validación
   doctor [--verbose] [--json]  Comprobar la instalación y detallar los recursos
-  delegate ACTIVIDAD [IDENTIDAD]  Preparar el contexto para el agente nativo
+  delegate ACTIVIDAD [IDENTIDAD [--repo ID ...]]  Preparar el contexto para el agente nativo
   activities [actividad]  Consultar actividades y recomendaciones del proyecto
   work       Iniciar o retomar una historia y consultar su contexto
   story      Leer Markdown o normalizar una respuesta de Jira/Azure
@@ -55,9 +58,9 @@ export async function run(args: string[]) {
     const line = help.split('\n').find(s => s.trimStart().split(/\s+/)[0] === command)
     const usage: Record<string, string> = {
       repos: 'repos [inventory] | repos add RAÍZ | repos configure [--stdin] | repos map [--stdin] | repos fetch ID...|--all [--next]. Confirmá la propuesta con --apply CONFIRMACIÓN.',
-      work: 'work start CLAVE | work start local ARCHIVO.md | work resume CLAVE | work context CLAVE ACTIVIDAD | work record CLAVE',
-      audit: 'audit CLAVE [REPO auto|BASE CAMBIO | advance [--apply CONFIRMACIÓN] | pull REPO [CONFIRMACIÓN] | finding | summary]',
-      validate: 'validate CLAVE [matrix | design | revise | plan | preflight | observe | import | block | select | link]',
+      work: 'work start CLAVE [--full] | work start local ARCHIVO.md [--full] | work resume CLAVE [--full] | work context CLAVE ACTIVIDAD | work story CLAVE [--full] | work progress CLAVE [--open] | work record CLAVE [--full]',
+      audit: 'audit CLAVE [REPO auto|BASE CAMBIO | advance [--apply CONFIRMACIÓN] | pull REPO [CONFIRMACIÓN] | finding [--full] | summary]',
+      validate: 'validate CLAVE [--latest | matrix | preflight | import] | validate CLAVE design|revise|plan|observe|block|select|link [--full]',
       activities: 'activities [ACTIVIDAD] [--json]', capabilities: 'capabilities [refresh | confirm [ID_REPO ...] | track RUTA | repo ID [track RUTA]]',
       utilities: 'utilities [for CAPACIDAD | enable ID | disable ID | matrix ARCHIVO | data SEMILLA CANTIDAD [LOCALE]]'
     }
@@ -67,6 +70,7 @@ export async function run(args: string[]) {
     if (extra.slice(1).some(id => !/^[a-f0-9]{64}$/.test(id))) throw new Error('Indicá solo los IDs de los repositorios relevados.')
     return confirmContext(process.cwd(), extra.slice(1))
   }
+  if (command === 'schema') return schemaCommand(extra)
   if (command === 'learning') return learningCommand(extra)
   if (command === 'issue') return issueCommand(extra)
   if (command === 'utilities') return utilitiesCommand(extra)

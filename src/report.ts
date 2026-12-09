@@ -1,3 +1,4 @@
+import { applyInputs, type Input, type MutationInput } from './json-input.js'
 import { applyPlan } from './install.js'
 import { localFile } from './local-files.js'
 import { workContext } from './work.js'
@@ -6,11 +7,11 @@ import { readProject } from './project.js'
 import { sanitized } from './environment.js'
 import { redact } from './redact.js'
 
-const severity = ['crítica', 'alta', 'media', 'baja']
-const conclusions = ['Cumple', 'No cumple', 'Indeterminado']
+export const findingKinds = ['criterio', 'observado', 'código', 'hipótesis']
+export const severity = ['crítica', 'alta', 'media', 'baja']
+export const conclusions = ['Cumple', 'No cumple', 'Indeterminado']
 interface Finding { id: string; kind: string; criterion: string; conclusion?: string; severity?: string; impact?: string; action?: string; caseId?: string; detail: string; source: string; revision: string }
-// Reúne hallazgos y resultados observados para la revisión vigente.
-export async function auditReport(root: string, key: string, input?: Record<string, unknown>) {
+async function reportData(root: string, key: string) {
   const context = await workContext(root, key)
   const dir = '.nexo/stories/' + context.key + '/'
   const path = dir + 'hallazgos.json'
@@ -18,34 +19,53 @@ export async function auditReport(root: string, key: string, input?: Record<stri
   const all: Finding[] = raw ? JSON.parse(raw.toString()) : []
   const cases = (await validation(root, context.key)).cases ?? []
   const story = JSON.parse((await localFile(root, context.references[0]))!.toString()).story
-  if (input) {
-    const fields = await sanitized(root, input)
-    const field = (k: string) => {
-      const s = fields[k]
-      if (typeof s !== 'string' || !s.trim() || s.length > 800) throw new Error('Revisá el campo ' + k + ' del hallazgo.')
-      return redact(s.trim())
-    }
-    if (input.revision !== context.revision) throw new Error('Revisá la revisión vigente antes de registrar la conclusión.')
-    const result: Finding = { revision: context.revision, id: field('id'), kind: field('kind'), criterion: field('criterion'), detail: field('detail'), source: field('source') }
-    if (result.kind === 'criterio') {
-      result.conclusion = field('conclusion')
-      if (!conclusions.includes(result.conclusion) || story.criterionIds?.length && !story.criterionIds.includes(result.criterion)) throw new Error('Indicá la conclusión de código para un criterio vigente.')
-    } else {
-      if (!['observado', 'código', 'hipótesis'].includes(result.kind)) throw new Error('Indicá el origen del hallazgo.')
-      if (result.kind === 'observado') {
-        result.caseId = field('caseId')
-        if (!cases.some(c => c.id === result.caseId && c.status === 'FAIL')) throw new Error('Vinculá el defecto observado a un caso con ejecución FAIL.')
-      }
-      result.severity = field('severity')
-      if (!severity.includes(result.severity)) throw new Error('Indicá criticidad crítica, alta, media o baja.')
-      result.impact = field('impact')
-      result.action = field('action')
-    }
-    const index = all.findIndex(f => f.revision === result.revision && (f.id === result.id || result.kind === 'criterio' && f.kind === 'criterio' && f.criterion === result.criterion))
-    if (index >= 0) all[index] = result
-    else all.push(result)
-    await applyPlan(root, new Map([[path, JSON.stringify(all, null, 2) + '\n']]), raw ? new Map([[path, raw]]) : undefined)
+  return { context, dir, path, raw, all, cases, story }
+}
+
+function applyFinding(data: Awaited<ReturnType<typeof reportData>>, input: Input) {
+  const { context, all, cases, story } = data
+  const field = (k: string) => {
+    const s = input[k]
+    if (typeof s !== 'string' || !s.trim() || s.length > 800) throw new Error('Revisá el campo ' + k + ' del hallazgo.')
+    return redact(s.trim())
   }
+  if (input.revision !== context.revision) throw new Error('Revisá la revisión vigente antes de registrar la conclusión.')
+  const result: Finding = { revision: context.revision, id: field('id'), kind: field('kind'), criterion: field('criterion'), detail: field('detail'), source: field('source') }
+  if (result.kind === 'criterio') {
+    result.conclusion = field('conclusion')
+    if (!conclusions.includes(result.conclusion) || story.criterionIds?.length && !story.criterionIds.includes(result.criterion)) throw new Error('Indicá la conclusión de código para un criterio vigente.')
+  } else {
+    if (!findingKinds.includes(result.kind)) throw new Error('Indicá el origen del hallazgo.')
+    if (result.kind === 'observado') {
+      result.caseId = field('caseId')
+      if (!cases.some(c => c.id === result.caseId && c.status === 'FAIL')) throw new Error('Vinculá el defecto observado a un caso con ejecución FAIL.')
+    }
+    result.severity = field('severity')
+    if (!severity.includes(result.severity)) throw new Error('Indicá criticidad crítica, alta, media o baja.')
+    result.impact = field('impact')
+    result.action = field('action')
+  }
+  const index = all.findIndex(f => f.revision === result.revision && (f.id === result.id || result.kind === 'criterio' && f.kind === 'criterio' && f.criterion === result.criterion))
+  if (index >= 0) all[index] = result
+  else all.push(result)
+  return result
+}
+
+export async function saveFinding(root: string, key: string, input: MutationInput) {
+  const data = await reportData(root, key)
+  const saved = await applyInputs(await sanitized(root, input), row => applyFinding(data, row))
+  const { all, path, raw, context } = data
+  await applyPlan(root, new Map([[path, JSON.stringify(all, null, 2) + '\n']]), raw ? new Map([[path, raw]]) : undefined)
+  const findings = all.filter(f => f.revision === context.revision && f.kind !== 'criterio').length
+  if (Array.isArray(input)) return { saved: saved.map(f => f.id), findings }
+  const result = saved[0]
+  return { saved: result.id, kind: result.kind, severity: result.severity, conclusion: result.conclusion, findings }
+}
+
+// Reúne hallazgos y resultados observados para la revisión vigente.
+export async function auditReport(root: string, key: string, input?: Record<string, unknown>) {
+  if (input) await saveFinding(root, key, input)
+  const { context, dir, all, cases, story } = await reportData(root, key)
   const current = all.filter(f => f.revision === context.revision)
   const criteria = current.filter(f => f.kind === 'criterio')
   const findings = current.filter(f => f.kind !== 'criterio').sort((a, b) => severity.indexOf(a.severity!) - severity.indexOf(b.severity!))
@@ -56,6 +76,12 @@ export async function auditReport(root: string, key: string, input?: Record<stri
   const blocked = cases.filter(c => c.status === 'bloqueado')
   const pending = cases.filter(c => c.status === 'pendiente')
   const lines = [(story.id ?? story.title ?? 'Historia') + ' · ' + executed.length + ' de ' + cases.length + ' casos ejecutados.']
+  if (context.subtaskChange) {
+    const { added, removed } = context.subtaskChange
+    if (added.length) lines.push('Subtareas incorporadas · ' + added.join(', '))
+    if (removed.length) lines.push('Subtareas retiradas · ' + removed.join(', '))
+    lines.push('Contrastá los resultados registrados con los cambios técnicos del alcance vigente.')
+  }
   if (context.stageRecord) lines.push('Etapa de validación ' + context.stage + '.')
   const ids: string[] = story.criterionIds ?? []
   for (const [i, id] of ids.entries()) lines.push(story.criteria[i] + ' — ' + (criteria.find(f => f.criterion === id)?.conclusion ?? 'Indeterminado'))

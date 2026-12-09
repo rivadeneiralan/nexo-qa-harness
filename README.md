@@ -99,7 +99,7 @@ Las tres plantillas vienen incluidas con Nexo. Elegí una en el wizard, confirm�
 - **Herramientas existentes:** reutilizá el framework, helpers y conectores autorizados de tu proyecto.
 - **Utilidades opcionales:** matrices PICT, datos sintéticos con Faker.js y alternativas de testing web o mobile cuando falte una capacidad.
 - **Engram:** memoria local obligatoria para recuperar reglas aprobadas entre auditorías. Init verifica Engram 3.7.2 antes de pedir los datos del proyecto.
-- **Agentes especializados:** Nexo recomienda modelo y esfuerzo para el subagente nativo, si el asistente lo permite. Tu modelo principal no cambia.
+- **Agentes especializados.** Con `delegation: auto`, el asistente puede repartir por tandas la lectura de cambios y contratos con riesgo de regresión y pedir una segunda revisión con `finding-review` antes de registrar un hallazgo. Cada agente usa el perfil de su actividad cuando el host lo permite. Elegí `off` en `nexo setup` si preferís trabajar en la sesión principal.
 
 [Ver utilidades](docs/utilidades.md) · [Configurar Engram y agentes](docs/asistentes.md#memoria-local-con-engram) · [Actividades y subagentes](docs/asistentes.md#actividades-y-subagentes)
 
@@ -127,7 +127,8 @@ La tabla inicial muestra qué tenés instalado y qué falta. Necesitás Node com
 | `nexo activities` | Consultar actividades y recomendaciones. |
 | `nexo utilities` | Consultar utilidades complementarias. |
 | `nexo update` | Actualizar recursos administrados por Nexo. |
-| `nexo --help` | Ver todos los comandos. |
+| `nexo schema [COMANDO ACCIÓN]` | Consultar campos, valores admitidos y un ejemplo antes de registrar. |
+| `nexo --help` | Ver los comandos. Usá `nexo work --help` para consultar las vistas de una historia. |
 
 [Comandos para historias, auditoría y validación](docs/historias.md#comandos-para-el-trabajo-por-historia)
 

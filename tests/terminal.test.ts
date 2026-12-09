@@ -138,6 +138,11 @@ test('onboarding y validación funcional con dos componentes y una revisión rep
     expect(audit.coverage.searched).toBe(2)
     expect(audit.changes[0]).toMatchObject({ files: ['catalogo.mjs'], change: heads[0] })
     expect(invoke(['delegate', 'functional-audit', key]).revision).toBe(revision)
+    const trace = { revision, id: 'DELEG-functional-audit-1', kind: 'actividad', state: 'completa',
+      detail: 'standard, modelo y esfuerzo sin confirmar. API: admite prefijos.', source: 'nexo-functional-audit',
+      next: 'Contrastar el impacto en el consumidor.' }
+    expect(invoke(['work', 'record', key], [trace]).saved).toEqual([trace.id])
+    expect(invoke(['work', 'progress', key])).toContainEqual(trace)
     expect(invoke(['validate', key]).cases).toHaveLength(0)
     const imports = 'import { buscar } from ' + JSON.stringify(pathToFileURL(join(api, 'catalogo.mjs')).href) +
       '; import { etiqueta } from ' + JSON.stringify(pathToFileURL(join(web, 'catalogo.mjs')).href) + ';'

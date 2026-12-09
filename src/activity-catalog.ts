@@ -7,7 +7,8 @@ import type { Host } from './hosts.js'
 export const catalogPath = '.nexo/activities.yaml'
 export const catalogUrl = new URL('../resources/activities.yaml', import.meta.url)
 interface Recommendation { model: string; effort: string; fallback: 'host' }
-export interface Activity { id: string; name: string; modes: string[]; profile: string; skill?: string; reason: string; requiresUtility?: string }
+interface DelegationRule { trigger: string; maxParallel?: number }
+export interface Activity { delegation?: DelegationRule; id: string; name: string; modes: string[]; profile: string; skill?: string; reason: string; requiresUtility?: string }
 export interface Catalog {
   version: number; date: string; status: string; sources: string[]
   profiles: Record<string, Record<Host, Recommendation>>
@@ -39,6 +40,11 @@ function validCatalog(c: unknown, skills: string[]): c is Catalog {
     if (!isRecord(a) || !hasText(a.id) || !/^[a-z][a-z0-9-]*$/.test(a.id) || ids.has(a.id) ||
         !hasText(a.name) || !hasText(a.reason) || !hasText(a.profile) ||
         !Array.isArray(a.modes) || !a.modes.length || !a.modes.every(m => ['libre','seed','adopt'].includes(m))) return false
+    if (a.delegation !== undefined) {
+      const rule = a.delegation
+      if (!isRecord(rule) || !hasText(rule.trigger) ||
+          (rule.maxParallel !== undefined && !(rule.maxParallel === 1 || rule.maxParallel === 2 || rule.maxParallel === 3))) return false
+    }
     if (a.profile === 'deterministic' ? a.skill !== undefined : !Object.hasOwn(profiles, a.profile) || !hasText(a.skill) || !skills.includes(a.skill)) return false
     if (version >= 5 && (!Array.isArray(a.inputs) || !a.inputs.length || !Array.isArray(a.outputs) || !a.outputs.length ||
         !Array.isArray(a.dependencies) || ![...a.inputs, ...a.outputs, a.next, a.access].every(hasText) ||

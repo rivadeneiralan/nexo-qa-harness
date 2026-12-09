@@ -33,6 +33,39 @@ test('compara observaciones trazables sin completar el consumo ausente', async (
   }
 })
 
+test('prepara y compara los mismos tres repos con delegación auto y off', async () => {
+  const off = await prepare('delegation-off')
+  const auto = await prepare('delegation-auto')
+  try {
+    expect(off.fingerprint).toBe(auto.fingerprint)
+    for (const name of ['api', 'bff', 'web']) {
+      const message = execFileSync('git', ['log', '-1', '--format=%s', 'refs/remotes/origin/qa'],
+        { cwd: join(auto.directory, 'repos', name), encoding: 'utf8' })
+      expect(message).toContain('QA-731')
+    }
+    const paths = []
+    for (const item of [off, auto]) {
+      const agents = [{ role: 'principal', model: 'fixture', effort: 'medio', inputTokens: 30, outputTokens: 8 }]
+      if (item === auto) agents.push({ ...agents[0], role: 'finding-review', model: 'fixture-revisor' })
+      const path = join(item.directory, 'observacion.json')
+      await writeFile(path, JSON.stringify({ case: item.case, workflow: item.case, cliVersion: 'fixture', fingerprint: item.fingerprint,
+        host: 'sintético', hostVersion: '1', permissions: 'lectura', conditions: 'fixture', agents,
+        context: item === off ? { responseBytes: 95 } : { bytes: 150, queries: 3, repeatedReads: 0, responseBytes: 80 },
+        started: '2026-05-01T12:00:00Z', finished: '2026-05-01T12:00:03Z', corrections: 0,
+        findings: [{ id: 'C-03-descartado', evidence: 0 }], evidence: ['observaciones.md'] }))
+      paths.push(path)
+    }
+    const [baseline, delegated] = await compare(paths)
+    expect(baseline.hits).toEqual(['C-03-descartado'])
+    expect(baseline.context).toEqual({ responseBytes: 95 })
+    expect(delegated.agents).toHaveLength(2)
+    expect(delegated.context).toEqual({ bytes: 150, queries: 3, repeatedReads: 0, responseBytes: 80 })
+  } finally {
+    await rm(off.directory, { recursive: true, force: true })
+    await rm(auto.directory, { recursive: true, force: true })
+  }
+}, 30000)
+
 test('compara la entrega de memoria solo con perfiles y permisos equivalentes', async () => {
   const input = await prepare('memory-followup')
   try {

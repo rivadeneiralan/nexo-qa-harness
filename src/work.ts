@@ -1,9 +1,9 @@
-import { isRecord } from './json-input.js'
+import { isRecord, readMutation } from './json-input.js'
 import { nextRevision, stageHistory } from './audit-stage.js'
 import { auditDiscovery } from './context.js'
 import { sanitized } from './environment.js'
 import { recall, verifyKnowledge } from './learnings.js'
-import { progress } from './progress.js'
+import { isOpen, progress, progressUpdate } from './progress.js'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathParts, statIfPresent } from './install.js'
@@ -11,7 +11,7 @@ import { readJira } from './jira.js'
 import { digest, localFile } from './local-files.js'
 import { applyPlan, type Files } from './install.js'
 import { readProject } from './project.js'
-import { markdownStory, remoteStory, readInput, storyFields, type Story } from './stories.js'
+import { directSubtasks, markdownStory, remoteStory, readInput, storyFields, type Story } from './stories.js'
 
 const base = '.nexo/stories/'
 const contextFiles: Record<string, string[]> = {
@@ -20,11 +20,13 @@ const contextFiles: Record<string, string[]> = {
   'requirements-review': ['aclaraciones', 'reglas'],
   'test-design': ['aclaraciones', 'reglas', 'casos'],
   'test-automation': ['casos', 'cambios', 'reglas'],
+  'finding-review': ['aclaraciones', 'casos', 'cambios', 'evidencias'],
   'automation-review': ['aclaraciones', 'casos', 'cambios', 'evidencias'],
   'regression-analysis': ['cambios', 'casos', 'evidencias'],
   'test-reporting': ['casos', 'estado', 'evidencias']
 }
-interface Revision { snapshot: string; functional?: string; affectedCriteria?: string[]; date: string; changed: string[] }
+interface SubtaskChange { added: string[]; removed: string[] }
+interface Revision { snapshot: string; subtaskChange?: SubtaskChange; functional?: string; affectedCriteria?: string[]; date: string; changed: string[] }
 const hashPattern = /^[0-9a-f]{64}$/
 
 const lookup = '.nexo/stories/keys.json'
@@ -125,37 +127,44 @@ export async function saveSnapshot(root: string, identity: string[], story: Stor
   const priorIds = previousStory?.criterionIds ?? []
   const nextIds = story.criterionIds ?? []
   const affectedCriteria = functionalChange ? [...new Set([...priorIds.filter(id => !nextIds.includes(id)), ...nextIds.filter(id => !priorIds.includes(id))])] : []
-  history.push({ snapshot, functional, affectedCriteria, date: new Date().toISOString(), changed })
+  let subtaskChange = functionalChange ? undefined : previous?.subtaskChange
+  if (previousStory && story.origin === 'jira') {
+    const prior = directSubtasks(previousStory), current = directSubtasks(story)
+    const added = [...current.keys].filter(key => !prior.keys.has(key))
+    const removed = current.complete ? [...prior.keys].filter(key => !current.keys.has(key)) : []
+    if (added.length || removed.length) subtaskChange = { added, removed }
+  }
+  history.push({ snapshot, functional, affectedCriteria, subtaskChange, date: new Date().toISOString(), changed })
   files.set(index, JSON.stringify(history, null, 2) + '\n')
   if (raw) originals.set(index, raw)
   await applyPlan(root, files, originals)
-  return { key, path, changed, ...(previous && functionalChange ? { pendiente: 'Revisá los casos y resultados asociados al snapshot anterior.' } : {}) }
+  return { key, path, changed, ...(subtaskChange && { subtaskChange }), ...(previous && functionalChange ? { pendiente: 'Revisá los casos y resultados asociados al snapshot anterior.' } : {}) }
 }
 
 // Desambigua la clave por origen y admite proyectos anteriores al índice local.
-export async function resolveKey(root: string, reference: string) {
+export async function resolveKey(root: string, reference: string, repairIndex = true) {
   if (hashPattern.test(reference)) return reference
   if (!/^[A-Z][A-Z0-9_]*-[1-9]\d*$|^\d+$/.test(reference)) throw new Error('Revisá la identidad y la actividad.')
   const integrations = (await readProject(root))?.config.integrations
   if (reference.includes('-') && integrations?.jira?.instance) return digest(JSON.stringify(['jira', integrations.jira.instance, reference]))
   if (/^\d+$/.test(reference) && integrations?.azure) return digest(JSON.stringify(['azure', integrations.azure.organization, integrations.azure.project, reference]))
   const { keys, raw } = await storyKeys(root)
-  if (!raw && Object.keys(keys).length) await applyPlan(root, new Map([[lookup, JSON.stringify(keys) + '\n']]))
+  if (repairIndex && !raw && Object.keys(keys).length) await applyPlan(root, new Map([[lookup, JSON.stringify(keys) + '\n']]))
   const found = Object.keys(keys).filter(key => keys[key] === reference)
   if (found.length !== 1) throw new Error(found.length ? 'Hay varias historias con esa clave. Elegí su origen o identidad.' : 'Primero recuperá la historia con la integración configurada.')
   return found[0]
 }
 
 // Acota la búsqueda de antecedentes a la historia y sus componentes.
-export function storyTopics(story: Story, candidates: (string | undefined)[]) {
+export function storyTopics(story: Story, candidates: (string | undefined)[], includeStoryComponents = true) {
   const metadata = story.metadata
   const labels = Array.isArray(metadata?.labels) ? metadata.labels : []
-  const components = Array.isArray(metadata?.components) ? metadata.components : []
+  const components = includeStoryComponents && Array.isArray(metadata?.components) ? metadata.components : []
   return [...new Set([story.id, ...components, ...candidates, ...labels].filter((t): t is string => typeof t === 'string'))]
 }
 
 // Verifica la huella antes de usar la última revisión como fuente de contexto.
-async function latestStory(root: string, dir: string) {
+export async function latestStory(root: string, dir: string) {
   const history = await localFile(root, dir + 'historial.json')
   if (!history) throw new Error('No encontramos esa historia en este proyecto.')
   const latest: Revision = JSON.parse(history.toString()).at(-1)
@@ -163,13 +172,13 @@ async function latestStory(root: string, dir: string) {
   const source = dir + 'revisiones/' + latest.snapshot + '.json'
   const data = await localFile(root, source)
   if (!data || digest(data) !== latest.snapshot) throw new Error('La revisión cambió. Contrastala con la fuente original.')
-  return { latest, source, story: JSON.parse(data.toString()).story as Story }
+  return { latest, source, data, story: JSON.parse(data.toString()).story as Story }
 }
 
 // Prepara las referencias de la actividad para la revisión y la etapa vigentes.
-export async function workContext(root: string, key: string, activity?: string, knowledge = Boolean(activity)) {
+export async function readWorkContext(root: string, key: string, activity?: string, { knowledge = Boolean(activity), repairIndex = true } = {}) {
   const reference = key
-  key = await resolveKey(root, key)
+  key = await resolveKey(root, key, repairIndex)
   if (!hashPattern.test(key) || activity && !Object.hasOwn(contextFiles, activity)) throw new Error('Revisá la identidad y la actividad.')
   const dir = base + key + '/'
   const { latest, source, story } = await latestStory(root, dir)
@@ -187,8 +196,9 @@ export async function workContext(root: string, key: string, activity?: string, 
   const revision = stage === 2 ? nextRevision(functional) : functional
   const state = await progress(root, dir, revision)
   if (state.current.length || state.review.length) references.push(state.path)
-  const cases = JSON.parse(resultBytes?.toString() ?? '[]') as { id: string; revision: string; attempts: { status: string }[] }[]
-  const caseStates = cases.filter(c => c.revision === revision).map(c => ({ id: c.id, state: c.attempts.at(-1)?.status ?? 'pendiente' }))
+  const cases = JSON.parse(resultBytes?.toString() ?? '[]') as { id: string; revision: string; selected?: boolean; attempts: { status: string }[] }[]
+  const currentCases = cases.filter(c => c.revision === revision)
+  const caseStates = currentCases.map(c => ({ id: c.id, state: c.attempts.at(-1)?.status ?? 'pendiente' }))
   if (reference !== key && story.id !== reference) throw new Error('El índice de historias difiere de la revisión. Revisá la identidad y el origen.')
   const targets = stageRecord?.next ?? stageRecord?.first ?? []
   const topics = storyTopics(story, targets.map(t => t.component))
@@ -198,25 +208,71 @@ export async function workContext(root: string, key: string, activity?: string, 
     else await verifyKnowledge(root)
   }
   const packetCases = activity && knowledge ? caseStates.slice(0, 16) : caseStates
-  return { key, antecedents, affectedCriteria: latest.affectedCriteria ?? [], progress: activity ? { next: state.next, path: state.path } : state, caseStates: packetCases, ...(packetCases.length < caseStates.length ? { totalCases: caseStates.length } : {}), stage,
+  const packet = { key, antecedents, ...(latest.subtaskChange && { subtaskChange: latest.subtaskChange }), affectedCriteria: latest.affectedCriteria ?? [], progress: activity ? { next: state.next, path: state.path } : state, caseStates: packetCases, ...(packetCases.length < caseStates.length ? { totalCases: caseStates.length } : {}), stage,
     stageRecord: activity && knowledge ? undefined : stageRecord, functional, revision, snapshot: latest.snapshot, changed: latest.changed, references }
+  return { story, packet, state, currentCases }
+}
+
+export async function workContext(root: string, key: string, activity?: string, knowledge = Boolean(activity)) {
+  return (await readWorkContext(root, key, activity, { knowledge })).packet
+}
+
+function compactDiscovery(discovery: Awaited<ReturnType<typeof auditDiscovery>>) {
+  const { product } = discovery
+  if (!product) return discovery
+  return { ...discovery, product: { available: product.available, pendingOrder: product.pendingOrder.length,
+    pendingMap: product.pendingMap.length, pendingBindings: product.pendingBindings.length, detail: 'nexo repos map' } }
+}
+
+function compactResume(packet: Awaited<ReturnType<typeof workContext>>) {
+  const state = packet.progress
+  if (!('current' in state)) return packet
+  const open = state.current.filter(isOpen)
+  const progress = { path: state.path, open, closed: state.current.length - open.length, review: state.review, next: state.next }
+  const stage = packet.stageRecord
+  const targets = (list: NonNullable<typeof stage>['first']) =>
+    list.map(({ repo, ref, sha, changes }) => ({ repo, ref, sha, changes: changes?.length ?? 0 }))
+  const stageRecord = stage && { ...stage, first: targets(stage.first), next: stage.next && targets(stage.next) }
+  return { ...packet, progress, stageRecord }
 }
 
 // Adapta las operaciones de historia al contrato JSON del comando.
 export async function workCommand(args: string[], root = process.cwd()) {
+  if (args[0] === 'progress' && (args.length === 2 || args.length === 3 && args[2] === '--open')) {
+    const { progress } = await workContext(root, args[1])
+    const events = 'current' in progress ? progress.current : []
+    return JSON.stringify(args[2] === '--open' ? events.filter(isOpen) : events, null, 2)
+  }
+  if (args[0] === 'story' && (args.length === 2 || args.length === 3 && args[2] === '--full')) {
+    const key = await resolveKey(root, args[1])
+    const { story, data } = await latestStory(root, base + key + '/')
+    if (args[1] !== key && story.id !== args[1]) throw new Error('El índice de historias difiere de la revisión. Revisá la identidad y el origen.')
+    if (args[2] === '--full') return data.toString().trimEnd()
+    const { id, title, metadata, description, criteria, criterionIds, url } = story
+    const comments = (story.comments ?? []).map(({ id, body }) => ({ id, resumen: Array.from(body).slice(0, 200).join('') }))
+    return JSON.stringify({ id, title, metadata, description, criteria, criterionIds, url, comments }, null, 2)
+  }
+  const full = ['start', 'resume'].includes(args[0]) && args.at(-1) === '--full'
+  if (full) args = args.slice(0, -1)
   if (args[0] === 'resume' && args.length === 2 || args[0] === 'context' && args.length === 3) {
     const activity = args[2]
     const packet = await workContext(root, args[1], activity, true)
     const discovery = !activity || activity === 'functional-audit' ? await auditDiscovery(root, packet.key) : undefined
+    if (!activity && !full && discovery) return JSON.stringify({ ...compactResume(packet), discovery: compactDiscovery(discovery) })
     return JSON.stringify({ ...packet, discovery }, null, 2)
   }
-  if (args[0] === 'record' && args.length === 2) {
+  if (args[0] === 'record' && (args.length === 2 || args.length === 3 && args[2] === '--full')) {
     if (!await readProject(root)) throw new Error('Ejecutá nexo init en este proyecto.')
     const context = await workContext(root, args[1])
-    return JSON.stringify(await progress(root, base + context.key + '/', context.revision, await readInput()), null, 2)
+    const input = await readMutation()
+    const { saved, state, open, nextOpen } = await progressUpdate(root, base + context.key + '/', context.revision, input)
+    if (args[2] === '--full') return JSON.stringify(state, null, 2)
+    if (Array.isArray(input)) return JSON.stringify({ saved: saved.map(e => e.id), open })
+    return JSON.stringify({ saved: saved[0].id, state: saved[0].state, open, next: nextOpen })
   }
-  if (args[0] !== 'start') throw new Error('Usá nexo work start, resume o context.')
-  return JSON.stringify(await startStory(root, args.slice(1)), null, 2)
+  if (args[0] !== 'start') throw new Error('Consultá nexo work --help para elegir una acción.')
+  const result = await startStory(root, args.slice(1))
+  return JSON.stringify(full ? result : { ...result, discovery: compactDiscovery(result.discovery) }, null, 2)
 }
 
 // Recupera la fuente autorizada y guarda la revisión antes de devolver su identidad.

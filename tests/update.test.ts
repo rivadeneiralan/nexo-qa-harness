@@ -27,6 +27,12 @@ test('update conserva framework, contexto y texto ajeno; conflictos y cancelaci√
     const userText = 'Instrucciones propias\n'
     await writeFile(path('AGENTS.md'), userText + oldBlock + userText)
     const installed = JSON.parse(await readFile(path(manifestName), 'utf8'))
+    const procedure = '.agents/skills/functional-validation/SKILL.md'
+    const host = '.nexo/hosts/codex.md'
+    for (const resource of [procedure, host]) {
+      await writeFile(path(resource), 'instrucciones anteriores')
+      installed.resources[resource] = digest('instrucciones anteriores')
+    }
     installed.version = '0.0.1'
     installed.resources[skill] = digest('anterior')
     installed.resources['AGENTS.md'] = digest(oldBlock)
@@ -43,6 +49,8 @@ test('update conserva framework, contexto y texto ajeno; conflictos y cancelaci√
     await run(['update'])
     expect(await readFile(path('AGENTS.md'), 'utf8')).toBe(userText + instruction + userText)
     expect(await readFile(path(skill), 'utf8')).toBe(original)
+    expect(await readFile(path(procedure), 'utf8')).toContain('test-results/')
+    expect(await readFile(path(host), 'utf8')).toContain('nexo schema COMANDO ACCI√ìN')
     expect(JSON.parse(await readFile(path(manifestName), 'utf8')).version).toBe(version)
     expect(await readFile(path('pytest.ini'), 'utf8')).toBe('[pytest]')
     expect(await readFile(path('.nexo/context/project.md'), 'utf8')).toBe('contexto propio')
