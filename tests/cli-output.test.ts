@@ -70,3 +70,32 @@ test('valida el lote completo antes de guardar avances, hallazgos o casos', asyn
     expect(JSON.parse(cli(validation)).cases[0].history).toHaveLength(2)
   } finally { await rm(root, { recursive: true, force: true }) }
 }, 30000)
+
+test('resume y start acotan el inventario sin cambiar el contexto ni las etapas completas', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nexo-retomar-'))
+  try {
+    const { cli, key, revision, dir, event } = await fixture(root)
+    cli(['memory', 'enable'])
+    const clones = Array.from({ length: 50 }, (_, i) => ({ id: i.toString(16).padStart(64, '0'), path: join(root, 'repo-' + i), branches: [], refs: [], remotes: [] }))
+    await mkdir(join(root, '.nexo/local'), { recursive: true })
+    await writeFile(join(root, '.nexo/local/inventory.json'), JSON.stringify({ roots: [root], clones, warnings: [], order: [], exceptions: {} }))
+    const target = { repo: clones[0].id, ref: 'refs/remotes/origin/qa', sha: 'f'.repeat(40), changes: ['a'.repeat(40), 'b'.repeat(40)] }
+    await writeFile(join(dir, 'stages.json'), JSON.stringify({ [revision]: { first: [target] } }))
+    cli(['work', 'record', key], [event, { ...event, id: 'Q-02', state: 'resuelta' }])
+    const output = cli(['work', 'resume', key])
+    expect(Buffer.byteLength(output)).toBeLessThan(5000)
+    const compact = JSON.parse(output)
+    expect(compact.progress.open).toEqual([event])
+    expect(compact.progress.closed).toBe(1)
+    expect(compact.stageRecord.first).toEqual([{ ...target, changes: 2 }])
+    expect(compact.discovery.product).toEqual({ available: 50, pendingOrder: 50, pendingMap: 50, pendingBindings: 0, detail: 'nexo repos map' })
+    const full = JSON.parse(cli(['work', 'resume', key, '--full']))
+    const original = await workContext(root, key)
+    expect(full).toMatchObject(JSON.parse(JSON.stringify(original)))
+    expect(full.discovery.product.pendingOrder).toEqual(clones.map(c => c.id))
+    await writeFile(join(root, 'otra.md'), '# Otra historia')
+    const start = ['work', 'start', 'local', 'otra.md']
+    expect(JSON.parse(cli(start)).discovery.product).toEqual(compact.discovery.product)
+    expect(JSON.parse(cli([...start, '--full'])).discovery.product).toEqual(full.discovery.product)
+  } finally { await rm(root, { recursive: true, force: true }) }
+}, 30000)

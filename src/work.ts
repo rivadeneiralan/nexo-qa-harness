@@ -3,7 +3,7 @@ import { nextRevision, stageHistory } from './audit-stage.js'
 import { auditDiscovery } from './context.js'
 import { sanitized } from './environment.js'
 import { recall, verifyKnowledge } from './learnings.js'
-import { progress, progressUpdate } from './progress.js'
+import { isOpen, progress, progressUpdate } from './progress.js'
 import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathParts, statIfPresent } from './install.js'
@@ -202,12 +202,34 @@ export async function workContext(root: string, key: string, activity?: string, 
     stageRecord: activity && knowledge ? undefined : stageRecord, functional, revision, snapshot: latest.snapshot, changed: latest.changed, references }
 }
 
+function compactDiscovery(discovery: Awaited<ReturnType<typeof auditDiscovery>>) {
+  const { product } = discovery
+  if (!product) return discovery
+  return { ...discovery, product: { available: product.available, pendingOrder: product.pendingOrder.length,
+    pendingMap: product.pendingMap.length, pendingBindings: product.pendingBindings.length, detail: 'nexo repos map' } }
+}
+
+function compactResume(packet: Awaited<ReturnType<typeof workContext>>) {
+  const state = packet.progress
+  if (!('current' in state)) return packet
+  const open = state.current.filter(isOpen)
+  const progress = { path: state.path, open, closed: state.current.length - open.length, review: state.review, next: state.next }
+  const stage = packet.stageRecord
+  const targets = (list: NonNullable<typeof stage>['first']) =>
+    list.map(({ repo, ref, sha, changes }) => ({ repo, ref, sha, changes: changes?.length ?? 0 }))
+  const stageRecord = stage && { ...stage, first: targets(stage.first), next: stage.next && targets(stage.next) }
+  return { ...packet, progress, stageRecord }
+}
+
 // Adapta las operaciones de historia al contrato JSON del comando.
 export async function workCommand(args: string[], root = process.cwd()) {
+  const full = ['start', 'resume'].includes(args[0]) && args.at(-1) === '--full'
+  if (full) args = args.slice(0, -1)
   if (args[0] === 'resume' && args.length === 2 || args[0] === 'context' && args.length === 3) {
     const activity = args[2]
     const packet = await workContext(root, args[1], activity, true)
     const discovery = !activity || activity === 'functional-audit' ? await auditDiscovery(root, packet.key) : undefined
+    if (!activity && !full && discovery) return JSON.stringify({ ...compactResume(packet), discovery: compactDiscovery(discovery) }, null, 2)
     return JSON.stringify({ ...packet, discovery }, null, 2)
   }
   if (args[0] === 'record' && (args.length === 2 || args.length === 3 && args[2] === '--full')) {
@@ -220,7 +242,8 @@ export async function workCommand(args: string[], root = process.cwd()) {
     return JSON.stringify({ saved: saved[0].id, state: saved[0].state, open, next: nextOpen })
   }
   if (args[0] !== 'start') throw new Error('Usá nexo work start, resume o context.')
-  return JSON.stringify(await startStory(root, args.slice(1)), null, 2)
+  const result = await startStory(root, args.slice(1))
+  return JSON.stringify(full ? result : { ...result, discovery: compactDiscovery(result.discovery) }, null, 2)
 }
 
 // Recupera la fuente autorizada y guarda la revisión antes de devolver su identidad.
