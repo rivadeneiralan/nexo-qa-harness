@@ -243,7 +243,7 @@ export async function workCommand(args: string[], root = process.cwd()) {
     const activity = args[2]
     const packet = await workContext(root, args[1], activity, true)
     const discovery = !activity || activity === 'functional-audit' ? await auditDiscovery(root, packet.key) : undefined
-    if (!activity && !full && discovery) return JSON.stringify({ ...compactResume(packet), discovery: compactDiscovery(discovery) }, null, 2)
+    if (!activity && !full && discovery) return JSON.stringify({ ...compactResume(packet), discovery: compactDiscovery(discovery) })
     return JSON.stringify({ ...packet, discovery }, null, 2)
   }
   if (args[0] === 'record' && (args.length === 2 || args.length === 3 && args[2] === '--full')) {

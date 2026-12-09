@@ -2,7 +2,9 @@ import { execFileSync } from 'node:child_process'
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
+import * as install from '../src/install'
+import { progressUpdate } from '../src/progress'
 import { saveSnapshot, workContext } from '../src/work'
 
 async function fixture(root: string) {
@@ -143,3 +145,19 @@ test('las vistas vigentes proyectan el último intento y el último avance por I
     expect(await persisted()).toEqual(before)
   } finally { await rm(root, { recursive: true, force: true }) }
 }, 20000)
+
+test('cinco avances se persisten juntos con un único plan de escritura', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nexo-escritura-'))
+  try {
+    const { event, key, revision } = await fixture(root)
+    const directory = '.nexo/stories/' + key + '/'
+    const write = vi.spyOn(install, 'applyPlan')
+    try {
+      await progressUpdate(root, directory, revision, Array.from({ length: 5 }, (_, i) => ({ ...event, id: 'Q-' + i })))
+      expect(write).toHaveBeenCalledTimes(1)
+      const files = write.mock.calls[0][1]
+      expect([...files.keys()]).toEqual([directory + 'progreso.json'])
+      expect(JSON.parse(files.get(directory + 'progreso.json')!.toString())).toHaveLength(5)
+    } finally { write.mockRestore() }
+  } finally { await rm(root, { recursive: true, force: true }) }
+})

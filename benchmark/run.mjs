@@ -57,14 +57,16 @@ export async function score(file) {
   if (run.quota != null && (!text(run.quota.unit) || !Number.isFinite(run.quota.value) || run.quota.value < 0))
     throw new Error('Indicá el valor y la unidad de cuota informados por el host.')
   let context
-  if (item.id.startsWith('memory-')) {
+  if (run.cliVersion !== undefined && (!text(run.cliVersion) || !['nexo', 'unified-memory'].includes(run.workflow)))
+    throw new Error('Indicá la versión del CLI que usaste con Nexo.')
+  if (item.id.startsWith('memory-') || run.cliVersion !== undefined) {
     context = run.context
     if (!context || !['bytes', 'queries', 'repeatedReads'].every(k => Number.isSafeInteger(context[k]) && context[k] >= 0))
       throw new Error('Registrá los bytes UTF-8 entregados, las consultas y las lecturas repetidas observadas.')
     if (run.agents.some(a => !text(a.model) || !text(a.effort))) throw new Error('Identificá el modelo y el esfuerzo para comparar memoria bajo las mismas condiciones.')
   }
   return { case: item.id, fingerprint, workflow: run.workflow, host: run.host, hostVersion: run.hostVersion,
-    context, permissions: run.permissions, conditions: run.conditions, agents: run.agents,
+    ...(run.cliVersion !== undefined ? { cliVersion: run.cliVersion } : {}), context, permissions: run.permissions, conditions: run.conditions, agents: run.agents,
     quota: run.quota ?? null, seconds: (end - start) / 1000, corrections: run.corrections,
     evidence: run.evidence, hits, falsePositives, falseNegatives,
     precision: found.size ? hits.length / found.size : null, recall: hits.length / expected.length }
@@ -78,10 +80,16 @@ export async function compare(files) {
   if (results.some(r => r.fingerprint !== first.fingerprint || r.conditions !== first.conditions || r.permissions !== first.permissions ||
       r.hostVersion !== versions.get(r.host)))
     throw new Error('Compará el mismo caso, permisos, condiciones y versión de cada host.')
-  if (first.case.startsWith('memory-')) {
+  const comparingCli = results.some(r => r.cliVersion !== undefined)
+  if (first.case.startsWith('memory-') || comparingCli) {
     const profiles = run => JSON.stringify(run.agents.map(a => [a.role, a.model, a.effort]))
-    if (new Set(results.map(r => r.workflow)).size !== 2 || results.some(r => r.host !== first.host || profiles(r) !== profiles(first)))
+    if (results.some(r => r.host !== first.host || profiles(r) !== profiles(first)))
       throw new Error('Compará ambos flujos con el mismo host, modelo y esfuerzo.')
+    if (comparingCli) {
+      if (results.some(r => !r.cliVersion || r.workflow !== first.workflow) || new Set(results.map(r => r.cliVersion)).size < 2)
+        throw new Error('Compará versiones distintas del CLI en el mismo flujo de Nexo.')
+    } else if (new Set(results.map(r => r.workflow)).size !== 2)
+      throw new Error('Compará los dos flujos de memoria.')
   }
   return results
 }
