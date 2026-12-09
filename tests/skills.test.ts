@@ -30,7 +30,7 @@ test.each(['auto', 'off'] as const)('reglas de delegación del host con %s', asy
     expect(body.includes('## Delegación automática')).toBe(delegation === 'auto')
     if (delegation === 'auto') {
       for (const rule of ['Delegá también los repos relacionados', 'Impacto fuera de este repo', '5 lecturas', '3 subagentes',
-        'fallback: host', 'PASS/FAIL/descartado', '8 criterios', '10 casos', 'finding-review:'])
+        'fallback: host', 'PASS/FAIL/descartado', '8 criterios', '10 casos', 'finding-review:', 'DELEG-<actividad>-<n>', 'source con el ID del agente', 'arreglo por stdin'])
         expect(body).toContain(rule)
     }
   }
