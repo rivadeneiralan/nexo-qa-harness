@@ -117,8 +117,9 @@ Las historias, aclaraciones, casos y resultados se guardan localmente en `.nexo/
 Si utilizás el CLI directamente, los comandos aceptan la clave de la historia o la identidad canónica devuelta por `work start`.
 
 ```sh
-nexo work resume QA-123
-nexo validate QA-123 matrix
+nexo work context QA-123 functional-audit
+nexo work progress QA-123 --open
+nexo validate QA-123 --latest
 ```
 
 Si cambia la historia, volvé a leerla desde su origen. Nexo conserva las revisiones y señala qué debe revisarse; los resultados anteriores no se trasladan automáticamente a la nueva versión.
@@ -133,22 +134,23 @@ El asistente puede invocar estos comandos durante el flujo habitual:
 | `nexo work start local historia.md` | Guardar la historia y obtener su identidad. |
 | `nexo work start jira QA-123 --acli` | Leer y guardar mediante ACLI. |
 | `nexo work context IDENTIDAD functional-audit` | Obtener las referencias de una actividad. |
+| `nexo work resume QA-123` | Ver avances abiertos, cantidad de cerrados y cambios por repositorio. Con `--full` obtenés la salida completa. En `work start` también podés usar `--full` para ver los IDs del inventario. |
+| `nexo work story QA-123` | Leer descripción, criterios con sus IDs y hasta 200 caracteres por comentario. Con `--full` obtenés el snapshot original completo. |
+| `nexo work progress QA-123 [--open]` | Consultar el último avance por ID de la revisión vigente. |
+| `nexo work record QA-123 [--full]` | Registrar avances. Devuelve el ID, estado, cantidad de abiertos y próximo paso. |
+| `nexo audit QA-123 finding [--full]` | Registrar un hallazgo o conclusión y recibir una confirmación breve. Con `--full` o `audit QA-123 summary` obtenés el reporte completo. |
+| `nexo schema audit finding` | Ver el ejemplo de entrada, campos y reglas. Usá `nexo schema` para listar todas las acciones. |
 | `nexo audit QA-123` | Consultar repositorios y ramas candidatas de una historia. |
 | `nexo audit IDENTIDAD REPO BASE CAMBIO` | Comparar referencias Git confirmadas. |
-| `nexo validate IDENTIDAD` | Consultar casos y resultados. |
+| `nexo validate IDENTIDAD` | Consultar casos con su historial de intentos. Agregá `--latest` para ver el último intento de cada caso vigente. |
 | `nexo results reporte.json` | Normalizar resultados de Playwright en JSON. |
 
 ### Referencia para integraciones y resultados
 
 Con MCP, el asistente puede pasar el objeto original por entrada estándar a `nexo story jira` o `nexo story azure` para normalizarlo; a `nexo work start jira QA-123` o `nexo work start azure 123` para guardarlo. Los criterios personalizados requieren identificar su significado en el proyecto.
 
-Para modificar un escenario, pasá por entrada estándar un JSON con `revision` e `id` a `nexo validate IDENTIDAD ACCION`:
+Consultá `nexo schema validate observe` y reemplazá la revisión del ejemplo por la vigente. Pasá el JSON por stdin. Para resultados de una corrida de reporter, `nexo schema validate import` muestra el formato con `cases` y `runId`.
 
-| Acción | Campos adicionales |
-|---|---|
-| `plan` | `criterion`, `expected`, `preparation` opcional. |
-| `block` | `reason`. |
-| `observe` | `source: "execution"`, `authorizedTestEnvironment: true`, `status` (PASS o FAIL), `environment`, `tool`, `observed`, `evidence`; `deployedVersion` solo si se comprobó. |
-| `select` | `selected: true` o `false`; requiere framework. |
+Para registrar varios avances, hallazgos o casos, enviá un arreglo de objetos a una sola acción. En validación admiten arreglos `plan`, `design`, `revise`, `observe`, `block`, `select` y `link`. La respuesta incluye los IDs guardados en orden. Si falla un elemento, el error indica su posición desde 1 y se conserva el estado anterior al lote. Para obtener la respuesta completa posterior al último elemento, agregá `--full`.
 
 Los artefactos privados y referencias permanecen locales. No guardes credenciales ni datos innecesarios.

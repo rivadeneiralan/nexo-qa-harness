@@ -58,9 +58,9 @@ export async function run(args: string[]) {
     const line = help.split('\n').find(s => s.trimStart().split(/\s+/)[0] === command)
     const usage: Record<string, string> = {
       repos: 'repos [inventory] | repos add RAÍZ | repos configure [--stdin] | repos map [--stdin] | repos fetch ID...|--all [--next]. Confirmá la propuesta con --apply CONFIRMACIÓN.',
-      work: 'work start CLAVE | work start local ARCHIVO.md | work resume CLAVE | work context CLAVE ACTIVIDAD | work record CLAVE',
-      audit: 'audit CLAVE [REPO auto|BASE CAMBIO | advance [--apply CONFIRMACIÓN] | pull REPO [CONFIRMACIÓN] | finding | summary]',
-      validate: 'validate CLAVE [matrix | design | revise | plan | preflight | observe | import | block | select | link]',
+      work: 'work start CLAVE [--full] | work start local ARCHIVO.md [--full] | work resume CLAVE [--full] | work context CLAVE ACTIVIDAD | work story CLAVE [--full] | work progress CLAVE [--open] | work record CLAVE [--full]',
+      audit: 'audit CLAVE [REPO auto|BASE CAMBIO | advance [--apply CONFIRMACIÓN] | pull REPO [CONFIRMACIÓN] | finding [--full] | summary]',
+      validate: 'validate CLAVE [--latest | matrix | preflight | import] | validate CLAVE design|revise|plan|observe|block|select|link [--full]',
       activities: 'activities [ACTIVIDAD] [--json]', capabilities: 'capabilities [refresh | confirm [ID_REPO ...] | track RUTA | repo ID [track RUTA]]',
       utilities: 'utilities [for CAPACIDAD | enable ID | disable ID | matrix ARCHIVO | data SEMILLA CANTIDAD [LOCALE]]'
     }

@@ -255,7 +255,7 @@ export async function workCommand(args: string[], root = process.cwd()) {
     if (Array.isArray(input)) return JSON.stringify({ saved: saved.map(e => e.id), open })
     return JSON.stringify({ saved: saved[0].id, state: saved[0].state, open, next: nextOpen })
   }
-  if (args[0] !== 'start') throw new Error('Usá nexo work start, resume o context.')
+  if (args[0] !== 'start') throw new Error('Consultá nexo work --help para elegir una acción.')
   const result = await startStory(root, args.slice(1))
   return JSON.stringify(full ? result : { ...result, discovery: compactDiscovery(result.discovery) }, null, 2)
 }

@@ -14,6 +14,7 @@ const guidance = [
   'Consultá el contexto de proyecto y las entradas, salidas, dependencias y permisos de la actividad en nexo activities --json. Conservá las notas en la historia y cerrá con el resultado y la siguiente decisión del QA.',
   'Cuando sea útil delegar, nexo delegate ACTIVIDAD [CLAVE] prepara las referencias para el agente nativo. Usá contexto independiente con el objetivo y las restricciones de esa actividad. Verificá sus fuentes antes de incorporar las conclusiones.',
   'Al iniciar una auditoría verificá que nexo-engram esté autorizado en el host y que mem_current_project coincida con memory.project. Si falta autorización, el ámbito difiere o existe captura o sincronización no autorizada, registrá el bloqueo local y retomá después de repararlo.',
+  'Leé los criterios con nexo work story CLAVE. Consultá nexo schema COMANDO ACCIÓN antes de registrar. Para varios resultados del reporter usá validate import. Para varios casos, avances o hallazgos de una acción, enviá un arreglo.',
   'Usá los antecedentes de work context. Reutilizá esa selección para la misma revisión, actividad y fuentes. Consultá nexo learning recall TEMA solo para temas adicionales. Al retomar o cambiar una regla, verificá la versión y la fuente.',
   'Contrastá reglas con requisitos y validaciones. Documentá propuestas, correcciones, rechazos y postergaciones en la historia. Solo tras aprobación explícita del QA usá nexo learning confirm o retire con id, topic, text, source, confirmed y shareable. Para cambios indicá la versión aprobada en version.'
 ].join('\n\n')

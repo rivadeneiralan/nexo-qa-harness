@@ -127,7 +127,8 @@ La tabla inicial muestra qué tenés instalado y qué falta. Necesitás Node com
 | `nexo activities` | Consultar actividades y recomendaciones. |
 | `nexo utilities` | Consultar utilidades complementarias. |
 | `nexo update` | Actualizar recursos administrados por Nexo. |
-| `nexo --help` | Ver todos los comandos. |
+| `nexo schema [COMANDO ACCIÓN]` | Consultar campos, valores admitidos y un ejemplo antes de registrar. |
+| `nexo --help` | Ver los comandos. Usá `nexo work --help` para consultar las vistas de una historia. |
 
 [Comandos para historias, auditoría y validación](docs/historias.md#comandos-para-el-trabajo-por-historia)
 
