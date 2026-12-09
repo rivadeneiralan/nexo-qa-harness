@@ -163,7 +163,7 @@ async function latestStory(root: string, dir: string) {
   const source = dir + 'revisiones/' + latest.snapshot + '.json'
   const data = await localFile(root, source)
   if (!data || digest(data) !== latest.snapshot) throw new Error('La revisión cambió. Contrastala con la fuente original.')
-  return { latest, source, story: JSON.parse(data.toString()).story as Story }
+  return { latest, source, data, story: JSON.parse(data.toString()).story as Story }
 }
 
 // Prepara las referencias de la actividad para la revisión y la etapa vigentes.
@@ -223,6 +223,15 @@ function compactResume(packet: Awaited<ReturnType<typeof workContext>>) {
 
 // Adapta las operaciones de historia al contrato JSON del comando.
 export async function workCommand(args: string[], root = process.cwd()) {
+  if (args[0] === 'story' && (args.length === 2 || args.length === 3 && args[2] === '--full')) {
+    const key = await resolveKey(root, args[1])
+    const { story, data } = await latestStory(root, base + key + '/')
+    if (args[1] !== key && story.id !== args[1]) throw new Error('El índice de historias difiere de la revisión. Revisá la identidad y el origen.')
+    if (args[2] === '--full') return data.toString().trimEnd()
+    const { id, title, metadata, description, criteria, criterionIds, url } = story
+    const comments = (story.comments ?? []).map(({ id, body }) => ({ id, resumen: Array.from(body).slice(0, 200).join('') }))
+    return JSON.stringify({ id, title, metadata, description, criteria, criterionIds, url, comments }, null, 2)
+  }
   const full = ['start', 'resume'].includes(args[0]) && args.at(-1) === '--full'
   if (full) args = args.slice(0, -1)
   if (args[0] === 'resume' && args.length === 2 || args[0] === 'context' && args.length === 3) {

@@ -99,3 +99,22 @@ test('resume y start acotan el inventario sin cambiar el contexto ni las etapas 
     expect(JSON.parse(cli([...start, '--full'])).discovery.product).toEqual(full.discovery.product)
   } finally { await rm(root, { recursive: true, force: true }) }
 }, 30000)
+
+test('story proyecta criterios y comentarios sin modificar el snapshot ni su huella', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nexo-historia-'))
+  try {
+    const { cli } = await fixture(root)
+    const body = '📅'.repeat(201)
+    const story = { origin: 'jira', id: 'QA-2', title: 'Fecha', criterionIds: ['AC-5'], criteria: ['Mostrar calendario'], comments: [{ id: '7', body }] }
+    const { path } = await saveSnapshot(root, ['jira', 'qa.example', story.id], story, { fields: { raw: 'origen' } })
+    const file = join(root, path)
+    const before = await readFile(file)
+    const args = ['work', 'story', story.id]
+    const compact = JSON.parse(cli(args))
+    expect(compact).toEqual({ id: story.id, title: story.title, criterionIds: story.criterionIds, criteria: story.criteria, comments: [{ id: '7', resumen: '📅'.repeat(200) }] })
+    expect(JSON.parse(cli([...args, '--full']))).toEqual(JSON.parse(before.toString()))
+    expect(await readFile(file)).toEqual(before)
+    await writeFile(file, before.toString().replace('origen', 'cambio'))
+    expect(() => cli(args)).toThrow('revisión cambió')
+  } finally { await rm(root, { recursive: true, force: true }) }
+})

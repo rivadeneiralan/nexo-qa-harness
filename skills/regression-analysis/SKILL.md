@@ -7,4 +7,4 @@ Identificá la ejecución, entorno y reporte. Para JSON de Playwright ejecutá `
 
 Entregá cantidades por estado, fallas con referencia al reporte, omitidas y pendientes. Si hay una ejecución comparable, citá ambas antes de afirmar una regresión. Presentá causas posibles como hipótesis con una comprobación siguiente. La aprobación de release corresponde al responsable.
 
-Para trabajar sobre una historia, pedí `nexo work context IDENTIDAD regression-analysis`. Usá el snapshot y las referencias de esa actividad. Registrá resultados con la revisión utilizada y consultá evidencia adicional solo cuando sea necesaria.
+Para trabajar sobre una historia, pedí `nexo work context IDENTIDAD regression-analysis`. Leé la historia con `nexo work story CLAVE` y consultá las referencias de esa actividad. Abrí `revisiones/*.json` solo para verificar la fuente original. Registrá resultados con la revisión utilizada y consultá evidencia adicional solo cuando sea necesaria.
