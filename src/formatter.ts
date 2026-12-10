@@ -54,12 +54,13 @@ export async function formatterPlan(root: string, files: Files, originals: Files
   if (markers.length && (markers.length !== 2 || markers[0][1] !== start || markers[1][1] !== end))
     throw new Error('Revisá los límites del bloque de Nexo en .prettierignore antes de actualizar.')
   const names = [configName, manifestName, ...Object.keys(hashes).filter(path => !sharedInstructions(path))]
-  const rules = [...new Set(names)].sort().map(path => '/' + pathParts(path).join('/').replace(/[\[\]]/g, '\\$&'))
+  // La barra inicial ancla la regla. Escapamos los metacaracteres de gitignore en cada componente.
+  const rules = [...new Set(names)].sort().map(path =>
+    '/' + pathParts(path).map(part => part.replace(/[\\*?[\]]/g, '\\$&')).join('/'))
   const block = [start, ...rules, '/.nexo/stories/', '/' + privateDir, '/.nexo/context/', end].join(eol)
-  const userRules = markers.length
-    ? before.slice(0, markers[0].index) + before.slice(markers[1].index! + end.length).replace(/^\r?\n/, '')
-    : before
-  const after = userRules + (userRules && !userRules.endsWith('\n') ? eol : '') + block + eol
+  const after = markers.length
+    ? before.slice(0, markers[0].index) + block + before.slice(markers[1].index! + end.length)
+    : before + (before && !before.endsWith('\n') ? eol : '') + block + eol
   if (before === after) return
   if (existing) originals.set(name, existing)
   files.set(name, after)
