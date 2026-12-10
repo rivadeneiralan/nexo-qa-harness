@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { basename, join, resolve } from 'node:path'
 import { expect, test } from 'vitest'
@@ -32,7 +32,7 @@ test('normaliza solo claves Jira directas y distingue lista vacía de relación 
 })
 
 test('el CLI audita las dos subtareas bajo los criterios del padre y refresca solo el alcance técnico', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'nexo-subtareas-'))
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'nexo-subtareas-')))
   const qa = join(root, 'qa'), products = join(root, 'producto')
   const trace = join(root, 'git-trace.jsonl')
   const run = (args: string[], input?: unknown, tracing = false) => execFileSync(process.execPath,
