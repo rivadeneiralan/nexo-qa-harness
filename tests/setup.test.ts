@@ -42,6 +42,9 @@ test.each(['adopt', 'seed', 'libre'])('setup %s preserva la skill homónima y pe
     vi.mocked(prompts.select).mockResolvedValueOnce('off')
     vi.mocked(prompts.confirm).mockResolvedValueOnce(true)
     await setup(root)
+    expect(prompts.select).toHaveBeenCalledWith(expect.objectContaining({
+      options: [{ value: 'auto', label: 'Usar subagentes cuando la actividad lo indique' }, { value: 'off', label: 'Trabajar en la sesión principal' }]
+    }))
     expect(await readFile(join(root, configName), 'utf8')).toContain('off')
     expect(await readFile(join(root, '.nexo/hosts/claude.md'), 'utf8')).not.toContain('## Delegación automática')
     const agent = await readFile(join(root, '.claude/agents/nexo-finding-review.md'), 'utf8')

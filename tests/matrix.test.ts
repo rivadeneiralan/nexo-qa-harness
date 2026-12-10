@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { saveSnapshot, workContext } from '../src/work'
 import { validation } from '../src/validation'
+import { auditReport } from '../src/report'
 test('diseño conserva identidad al refinar casos y cubre una conjunción de tres atributos', async () => {
   const root = await mkdtemp(join(tmpdir(), 'nexo-matrix-'))
   try {
@@ -15,7 +16,8 @@ test('diseño conserva identidad al refinar casos y cubre una conjunción de tre
     for (const data of ['111', '011', '101', '110']) await validation(root, key, 'design', { ...row, id: 'C' + data, data, expected: data === '111' ? 'Aplicar' : 'Excluir' })
     const ambiguous = { ...row, id: 'C0', data: 'Sin zona', question: '¿Acepta zona vacía?' }
     await validation(root, key, 'design', ambiguous)
-    await expect(validation(root, key, 'observe', ambiguous)).rejects.toThrow('esperado')
+    await expect(validation(root, key, 'observe', ambiguous)).rejects.toThrow('Antes de ejecutar C0, confirmá el resultado esperado. ¿Acepta zona vacía?')
+    expect(await auditReport(root, key)).toContain('Pendientes · C0 · ¿Acepta zona vacía?')
     await validation(root, key, 'revise', { ...row, id: 'C0', data: 'Sin zona', expected: 'Rechazar' })
     await validation(root, key, 'select', { revision, id: 'C0', selected: true })
     await validation(root, key, 'link', { revision, id: 'C0', automation: 'beneficio.test.ts' })

@@ -31,6 +31,6 @@ Para buscar utilidades complementarias cuando falte una capacidad, consultá `ne
 
 Guardá la evidencia mínima en la carpeta de la historia (`.nexo/stories/<identidad>/`) antes de referenciarla. Algunos runners vacían su carpeta de salida en cada corrida, como `test-results/` de Playwright.
 
-Antes de registrar un FAIL que puede deberse a un componente compartido, o antes de preparar un borrador de issue, aplicá `finding-review` según las reglas del host.
+Antes de registrar un hallazgo observado de criticidad alta o crítica, un FAIL que puede deberse a un componente compartido, o un borrador de issue, aplicá `finding-review` según las reglas del host. Con delegación automática habilitada, solicitá efectivamente nexo-finding-review y esperá su dictamen; contrastalo antes de decidir. No repitas una revisión equivalente sobre el mismo objetivo, revisión y evidencia. Si el host no confirma la ejecución, conservá la revisión en la sesión principal e indicá la limitación. El subagente solo revisa fuentes y evidencia ya obtenida. El coordinador conserva el navegador, runner visible, sesión autenticada, permisos, SSO/MFA, interacción con el QA y todas las ejecuciones visuales y escrituras.
 
 Si un FAIL puede deberse al comportamiento estándar de un componente compartido, como un calendario del design system, registrá una pregunta y confirmá el esperado con el QA antes de abrir el hallazgo o preparar el borrador del issue.

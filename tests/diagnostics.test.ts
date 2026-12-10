@@ -105,6 +105,12 @@ test('doctor produce JSON y texto sin datos privados con proyectos nuevos, invá
     expect(invalid.status).toBe('blocked')
     expect(JSON.stringify(invalid)).not.toContain(secret)
     expect(await run(['doctor'])).not.toContain(secret)
+    await writeFile(join(root,'.nexo/config.yaml'), 'mode: libre\nassistants: [codex]')
+    const withoutMemory = JSON.parse(await run(['doctor','--json']))
+    expect(withoutMemory.checks).toContainEqual(expect.objectContaining({
+      id: 'memory.registration', status: 'block', message: 'Falta configurar Engram para consultar y guardar las reglas de este proyecto.',
+      action: 'Ejecutá nexo memory enable para configurar la conexión de este proyecto.'
+    }))
     await rm(join(root,'.nexo/config.yaml'))
     await init(root, wizard({ note() {}, async ask(q) {
       if (q.kind === 'select') return q.options.some(o => o.value === 'libre') ? 'libre' : 'current'

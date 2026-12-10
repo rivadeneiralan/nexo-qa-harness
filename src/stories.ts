@@ -133,12 +133,14 @@ export function storyFields(origin: 'jira' | 'azure', raw: unknown) {
 export function remoteStory(origin: 'jira' | 'azure', raw: unknown): Story {
   const data = record(raw)
   const status = Number(data.status ?? data.statusCode)
-  if (status === 401 || status === 403) throw new Error('Acceso denegado. Revisá la cuenta y permisos en el asistente.')
+  if (status === 401) throw new Error('Falta autenticación válida. Revisá la sesión y el consentimiento de la integración configurada en el asistente.')
+  if (status === 403) throw new Error('Acceso denegado. Revisá la cuenta y permisos en el asistente.')
   if (status === 404) throw new Error('Historia inexistente o no visible para esta cuenta. Revisá el identificador y los permisos.')
+  if (status === 429 || status >= 500) throw new Error('La integración no pudo completar la lectura. Revisá su disponibilidad y reintentá la misma historia.')
   const jira = origin === 'jira'
   const fields = record(data.fields)
   const id = jira ? data.key : data.id
-  if (typeof id !== 'string' && typeof id !== 'number') throw new Error('Respuesta sin identificador de historia.')
+  if (typeof id !== 'string' && typeof id !== 'number') throw new Error('Respuesta sin identificador de historia. Revisá el resultado de la integración configurada antes de continuar.')
   const criteria = richText(fields[jira ? jiraCriteriaKey(data.names) : 'Microsoft.VSTS.Common.AcceptanceCriteria'])
   const description = richText(fields[jira ? 'description' : 'System.Description'])
   const section = description?.split(/^(?:#{1,6}\s+)?(?:criterios de aceptaci[oó]n|acceptance criteria)\s*:?\s*$/im)[1]?.split(/^#{1,6}\s/m)[0]

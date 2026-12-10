@@ -26,8 +26,9 @@ const observed = { status: 'FAIL', observed: 'Total vacío.', evidence: 'evidenc
 
 export const schemas: Record<string, Schema> = {
   'work record': {
-    required: ['revision', 'id', 'kind', 'state', 'detail', 'source', 'next'], optional: [], enums: { kind: kinds, state: states },
-    rules: ['Usá un id que cumpla /^[\\w.-]{1,80}$/. Conservá su kind y elegí un state de ese tipo.', 'detail, source y next admiten hasta 800 caracteres cada uno.'],
+    required: ['revision', 'id', 'kind', 'state', 'detail', 'source', 'next'], optional: ['functional_rules_reviewed', 'confirmed'], enums: { kind: kinds, state: states },
+    rules: ['Usá un id que cumpla /^[\\w.-]{1,80}$/. Conservá su kind y elegí un state de ese tipo.', 'detail, source y next admiten hasta 800 caracteres cada uno.',
+      'Al finalizar la auditoría registrá functional-audit, kind actividad, state completa. Solo tras confirmar la revisión completa con el QA y guardar todos los cambios aprobados en Engram (o confirmar que no hay cambios), registrá individualmente id functional-rules-review, kind aprendizaje, state aprobada, functional_rules_reviewed: true y confirmed: true.'],
     example: { revision, id: 'Q-01', kind: 'pregunta', state: 'abierta', detail: 'Confirmar el total.', source: criterion, next: 'Consultar al QA.' }
   },
   'audit finding': {

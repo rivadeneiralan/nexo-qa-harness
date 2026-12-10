@@ -68,6 +68,17 @@ export async function advance(root: string, key: string, revision: string, args:
   stages[revision] = { ...stage, next, deployment: input.deployment, authorizedAt: new Date().toISOString() }
   const files = new Map([[path, JSON.stringify(stages, null, 2) + '\n']])
   const originals = new Map([[path, raw!]])
+  // La nueva etapa requiere revisar las reglas contra sus propias observaciones.
+  const historyPath = '.nexo/stories/' + key + '/historial.json', historyRaw = await localFile(root, historyPath)
+  if (historyRaw) {
+    const history = JSON.parse(historyRaw.toString())
+    const latest = history.at(-1)
+    if ((latest?.functional ?? latest?.snapshot) === revision && latest.functional_rules_reviewed === true) {
+      latest.functional_rules_reviewed = false
+      files.set(historyPath, JSON.stringify(history, null, 2) + '\n')
+      originals.set(historyPath, historyRaw)
+    }
+  }
   const casesPath = '.nexo/stories/' + key + '/validaciones.json', casesRaw = await localFile(root, casesPath)
   if (casesRaw) {
     const cases = JSON.parse(casesRaw.toString()) as { revision: string; attempts: unknown[]; access?: unknown; history?: unknown }[]

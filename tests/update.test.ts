@@ -15,7 +15,7 @@ test('update conserva framework, contexto y texto ajeno; conflictos y cancelaciÃ
   const cwd = vi.spyOn(process, 'cwd').mockReturnValue(root)
   const path = (name: string) => join(root, name)
   vi.mocked(prompts.select).mockResolvedValue('adopt')
-  vi.mocked(prompts.multiselect).mockResolvedValueOnce(['codex']).mockResolvedValueOnce([])
+  vi.mocked(prompts.multiselect).mockResolvedValueOnce(['codex', 'claude']).mockResolvedValueOnce([])
   vi.mocked(prompts.text).mockResolvedValue('')
   vi.mocked(prompts.confirm).mockResolvedValue(true)
   try {
@@ -28,8 +28,9 @@ test('update conserva framework, contexto y texto ajeno; conflictos y cancelaciÃ
     await writeFile(path('AGENTS.md'), userText + oldBlock + userText)
     const installed = JSON.parse(await readFile(path(manifestName), 'utf8'))
     const procedure = '.agents/skills/functional-validation/SKILL.md'
-    const host = '.nexo/hosts/codex.md'
-    for (const resource of [procedure, host]) {
+    const hosts = ['.nexo/hosts/codex.md', '.nexo/hosts/claude.md']
+    for (const host of hosts) expect(await readFile(path(host), 'utf8')).toContain('voseo natural')
+    for (const resource of [procedure, ...hosts]) {
       await writeFile(path(resource), 'instrucciones anteriores')
       installed.resources[resource] = digest('instrucciones anteriores')
     }
@@ -50,7 +51,11 @@ test('update conserva framework, contexto y texto ajeno; conflictos y cancelaciÃ
     expect(await readFile(path('AGENTS.md'), 'utf8')).toBe(userText + instruction + userText)
     expect(await readFile(path(skill), 'utf8')).toBe(original)
     expect(await readFile(path(procedure), 'utf8')).toContain('test-results/')
-    expect(await readFile(path(host), 'utf8')).toContain('nexo schema COMANDO ACCIÃ“N')
+    for (const host of hosts) {
+      const updated = await readFile(path(host), 'utf8')
+      expect(updated).toContain('nexo schema COMANDO ACCIÃ“N')
+      expect(updated).toContain('voseo natural')
+    }
     expect(JSON.parse(await readFile(path(manifestName), 'utf8')).version).toBe(version)
     expect(await readFile(path('pytest.ini'), 'utf8')).toBe('[pytest]')
     expect(await readFile(path('.nexo/context/project.md'), 'utf8')).toBe('contexto propio')

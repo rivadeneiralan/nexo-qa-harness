@@ -6,7 +6,7 @@ import { learn, recall, migrateKnowledge } from '../src/learnings'
 import { progress } from '../src/progress'
 import { validation } from '../src/validation'
 import { learningCommand } from '../src/learnings'
-import { saveSnapshot, workContext } from '../src/work'
+import { recordWork, saveSnapshot, workContext } from '../src/work'
 import { applyPlan } from '../src/install'
 import { memoryPlan } from '../src/memory'
 import { digest } from '../src/native'
@@ -112,5 +112,28 @@ test.skipIf(!!process.env.NEXO_TEST_REAL_ENGRAM)('una lectura truncada bloquea l
     badRead = false
     expect(await migrateKnowledge(root)).toBe(1)
     expect(await recall(root, ['ventas'])).toHaveLength(1)
+  } finally { badRead = false; await rm(root, { recursive: true, force: true }) }
+})
+
+test.skipIf(!!process.env.NEXO_TEST_REAL_ENGRAM)('la revisión de reglas sigue pendiente si el guardado no se verifica', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'nexo-review-save-'))
+  try {
+    await configure(root)
+    const { key, path } = await saveSnapshot(root, ['jira', 'fixture', 'QA-91'], { origin: 'jira', id: 'QA-91' }, {})
+    const { revision } = await workContext(root, key)
+    const entry = { revision, id: 'zona-91', kind: 'aprendizaje', state: 'propuesta', detail: 'Zona requerida', source: path, next: 'Confirmar' }
+    await recordWork(root, key, entry)
+    const fact = { id: entry.id, topic: 'pagos', text: entry.detail, source: path, confirmed: true, shareable: true }
+    const close = { ...entry, id: 'functional-rules-review', state: 'aprobada', confirmed: true, functional_rules_reviewed: true }
+    badRead = true
+    await expect(learn(root, fact)).rejects.toThrow()
+    await expect(recordWork(root, key, close)).rejects.toThrow('revisión completa')
+    expect((await workContext(root, key)).functional_rules_reviewed).toBe(false)
+    badRead = false
+    const saved = await learn(root, fact)
+    expect(saved.version).toBe(1)
+    await recordWork(root, key, { ...entry, state: 'aprobada', detail: 'Guardada versión ' + saved.version })
+    await recordWork(root, key, close)
+    expect((await workContext(root, key)).functional_rules_reviewed).toBe(true)
   } finally { badRead = false; await rm(root, { recursive: true, force: true }) }
 })

@@ -107,7 +107,7 @@ async function applyCase(root: string, mode: string, scenarios: Scenario[], revi
     } else if (action === 'block') {
       scenario.attempts.push({ status: 'bloqueado', reason: required(input.reason, 'reason'), date: new Date().toISOString() })
     } else if (action === 'observe') {
-      if (scenario.question) throw new Error('Confirmá el esperado antes de ejecutar el caso.')
+      if (scenario.question) throw new Error('Antes de ejecutar ' + id + ', confirmá el resultado esperado. ' + scenario.question)
       if (input.authorizedTestEnvironment !== true || input.source !== executionSource || !executionStatuses.includes(String(input.status)))
         throw new Error('Para registrar PASS o FAIL necesitás una ejecución observada en un ambiente de prueba autorizado.')
       await checkEnvironment(root, required(input.environment, 'environment'))

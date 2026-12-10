@@ -79,7 +79,7 @@ export async function setup(root = process.cwd(), ui: Wizard = terminalWizard) {
   }
   if (sections.includes('delegation')) {
     config.delegation = await ui.select({ message: '¿Cómo querés delegar las actividades?', initialValue: config.delegation,
-      options: [{ value: 'auto', label: 'Usar los disparadores del catálogo' }, { value: 'off', label: 'Trabajar en la sesión principal' }] })
+      options: [{ value: 'auto', label: 'Usar subagentes cuando la actividad lo indique' }, { value: 'off', label: 'Trabajar en la sesión principal' }] })
   }
   const changedDelegation = config.delegation !== before.delegation
   const hashes = sections.includes('hosts') || changedDelegation

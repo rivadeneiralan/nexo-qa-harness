@@ -2,6 +2,7 @@ import { applyInputs, type Input, type MutationInput } from './json-input.js'
 import { sanitized } from './environment.js'
 import { applyPlan } from './install.js'
 import { localFile } from './local-files.js'
+import type { Files } from './install.js'
 
 export const kinds = ['actividad', 'decisión', 'pregunta', 'bloqueo', 'asociación', 'criterio', 'aprendizaje'] as const
 type Kind = typeof kinds[number]
@@ -29,14 +30,17 @@ function appendEvent(events: Entry[], revision: string, input: Input) {
   return entry
 }
 
-export async function progressUpdate(root: string, directory: string, revision: string, input?: MutationInput) {
+export async function progressUpdate(root: string, directory: string, revision: string, input?: MutationInput, files: Files = new Map(), originals: Files = new Map()) {
   const path = directory + 'progreso.json'
   const raw = await localFile(root, path)
   const events: Entry[] = raw ? JSON.parse(raw.toString()) : []
   const count = events.length
   const saved = input ? await applyInputs(await sanitized(root, input), row => appendEvent(events, revision, row)) : []
-  if (events.length !== count)
-    await applyPlan(root, new Map([[path, JSON.stringify(events, null, 2) + '\n']]), raw ? new Map([[path, raw]]) : undefined)
+  if (events.length !== count) {
+    files.set(path, JSON.stringify(events, null, 2) + '\n')
+    if (raw) originals.set(path, raw)
+  }
+  if (files.size) await applyPlan(root, files, originals)
   const latest = new Map(events.map(e => [e.id, e]))
   const current = [...latest.values()].filter(e => e.revision === revision)
   const open = current.filter(isOpen)

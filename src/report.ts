@@ -1,11 +1,12 @@
 import { applyInputs, type Input, type MutationInput } from './json-input.js'
 import { applyPlan } from './install.js'
 import { localFile } from './local-files.js'
-import { workContext } from './work.js'
+import { rulesReminder, storyReference, workContext } from './work.js'
 import { validation } from './validation.js'
 import { readProject } from './project.js'
 import { sanitized } from './environment.js'
 import { redact } from './redact.js'
+import type { Story } from './stories.js'
 
 export const findingKinds = ['criterio', 'observado', 'código', 'hipótesis']
 export const severity = ['crítica', 'alta', 'media', 'baja']
@@ -18,7 +19,7 @@ async function reportData(root: string, key: string) {
   const raw = await localFile(root, path)
   const all: Finding[] = raw ? JSON.parse(raw.toString()) : []
   const cases = (await validation(root, context.key)).cases ?? []
-  const story = JSON.parse((await localFile(root, context.references[0]))!.toString()).story
+  const story: Story = JSON.parse((await localFile(root, context.references[0]))!.toString()).story
   return { context, dir, path, raw, all, cases, story }
 }
 
@@ -82,38 +83,69 @@ export async function auditReport(root: string, key: string, input?: Record<stri
   })
   const blocked = cases.filter(c => c.status === 'bloqueado')
   const pending = cases.filter(c => c.status === 'pendiente')
-  const lines = [(story.id ?? story.title ?? 'Historia') + ' · ' + executed.length + ' de ' + cases.length + ' casos ejecutados.']
+  const passed = executed.filter(c => c.status === 'PASS').length
+  const outcomes = executed.length ? ' (' + passed + ' PASS, ' + (executed.length - passed) + ' FAIL)' : ''
+  const title = [story.id, story.title].filter(Boolean).join(' · ') || story.origin || 'Historia'
+  const lines = [title + ' · ' + executed.length + ' de ' + cases.length + ' casos ejecutados' + outcomes + '.',
+    '', 'Revisión · ' + context.revision]
   if (context.subtaskChange) {
     const { added, removed } = context.subtaskChange
     if (added.length) lines.push('Subtareas incorporadas · ' + added.join(', '))
     if (removed.length) lines.push('Subtareas retiradas · ' + removed.join(', '))
     lines.push('Contrastá los resultados registrados con los cambios técnicos del alcance vigente.')
   }
-  if (context.stageRecord) lines.push('Etapa de validación ' + context.stage + '.')
-  const ids: string[] = story.criterionIds ?? []
-  for (const [i, id] of ids.entries()) lines.push(story.criteria[i] + ' — ' + (criteria.find(f => f.criterion === id)?.conclusion ?? 'Indeterminado'))
-  for (const c of criteria.filter(c => !ids.includes(c.criterion))) lines.push(c.criterion + ' — ' + c.conclusion)
+  if (context.stageRecord) {
+    lines.push('Etapa de validación ' + context.stage + '.')
+    const targets = context.stageRecord.next ?? context.stageRecord.first
+    lines.push('Repositorios de esta etapa · ' + targets.map(t => t.component ?? t.repo).join(', '))
+  }
+  const descriptions = story.criteria ?? []
+  const ids = descriptions.map((text, i) => story.criterionIds?.[i] ?? text)
+  const criterionRows = descriptions.map((description, i) => {
+    const finding = criteria.find(f => f.criterion === ids[i])
+    return [story.criterionIds?.[i] ?? '—', description, finding?.conclusion ?? 'Indeterminado', finding?.detail ?? 'Sin conclusión registrada.']
+  })
+  for (const c of criteria.filter(c => !ids.includes(c.criterion)))
+    criterionRows.push([c.criterion, '', c.conclusion ?? 'Indeterminado', c.detail])
+  if (criterionRows.length) lines.push('', '## Criterios revisados en el análisis', '',
+    table(['ID', 'Criterio', 'Conclusión', 'Detalle'], criterionRows))
   lines.push('', '## Casos ejecutados', '')
   if (executed.length) lines.push(table(['ID', 'Resultado', 'Esperado', 'Observado', 'Ambiente'], executed.map(c =>
     [c.id, c.status, c.expected, c.run.observed ?? '', c.run.environment ?? ''])))
   else lines.push('No hay casos ejecutados.')
+  const unknownDeployment = executed.filter(c => !c.run.deployedVersion || c.run.deployedVersion === 'desconocida')
+  if (unknownDeployment.length) lines.push('', 'Versión desplegada sin verificar para ' + unknownDeployment.map(c => c.id).join(', ') + '.')
+  if (pending.length || blocked.length) lines.push('', '## Casos pendientes y bloqueados', '')
+  for (const c of pending) lines.push('- Pendientes · ' + c.id + (c.question ? ' · ' + c.question : ''))
+  for (const c of blocked) lines.push('- Bloqueado · ' + c.id + ' · ' + (c.attempts.at(-1)?.reason ?? 'Sin motivo registrado.'))
   lines.push('')
   const progress = context.progress
+  const project = await readProject(root)
   if ('current' in progress) {
+    const delegations = progress.current.filter(p => p.kind === 'actividad' && p.state === 'completa' && /^DELEG-[\w-]+-\d+$/.test(p.id))
+    if (delegations.length) {
+      lines.push('Subagentes registrados:')
+      for (const item of delegations) lines.push('- ' + item.source + ' · ' + item.detail)
+    } else if (project?.config.delegation === 'off') lines.push('Delegación automática desactivada.')
+    else lines.push('No hay delegaciones registradas para esta revisión.')
     for (const item of progress.current.filter(p => ['abierto', 'abierta'].includes(p.state)))
       lines.push(item.detail + ' ' + item.next)
   }
-  if (pending.length) lines.push('Pendientes · ' + pending.map(c => c.id).join(', '))
-  for (const c of blocked) lines.push('Bloqueado · ' + c.id + ' · ' + c.attempts.at(-1)?.reason)
   lines.push('', '## Hallazgos', '')
-  if (findings.length) lines.push(table(['ID', 'Criticidad', 'Tipo', 'Hallazgo', 'Impacto', 'Acción sugerida'], findings.map(f =>
-    [f.id, f.severity ?? '', f.kind, f.detail, f.impact ?? '', f.action ?? ''])))
+  if (findings.length) lines.push(table(['ID', 'Criticidad', 'Tipo', 'Hallazgo', 'Impacto', 'Acción sugerida', 'Criterio', 'Caso'], findings.map(f =>
+    [f.id, f.severity ?? '', f.kind, f.detail, f.impact ?? '', f.action ?? '', f.criterion, f.caseId ?? '—'])))
   else lines.push('No se registraron hallazgos.')
   lines.push('')
   if (executed.some(c => c.status === 'FAIL')) lines.push('Podés revalidar los fallos después de la corrección.')
-  if (cases.length && (await readProject(root))?.config.mode !== 'libre') lines.push(executed.some(c => c.status === 'FAIL') ? 'Podés elegir casos para automatizar, incluidos los que reproducen un fallo.' : 'Podés elegir casos para automatizar.')
+  if (cases.length && project?.config.mode !== 'libre') lines.push(executed.some(c => c.status === 'FAIL') ? 'Podés elegir casos para automatizar, incluidos los que reproducen un fallo.' : 'Podés elegir casos para automatizar.')
   if ([...pending, ...blocked].some(c => c.layer === 'frontend')) lines.push('¿Querés continuar con los casos de frontend en Chrome? Si la sesión carece de navegador nativo, podemos usar el runner visible del proyecto.')
   if (findings.length || executed.some(c => c.status === 'FAIL')) lines.push('Si querés reportar un hallazgo, revisemos el borrador del issue.')
-  lines.push('Detalle local · ' + dir)
+  if (context.functional_rules_reviewed === false && (cases.length > 0 && cases.every(c => c.status === 'PASS') ||
+    'current' in progress && progress.current.some(p => p.id === 'functional-audit' && p.kind === 'actividad' && p.state === 'completa'))) {
+    lines.push('', rulesReminder(await storyReference(root, context.key, story.id), story.id ?? context.key))
+  }
+  lines.push('', 'Detalle local · ' + dir, '')
+  if (executed.length) lines.push('- Evidencia de ejecución por ID de caso en validaciones.json.')
+  if (current.length) lines.push('- Fuentes del análisis por criterio o ID de hallazgo en hallazgos.json.')
   return redact(lines.join('\n'))
 }

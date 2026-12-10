@@ -27,6 +27,8 @@ test.each(['auto', 'off'] as const)('reglas de delegación del host con %s', asy
   const files = await nativeFiles(['codex', 'claude'], 'adopt', undefined, {}, undefined, delegation)
   for (const host of ['codex', 'claude']) {
     const body = files.get('.nexo/hosts/' + host + '.md')!.toString()
+    for (const instruction of ['voseo natural', 'ejemplos como ilustrativos', 'tablas completas de ejecuciones y hallazgos', 'conclusiones y los límites'])
+      expect(body).toContain(instruction)
     expect(body.includes('## Delegación automática')).toBe(delegation === 'auto')
     if (delegation === 'auto') {
       for (const rule of ['consumidores con un riesgo concreto', 'Impacto fuera de este repo', 'por tandas', '3 subagentes',

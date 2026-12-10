@@ -10,7 +10,7 @@ import { mapCommand } from '../src/component-map'
 import { auditCommand } from '../src/audit'
 import { advance } from '../src/audit-stage'
 import { validation } from '../src/validation'
-import { saveSnapshot, workContext } from '../src/work'
+import { recordWork, saveSnapshot, workContext } from '../src/work'
 
 test('dos commits exactos, consumidor sin cambios y validación independiente por etapa, incluso en un clon sucio', async () => {
   const temp = await mkdtemp(join(tmpdir(), 'nexo-etapas-'))
@@ -63,15 +63,17 @@ test('dos commits exactos, consumidor sin cambios y validación independiente po
     const { revision } = await workContext(root, story.key)
     await validation(root, story.key, 'plan', { id: 'C1', revision, criterion: 'Precio', expected: '12' })
     await validation(root, story.key, 'observe', { id: 'C1', revision, environment: 'qa', status: 'PASS', source: 'execution', authorizedTestEnvironment: true, tool: 'fixture', observed: '12', evidence: 'fixture' })
+    await recordWork(root, story.key, { revision, id: 'functional-rules-review', kind: 'aprendizaje', state: 'aprobada',
+      confirmed: true, functional_rules_reviewed: true, detail: 'Sin cambios confirmados por QA', source: 'QA', next: 'Avanzar de etapa' })
     const targets = audit.scope.map((r: { repo: string; path: string }) => ({ repo: r.repo, change: git(r.path, 'rev-parse', ref1), deployed: git(r.path, 'rev-parse', ref1) }))
     const proposed = { deployment: 'deploy-local-2', targets }
     await expect(advance(root, story.key, revision, [], proposed)).rejects.toThrow('fetch')
     await fetch(['--all', '--next'])
     const second = JSON.parse(await advance(root, story.key, revision, [], proposed))
-    expect((await workContext(root, story.key)).stage).toBe(1)
+    expect(await workContext(root, story.key)).toMatchObject({ stage: 1, functional_rules_reviewed: true })
     await expect(advance(root, story.key, revision, ['--apply', 'anterior'], proposed)).rejects.toThrow()
     await advance(root, story.key, revision, ['--apply', second.confirmation], proposed)
-    expect(await workContext(root, story.key)).toMatchObject({ stage: 2, caseStates: [{ id: 'C1', state: 'pendiente' }] })
+    expect(await workContext(root, story.key)).toMatchObject({ stage: 2, functional_rules_reviewed: false, caseStates: [{ id: 'C1', state: 'pendiente' }] })
     expect((await validation(root, story.key)).history![0].attempts[0].status).toBe('PASS')
     expect(JSON.parse(await auditCommand([story.key], root)).scope.every((r: { ref: string }) => r.ref === ref2)).toBe(true)
     await rename(join(temp, 'otro'), join(temp, 'offline'))

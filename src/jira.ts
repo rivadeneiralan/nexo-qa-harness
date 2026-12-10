@@ -78,11 +78,11 @@ export function acli(args: string[]) {
     windowsHide: true, env: acliEnvironment(), stdio: ['ignore', 'pipe', 'pipe'] })
   const code = (p.error as NodeJS.ErrnoException)?.code
   if (code === 'ENOENT') throw new Error('Instalá ACLI desde https://developer.atlassian.com/cloud/acli/guides/install-acli/.')
-  if (code === 'ETIMEDOUT') throw new Error('ACLI superó el tiempo de espera.')
+  if (code === 'ETIMEDOUT') throw new Error('ACLI superó el tiempo de espera. Revisá la conexión y retomá la misma historia.')
   if (p.error || p.status !== 0) {
     const detail = (p.stderr ?? '') + '\n' + (p.stdout ?? '')
     if (/403|forbidden|permission|access denied|consent/i.test(detail)) throw new Error('Acceso denegado. Revisá tus permisos.')
-    if (/404|(?:issue|ticket|work item) not found/i.test(detail)) throw new Error('Historia inexistente o no visible.')
+    if (/404|(?:issue|ticket|work item) not found/i.test(detail)) throw new Error('Historia inexistente o no visible. Revisá la clave y los permisos de la cuenta activa.')
     if (!p.error && args.join(' ') === 'jira auth status' && missingSession.test(detail)) throw new MissingJiraSession()
     if (/401|token (?:has )?expired/i.test(p.stderr ?? '')) throw new Error('La sesión venció. Revisá acli jira auth status y retomá la misma historia.')
     throw new Error('Falló ACLI. Revisá tu sesión con acli jira auth status.')
