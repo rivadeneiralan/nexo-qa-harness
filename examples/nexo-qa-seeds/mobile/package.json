@@ -10,6 +10,20 @@
     "test:device": "node --test tests/formulario.test.ts"
   },
   "devDependencies": {
-    "webdriverio": "9.31.4"
+    "webdriverio": "10.1.0"
+  },
+  "overrides": {
+    "@wdio/config@10.1.0": {
+      "glob": "14.0.6"
+    },
+    "cheerio-select@2.1.0": {
+      "css-what": "8.1.0",
+      "css-select": {
+        "css-what": "8.1.0"
+      }
+    },
+    "readdir-glob@3.0.0": {
+      "minimatch": "11.0.12"
+    }
   }
 }

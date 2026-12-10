@@ -39,5 +39,10 @@
     "typescript": "5.9.3",
     "typescript-eslint": "8.53.1",
     "yaml": "^2"
+  },
+  "overrides": {
+    "@typescript-eslint/typescript-estree@8.53.1": {
+      "minimatch": "11.0.12"
+    }
   }
 }
