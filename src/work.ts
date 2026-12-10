@@ -1,4 +1,4 @@
-import { isRecord, readMutation } from './json-input.js'
+import { isRecord, readMutation, type MutationInput } from './json-input.js'
 import { nextRevision, stageHistory } from './audit-stage.js'
 import { auditDiscovery } from './context.js'
 import { sanitized } from './environment.js'
@@ -8,6 +8,7 @@ import { readdir } from 'node:fs/promises'
 import { join } from 'node:path'
 import { pathParts, statIfPresent } from './install.js'
 import { readProjectJira } from './jira-auth.js'
+import { methodOf } from './jira.js'
 import { digest, localFile } from './local-files.js'
 import { applyPlan, type Files } from './install.js'
 import { readProject } from './project.js'
@@ -26,7 +27,7 @@ const contextFiles: Record<string, string[]> = {
   'test-reporting': ['casos', 'estado', 'evidencias']
 }
 interface SubtaskChange { added: string[]; removed: string[] }
-interface Revision { snapshot: string; subtaskChange?: SubtaskChange; functional?: string; affectedCriteria?: string[]; date: string; changed: string[] }
+interface Revision { snapshot: string; subtaskChange?: SubtaskChange; functional?: string; affectedCriteria?: string[]; date: string; changed: string[]; functional_rules_reviewed?: boolean }
 const hashPattern = /^[0-9a-f]{64}$/
 
 const lookup = '.nexo/stories/keys.json'
@@ -134,7 +135,8 @@ export async function saveSnapshot(root: string, identity: string[], story: Stor
     const removed = current.complete ? [...prior.keys].filter(key => !current.keys.has(key)) : []
     if (added.length || removed.length) subtaskChange = { added, removed }
   }
-  history.push({ snapshot, functional, affectedCriteria, subtaskChange, date: new Date().toISOString(), changed })
+  const functional_rules_reviewed = !previous || functionalChange ? false : previous.functional_rules_reviewed
+  history.push({ snapshot, functional, affectedCriteria, subtaskChange, date: new Date().toISOString(), changed, functional_rules_reviewed })
   files.set(index, JSON.stringify(history, null, 2) + '\n')
   if (raw) originals.set(index, raw)
   await applyPlan(root, files, originals)
@@ -208,13 +210,93 @@ export async function readWorkContext(root: string, key: string, activity?: stri
     else await verifyKnowledge(root)
   }
   const packetCases = activity && knowledge ? caseStates.slice(0, 16) : caseStates
-  const packet = { key, antecedents, ...(latest.subtaskChange && { subtaskChange: latest.subtaskChange }), affectedCriteria: latest.affectedCriteria ?? [], progress: activity ? { next: state.next, path: state.path } : state, caseStates: packetCases, ...(packetCases.length < caseStates.length ? { totalCases: caseStates.length } : {}), stage,
+  const packet = { key, antecedents, functional_rules_reviewed: latest.functional_rules_reviewed, ...(latest.subtaskChange && { subtaskChange: latest.subtaskChange }), affectedCriteria: latest.affectedCriteria ?? [], progress: activity ? { next: state.next, path: state.path } : state, caseStates: packetCases, ...(packetCases.length < caseStates.length ? { totalCases: caseStates.length } : {}), stage,
     stageRecord: activity && knowledge ? undefined : stageRecord, functional, revision, snapshot: latest.snapshot, changed: latest.changed, references }
   return { story, packet, state, currentCases }
 }
 
 export async function workContext(root: string, key: string, activity?: string, knowledge = Boolean(activity)) {
   return (await readWorkContext(root, key, activity, { knowledge })).packet
+}
+
+export function rulesReminder(reference: string, label = reference) {
+  return 'Reglas funcionales pendientes - ' + label + '\n\nLa auditoría de ' + label +
+    ' tiene pendiente la revisión de sus reglas funcionales. Para completarla, podés retomar esa historia y utilizar el siguiente prompt:\n\n' +
+    'Nexo, lista las reglas funcionales de ' + reference + ' para revisar cuales debemos incorporar, actualizar o retirar de Engram.\n\n' +
+    'Podés continuar con la auditoría actual y completar esa revisión más adelante.'
+}
+
+export async function storyReference(root: string, key: string, id?: string) {
+  return id && await resolveKey(root, id, false).catch(() => undefined) === key ? id : key
+}
+
+// Sin un cierre explícito, solo todos los casos PASS sin trabajo abierto permiten inferir el cierre.
+async function completedAudit(root: string, directory: string, revision: string) {
+  const { current } = await progress(root, directory, revision)
+  const audit = current.find(e => e.id === 'functional-audit' && e.kind === 'actividad')
+  if (audit) return audit.state === 'completa'
+  if (current.some(isOpen)) return false
+  const cases: { revision: string; attempts: { status: string }[] }[] =
+    JSON.parse((await localFile(root, directory + 'validaciones.json'))?.toString() ?? '[]')
+  const active = cases.filter(c => c.revision === revision)
+  if (!active.length || !active.every(c => c.attempts.at(-1)?.status === 'PASS')) return false
+  const findings: { revision: string; kind: string }[] =
+    JSON.parse((await localFile(root, directory + 'hallazgos.json'))?.toString() ?? '[]')
+  return !findings.some(f => f.revision === revision && f.kind !== 'criterio')
+}
+
+// Solo se recuerdan auditorías finalizadas de revisiones creadas con esta mejora.
+async function pendingRules(root: string, currentKey: string) {
+  if (!(await statIfPresent(join(root, base)))?.isDirectory()) return []
+  const reminders: string[] = []
+  for (const key of await readdir(join(root, base))) {
+    if (key === currentKey || !hashPattern.test(key)) continue
+    try {
+      const dir = base + key + '/'
+      const raw = await localFile(root, dir + 'historial.json')
+      const latest: Revision | undefined = raw && JSON.parse(raw.toString()).at(-1)
+      if (latest?.functional_rules_reviewed !== false) continue
+      const functional = latest.functional ?? latest.snapshot
+      const stage = (await stageHistory(root, key)).stages[functional]
+      const revision = stage?.next ? nextRevision(functional) : functional
+      if (!await completedAudit(root, dir, revision)) continue
+      const { story } = await latestStory(root, dir)
+      reminders.push(rulesReminder(await storyReference(root, key, story.id), story.id ?? key))
+    } catch {
+      // Un historial anterior ilegible no debe interrumpir la auditoría nueva.
+      reminders.push('No pudimos comprobar las reglas pendientes de ' + key + '. Revisá su historial local cuando puedas.')
+    }
+  }
+  return reminders
+}
+
+// La confirmación es explícita y se guarda junto con el avance, no con una propuesta individual.
+export async function recordWork(root: string, key: string, input: MutationInput) {
+  const { packet, state, story } = await readWorkContext(root, key)
+  const directory = base + packet.key + '/'
+  const files: Files = new Map(), originals: Files = new Map()
+  const rows = Array.isArray(input) ? input : [input]
+  if (rows.some(row => Object.hasOwn(row, 'functional_rules_reviewed'))) {
+    if (Array.isArray(input) || input.functional_rules_reviewed !== true || input.id !== 'functional-rules-review' ||
+        input.kind !== 'aprendizaje' || input.state !== 'aprobada' || input.confirmed !== true ||
+        state.current.some(e => e.kind === 'aprendizaje' && e.id !== 'functional-rules-review' &&
+          ['propuesta', 'corregida', 'postergada'].includes(e.state)))
+      throw new Error('Confirmá con el QA la revisión completa y guardá todos los cambios aprobados en Engram antes de cerrarla.')
+    const path = directory + 'historial.json'
+    const raw = (await localFile(root, path))!
+    const history: Revision[] = JSON.parse(raw.toString())
+    const latest = history.at(-1)!
+    if (latest.snapshot !== packet.snapshot) throw new Error('Cambió la revisión. Retomá la historia.')
+    latest.functional_rules_reviewed = true
+    files.set(path, JSON.stringify(history, null, 2) + '\n')
+    originals.set(path, raw)
+  }
+  const result = await progressUpdate(root, directory, packet.revision, input, files, originals)
+  const completed = result.saved.some(e => e.id === 'functional-audit' && e.kind === 'actividad' && e.state === 'completa') &&
+    result.state.current.some(e => e.id === 'functional-audit' && e.state === 'completa')
+  const reminder = completed && packet.functional_rules_reviewed === false
+    ? rulesReminder(await storyReference(root, packet.key, story.id)) : undefined
+  return { ...result, reminder }
 }
 
 function compactDiscovery(discovery: Awaited<ReturnType<typeof auditDiscovery>>) {
@@ -263,12 +345,11 @@ export async function workCommand(args: string[], root = process.cwd()) {
   }
   if (args[0] === 'record' && (args.length === 2 || args.length === 3 && args[2] === '--full')) {
     if (!await readProject(root)) throw new Error('Ejecutá nexo init en este proyecto.')
-    const context = await workContext(root, args[1])
     const input = await readMutation()
-    const { saved, state, open, nextOpen } = await progressUpdate(root, base + context.key + '/', context.revision, input)
-    if (args[2] === '--full') return JSON.stringify(state, null, 2)
-    if (Array.isArray(input)) return JSON.stringify({ saved: saved.map(e => e.id), open })
-    return JSON.stringify({ saved: saved[0].id, state: saved[0].state, open, next: nextOpen })
+    const { saved, state, open, nextOpen, reminder } = await recordWork(root, args[1], input)
+    if (args[2] === '--full') return JSON.stringify({ ...state, reminder }, null, 2)
+    if (Array.isArray(input)) return JSON.stringify({ saved: saved.map(e => e.id), open, reminder })
+    return JSON.stringify({ saved: saved[0].id, state: saved[0].state, open, next: nextOpen, reminder })
   }
   if (args[0] !== 'start') throw new Error('Consultá nexo work --help para elegir una acción.')
   const result = await startStory(root, args.slice(1))
@@ -289,25 +370,31 @@ export async function startStory(root: string, args: string[]) {
   const [provider, id] = args
   const direct = provider === 'jira' && args.length === 3 && ['--acli', 'mcp-unavailable'].includes(args[2])
   if (args.length !== 2 && !direct) throw new Error('Usá nexo work start local|jira|azure <referencia>, resume <identidad> o context <identidad> <actividad>.')
+  if (provider !== 'local' && provider !== 'jira' && provider !== 'azure') throw new Error('Revisá el origen de la historia.')
+  const jira = project.config.integrations?.jira
+  const azure = project.config.integrations?.azure
+  if (provider === 'jira') {
+    if (!jira?.instance) throw new Error('Falta configurar Jira. Elegí el origen y método autorizado con nexo jira configure y retomá ' + id + '.')
+    methodOf(jira)
+  }
+  if (provider === 'azure' && (!azure?.organization.trim() || !azure.project.trim()))
+    throw new Error('Falta configurar Azure DevOps. Revisá la organización y proyecto con nexo setup y retomá ' + id + '.')
   await verifyKnowledge(root)
   if (provider === 'local') {
     pathParts(id)
     if (!id.toLowerCase().endsWith('.md')) throw new Error('Elegí una historia Markdown (.md).')
     const file = await localFile(root, id)
-    if (!file) throw new Error('No encontramos el archivo local.')
+    if (!file) throw new Error('No encontramos el archivo local. Revisá su ruta dentro del proyecto y retomá la misma historia.')
     const markdown = file.toString()
     const identity = [provider, id]
     const discovery = await auditDiscovery(root, digest(JSON.stringify(identity)))
     const snapshot = await saveSnapshot(root, identity, markdownStory(id, markdown), markdown)
-    return { ...snapshot, discovery }
+    return { ...snapshot, discovery, rulesReminders: await pendingRules(root, snapshot.key) }
   }
-  if (provider !== 'jira' && provider !== 'azure') throw new Error('Revisá el origen de la historia.')
-  const jira = project.config.integrations?.jira
-  const azure = project.config.integrations?.azure
-  if (provider === 'jira' ? !jira?.instance : !azure) throw new Error('La integración no está configurada en el proyecto.')
   const raw: Record<string, unknown> = provider === 'jira' && jira?.instance && (direct || jira.method === 'acli')
     ? await readProjectJira(root, jira, id, args[2] === 'mcp-unavailable' ? args[2] : undefined) : await readInput()
   const story = remoteStory(provider, raw)
+  if (!isRecord(raw.fields)) throw new Error('La integración devolvió una historia sin campos. Revisá la respuesta de lectura antes de continuar.')
   if (story.id !== id) throw new Error('La clave recibida difiere de la solicitada.')
   const url = story.url && URL.canParse(story.url) ? new URL(story.url) : undefined
   const fields = isRecord(raw.fields) ? raw.fields : {}
@@ -323,5 +410,5 @@ export async function startStory(root: string, args: string[]) {
   const original = storyFields(provider, raw)
   const discovery = await auditDiscovery(root, digest(JSON.stringify(identity)))
   const snapshot = await saveSnapshot(root, identity, story, original, raw.rev ?? fields.updated ?? fields['System.ChangedDate'])
-  return { ...snapshot, discovery }
+  return { ...snapshot, discovery, rulesReminders: await pendingRules(root, snapshot.key) }
 }

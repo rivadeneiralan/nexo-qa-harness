@@ -11,7 +11,7 @@ const assets = {
   '/wizard.css': ['../resources/wizard/wizard.css', 'text/css'],
   '/wizard.js': ['../resources/wizard/wizard.js', 'text/javascript'],
   '/checks.js': ['../resources/wizard/checks.js', 'text/javascript'],
-  '/logo.jpg': ['../NEXO logo localhost.jpg', 'image/jpeg']
+  '/logo.png': ['../NEXO logo localhost.png', 'image/png']
 } as const
 
 interface Prompt {
@@ -63,7 +63,7 @@ export async function localSession(command: 'init' | 'setup', timeout = 20000, s
     if (req.method === 'GET' && Object.hasOwn(assets, path)) {
       const [file, type] = assets[path as keyof typeof assets]
       const content = await readFile(new URL(file, import.meta.url))
-      res.writeHead(200, { 'Content-Type': type === 'image/jpeg' ? type : type + '; charset=utf-8' })
+      res.writeHead(200, { 'Content-Type': type === 'image/png' ? type : type + '; charset=utf-8' })
       res.end(content)
       return
     }

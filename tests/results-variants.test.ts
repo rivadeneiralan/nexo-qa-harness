@@ -31,8 +31,9 @@ test('todo FAIL, denegación y todo PASS conservan las ejecuciones del runner en
       await validation(root, key, 'import', { ...input, cases: read() })
       const report = await auditReport(root, key)
       const status = price === 12 ? 'PASS' : 'FAIL'
-      expect(report).toContain('| api | ' + status + ' |')
-      expect(report).toContain('| web | ' + status + ' |')
+      expect(report).toContain(price === 12 ? '(2 PASS, 0 FAIL)' : '(0 PASS, 2 FAIL)')
+      for (const id of ['api', 'web']) expect(report).toContain('| ' + id + ' | ' + status + ' | 12 | ' + price + ' | fixture |')
+      expect(report).toContain('No se registraron hallazgos.')
       expect(report.includes('borrador')).toBe(price !== 12)
     }
     expect((await validation(root, key)).cases?.[0].attempts).toHaveLength(4)

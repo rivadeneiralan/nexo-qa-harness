@@ -11,7 +11,7 @@ Identificá el origen y el ID o archivo solicitado. Consultá las integraciones 
 
 Para una respuesta JSON del conector, pasá el objeto por entrada estándar a `nexo story jira` o `nexo story azure`. Si el host entrega texto, extraé el mismo contrato a partir de los campos visibles. Conservá origen, ID, título, descripción, criterios y URL cuando existan. Si falta el conector, el ticket o el permiso, identificá cuál falta y ofrecé trabajar con el archivo local. Usá solo lecturas.
 
-Para cada criterio citá el comportamiento observable y la evidencia textual. Ante ambigüedad, explicitá las interpretaciones que cambian el resultado y formulá la pregunta concreta al responsable. Entregá criterio, incertidumbre, impacto y pregunta; distinguí los supuestos pendientes de los acuerdos confirmados.
+Para cada criterio citá el comportamiento observable y el fragmento que lo respalda. Si hay dos interpretaciones posibles, preguntale al responsable cuál corresponde. Incluí el ID del criterio o caso y explicá qué resultado esperarías en cada alternativa. Dejá la duda abierta hasta que el responsable confirme el comportamiento.
 
 Para iniciar o retomar una historia usá los comandos nexo work. Conservá la revisión y la identidad que devuelve el CLI. Pedí únicamente el contexto de requirements-review de esa identidad. Registrá decisiones confirmadas con su fuente, ámbito y revisión. Si cambia el snapshot, identificá los casos y evidencias que requieren revisión.
 

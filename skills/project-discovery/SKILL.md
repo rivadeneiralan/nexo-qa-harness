@@ -3,6 +3,16 @@ name: project-discovery
 description: Relevar el proyecto al adoptar un framework o preparar contexto de QA funcional.
 ---
 
+## Verificación inicial de una auditoría
+
+Antes de leer la historia, comprobá que `.nexo/config.yaml` exista y sea válido; identificá memory.project y solo el origen solicitado/configurado (Markdown local, Jira con su sitio y método, o Azure con organización y proyecto). Verificá que nexo-engram esté autorizado en el host y que mem_current_project coincida con memory.project. Si la configuración falta o es inválida, orientá con nexo init o nexo setup; si falta la memoria, usá nexo memory enable con las confirmaciones existentes. No repitas estas comprobaciones si ya están verificadas para esta auditoría.
+
+Para Markdown y ACLI, work start valida los requisitos y realiza la lectura: no hagas una consulta previa duplicada. Si falta una sesión válida de ACLI y el método está autorizado, reutilizá nexo jira login en terminal interactiva; para la alternativa configurada usá mcp-unavailable únicamente ante indisponibilidad técnica real de MCP. Para Jira MCP y Azure comprobá que la herramienta oficial esté disponible, el sitio/organización/proyecto coincida y el consentimiento esté autorizado; la lectura real de la clave es la comprobación de acceso. Si falta autenticación, guiá al QA al mecanismo OAuth autorizado o al login existente. No leas secretos ni pidas valores en el chat.
+
+Si falla la recuperación, distinguí requisito faltante, falla técnica (conexión, timeout, servicio), autenticación, denegación de permisos y 404 (historia inexistente o no visible). Un 404, una denegación o falta de consentimiento no autorizan otro transporte, cuenta o sitio. Si hace falta un diagnóstico adicional, aprovechá las comprobaciones de nexo doctor --json pertinentes al bloqueo; no lo ejecutes rutinariamente. Pedí solo la decisión o acceso faltante, conservá el motivo y la clave, y retomá la misma historia. Sin historia no confirmes discovery ni inventes criterios. Si ya existe un registro de esa historia, conservá el bloqueo en su avance; si no, mantenelo en la conversación hasta obtener la fuente.
+
+## Relevamiento con la historia disponible
+
 Leé el modo en `.nexo/config.yaml` y el contexto existente en `.nexo/context/`. Si trabajás con QA funcional, identificá alcance funcional, fuentes y actores disponibles. Si integraste un framework existente o utilizaste una plantilla de automatización, contrastá los indicios detectados con manifests, configuración, pruebas y CI. Rastreá comandos, fixtures, datos y reportes hasta sus definiciones.
 
 Entregá una tabla con hecho, ubicación y evidencia. Separá las incógnitas y formulá las preguntas que condicionen el trabajo. En la primera auditoría completá el contexto en esta sesión. Conservá notas y correcciones del equipo. En revisiones posteriores editá solo los párrafos afectados. Pedí confirmación si hay contradicciones sobre alcance, rama, acceso o decisiones funcionales. Registrá fuentes pertinentes fuera del inventario mediante nexo capabilities track RUTA o nexo capabilities repo ID track RUTA. Consultá únicamente componentes seleccionados que esta historia necesite.

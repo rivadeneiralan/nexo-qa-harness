@@ -24,7 +24,9 @@ test.each(['codex', 'claude'] as const)('describe cuándo delegar en %s', async 
     expect(body).toContain('Impacto fuera de este repo')
     expect(body).toContain('todos los hallazgos')
     const description = descriptionOf(body, host)
-    expect(description).toBe(activity.name + (activity.delegation ? '. Considerá delegar cuando ' + activity.delegation.trigger : ''))
+    const activation = host === 'codex' ? 'Solicitá este subagente cuando ' : 'Usá este subagente proactivamente cuando '
+    expect(description).toBe(activity.name + (activity.delegation ? '. ' + activation + activity.delegation.trigger : ''))
+    expect(body).toContain('No controles el navegador')
   }
 })
 
@@ -53,6 +55,15 @@ test('genera perfiles independientes y actualiza solo recursos gestionados', asy
     const hashes = Object.fromEntries([...files].map(([p, data]) => [p, digest(data)]))
     hashes[agent] = digest('anterior')
     files.set(agent, 'anterior')
+    const oldResources = config.assistants.flatMap(host => [
+      '.nexo/hosts/' + host + '.md',
+      '.' + host + '/agents/nexo-finding-review.' + (host === 'claude' ? 'md' : 'toml'),
+      (host === 'codex' ? '.agents' : '.claude') + '/skills/functional-validation/SKILL.md'
+    ])
+    for (const path of oldResources) {
+      files.set(path, 'recurso anterior')
+      hashes[path] = digest('recurso anterior')
+    }
     files.set('.nexo/managed.json', manifest(hashes))
     files.set('.nexo/config.yaml', JSON.stringify(config))
     await applyPlan(root, files)
@@ -68,6 +79,10 @@ test('genera perfiles independientes y actualiza solo recursos gestionados', asy
     const plan = await inspectResources(root, config)
     expect(plan.conflicts).toEqual([])
     await applyPlan(root, plan.files, plan.originals)
+    for (const path of oldResources) {
+      expect(plan.files.has(path)).toBe(true)
+      expect(await readFile(join(root, path), 'utf8')).not.toBe('recurso anterior')
+    }
     expect(await readFile(join(root, findingSkill), 'utf8')).toContain('dudoso')
     expect(JSON.parse(await delegation(['finding-review', story.key], root)).agent).toBe('nexo-finding-review')
     expect(await readFile(join(root, agent), 'utf8')).toContain('model_reasoning_effort')
@@ -79,7 +94,9 @@ test('genera perfiles independientes y actualiza solo recursos gestionados', asy
       await applyPlan(root, update.files, update.originals)
       for (const host of config.assistants) {
         const path = '.' + host + '/agents/nexo-finding-review.' + (host === 'claude' ? 'md' : 'toml')
-        expect(descriptionOf(await readFile(join(root, path), 'utf8'), host).includes('Considerá delegar')).toBe(delegation === 'auto')
+        const description = descriptionOf(await readFile(join(root, path), 'utf8'), host)
+        const activity = policy.activities.find(a => a.id === 'finding-review')!
+        expect(description === activity.name).toBe(delegation === 'off')
       }
       for (const host of config.assistants)
         expect((await readFile(join(root, '.nexo/hosts', host + '.md'), 'utf8')).includes('## Delegación automática')).toBe(delegation === 'auto')

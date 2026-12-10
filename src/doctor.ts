@@ -59,8 +59,8 @@ async function inventoryCheck(root: string): Promise<Check> {
 
 async function registration(root: string, config: ProjectConfig, version?: string): Promise<Check> {
   const id = 'memory.registration'
-  const action = 'Revisá los registros con nexo memory enable.'
-  if (!config.memory) return { id, status: 'block', message: 'Falta la memoria obligatoria.', action }
+  const action = 'Ejecutá nexo memory enable para configurar la conexión de este proyecto.'
+  if (!config.memory) return { id, status: 'block', message: 'Falta configurar Engram para consultar y guardar las reglas de este proyecto.', action }
   if (!version) return unchecked(id, 'Registro local pendiente de verificar con Engram disponible.')
   try {
     const plan = await memoryPlan(root, config.assistants, config.memory, false, version)

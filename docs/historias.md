@@ -100,7 +100,9 @@ nexo work start local historia.md
 
 Dentro del proyecto inicializado, abrí Codex o Claude Code y pedile **«Auditar QA-123»**. Confirmá las dudas que afecten al esperado y revisá el plan preliminar. El asistente actualiza las referencias remotas autorizadas mediante fetch, contrasta las capas y ajusta la matriz con los riesgos que encuentre. Los resultados de ejecución incluyen ambiente y evidencia. Podés pausar y retomar por clave, elegir casos para automatizar (también los que fallaron) o continuar en Chrome con los casos de frontend. Si la sesión carece de navegador nativo, el asistente te ofrece el runner visible del proyecto. Si querés reportar un defecto, revisá el texto y el vínculo antes de autorizar su envío.
 
-Con `delegation: auto`, el coordinador puede preparar una tanda de repos con cambios y contrastar consumidores cuando sus contratos indiquen riesgo de regresión. Para contrastar un hallazgo con `finding-review`, le pasa el ID del caso, el criterio, el detalle propuesto y la evidencia original. El revisor devuelve `confirma`, `refuta` o `dudoso` con referencias. El coordinador maneja la sesión y las autorizaciones, decide PASS/FAIL/descartado y registra los resultados. Podés elegir `off` en la sección **Delegación automática** de `nexo setup`.
+Antes de leer la historia, el asistente comprueba la configuración, la memoria Engram y el origen elegido. Si falta acceso o una configuración indispensable, te guía para resolverla y retoma la misma clave. No hace un relevamiento completo ni pide conexiones de prueba antes de conocer la historia. Una historia no visible o un permiso denegado no implican cambiar de cuenta o integración.
+
+Con `delegation: auto`, cuando corresponde un trigger del catálogo, el coordinador solicita al host el agente nativo especializado. Preparar un paquete con `nexo delegate` no es ejecutarlo. Para contrastar un hallazgo con `finding-review`, le pasa el ID del caso, el criterio, el detalle propuesto y la evidencia original. El revisor devuelve `confirma`, `refuta` o `dudoso` con referencias. El coordinador contrasta y registra los resultados, conserva Chrome visible y todas las autorizaciones y decide PASS/FAIL/descartado. Si el agente no está disponible, sigue en la sesión principal e informa el motivo; no afirma una revisión independiente. Podés elegir `off` en la sección **Delegación automática** de `nexo setup`. El reporte distingue las delegaciones efectivamente registradas.
 
 También podés pedir una sola actividad.
 
@@ -128,6 +130,12 @@ En QA funcional podés terminar con los resultados. Si tenés un framework, eleg
 ## Retomar una historia
 
 Las historias, aclaraciones, casos y resultados se guardan localmente en `.nexo/stories/`. No necesitás mantener el mismo chat abierto.
+
+Al cerrar una auditoría, Nexo te sugiere revisar sus reglas funcionales aunque todos los casos pasen o se descarte el último hallazgo. Si dejaste esa revisión pendiente, al iniciar otra auditoría del mismo proyecto te muestra el prompt para retomarla, sin frenar el trabajo actual:
+
+> Nexo, lista las reglas funcionales de QA-123 para revisar cuales debemos incorporar, actualizar o retirar de Engram.
+
+Las propuestas requieren tu aprobación explícita. La revisión queda confirmada solo después de guardar todos los cambios aprobados o cuando confirmás que no hay cambios que hacer. Las auditorías históricas sin el indicador no generan recordatorios retroactivos.
 
 > Retomá la historia QA-123 y mostrame qué quedó pendiente de validar.
 
