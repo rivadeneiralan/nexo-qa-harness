@@ -50,7 +50,7 @@ test('las dos entradas de ayuda comparten el logo; la versión permanece procesa
     const prompts = await import('@clack/prompts')
     const prompt = vi.spyOn(prompts, 'select').mockResolvedValueOnce(prompts.CANCEL_SYMBOL)
     try {
-      await expect(run(['init'])).rejects.toThrow('cancelada')
+      await expect(run(['init', '--headless'])).rejects.toThrow('cancelada')
       expect(log.mock.calls[0]).toEqual([ascii])
     } finally { prompt.mockRestore(); log.mockRestore() }
   } finally {

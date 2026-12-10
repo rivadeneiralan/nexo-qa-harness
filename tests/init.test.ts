@@ -1,7 +1,7 @@
 vi.mock('../src/memory', async importOriginal => ({ ...await importOriginal<typeof import('../src/memory')>(), prepareEngram: async () => '3.7.2', prepareWizard: async () => ({ version: '3.7.2', availableHosts: ['codex', 'claude'] }) }))
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { execFileSync } from 'node:child_process'
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises'
+import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { pathToFileURL } from 'node:url'
@@ -30,7 +30,7 @@ function chooseSeed() {
 }
 
 beforeEach(async () => {
-  temp = await mkdtemp(join(tmpdir(), 'nexo-test-'))
+  temp = await realpath(await mkdtemp(join(tmpdir(), 'nexo-test-')))
   repo = join(temp, 'nexo-qa-seeds')
   root = join(temp, 'project')
   vi.stubEnv(process.platform === 'win32' ? 'APPDATA' : 'XDG_CONFIG_HOME', temp)
