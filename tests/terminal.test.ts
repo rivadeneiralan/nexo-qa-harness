@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, readFile, rm, writeFile, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -19,7 +19,7 @@ function initProduct(repo: string) {
 }
 
 test('terminal real con Git local, configuración compartida y tres modos', async () => {
-  const temp = await mkdtemp(join(tmpdir(), 'nexo-terminal-'))
+  const temp = await realpath(await mkdtemp(join(tmpdir(), 'nexo-terminal-')))
   const repo = join(temp, 'producto-equipo')
   const user = join(temp, 'user')
   try {
@@ -102,7 +102,7 @@ test('terminal real con Git local, configuración compartida y tres modos', asyn
 }, 40000)
 
 test('onboarding y validación funcional con dos componentes y una revisión reproducible', async () => {
-  const temp = await mkdtemp(join(tmpdir(), 'nexo-piloto-'))
+  const temp = await realpath(await mkdtemp(join(tmpdir(), 'nexo-piloto-')))
   const root = join(temp, 'qa'), products = join(temp, 'producto'), profile = join(temp, 'perfil')
   const api = join(products, 'back', 'servicios', 'api'), web = join(products, 'front', 'web')
   try {

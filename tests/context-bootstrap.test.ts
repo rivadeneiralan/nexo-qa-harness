@@ -42,6 +42,7 @@ test('respeta el cargador PostgreSQL, el índice Git y los secretos en un archiv
   const secret = 'solo-para-la-fixture'
   await write('.env.qa', '# QA\r\nPGPASSWORD=' + secret + '\r\nPGUSER=')
   const requiredVariables = ['PGUSER', 'PGDATABASE', 'PGPASSWORD']
+  for (const variable of requiredVariables) vi.stubEnv(variable, undefined)
   for (let attempt = 0; attempt < 2; attempt++)
     await expect(prepareVariables(root, { requiredVariables })).rejects.toThrow('PGUSER, PGDATABASE en .env.qa')
   expect(await read('.env.qa')).toBe('# QA\r\nPGPASSWORD=' + secret + '\r\nPGUSER=\r\nPGDATABASE=\r\n')

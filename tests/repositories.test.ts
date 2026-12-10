@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, rm, writeFile, realpath } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
 import { expect, test, vi } from 'vitest'
@@ -9,7 +9,7 @@ import { branchRef, discoverRepos, readRepos, repoReport } from '../src/repos'
 import { writePrivate } from '../src/private'
 vi.mock('@clack/prompts', { spy: true })
 test('no pierde clones bajo un marcador Git vacío o inválido, incluso en la raíz', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'nexo-repos-invalid-'))
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'nexo-repos-invalid-')))
   const wrapper = join(root, 'back')
   const broken = join(root, 'front')
   const warning = vi.spyOn(console, 'log').mockImplementation(() => {})
@@ -30,7 +30,7 @@ test('no pierde clones bajo un marcador Git vacío o inválido, incluso en la ra
 })
 
 test('selecciona clones, deduplica rutas y conserva la rama y los archivos', async () => {
-  const root = await mkdtemp(join(tmpdir(), 'nexo-repos-'))
+  const root = await realpath(await mkdtemp(join(tmpdir(), 'nexo-repos-')))
   const products = join(root, 'producto')
   const git = (cwd: string, ...args: string[]) => execFileSync('git', ['-c', 'user.name=QA', '-c', 'user.email=qa@example.invalid', ...args], { cwd, encoding: 'utf8' }).trim()
   try {
