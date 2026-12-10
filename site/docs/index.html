@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Documentación · Nexo QA Harness</title>
+  <meta name="description" content="Guía de Nexo QA Harness: instalación, configuración, auditorías, asistentes, memoria, plantillas y herramientas de QA.">
+  <meta name="theme-color" content="#171f26">
+  <link rel="icon" type="image/png" href="../assets/nexo-logo.png">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip" href="#documentacion">Saltar a la documentación</a>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="../index.html" aria-label="Nexo QA Harness, inicio">
+        <img src="../assets/nexo-logo.png" alt="Nexo" width="2064" height="512">
+        <span>QA Harness</span>
+      </a>
+      <nav aria-label="Navegación principal">
+        <a href="../index.html">Inicio</a>
+        <a href="#documentacion" aria-current="page">Docs</a>
+        <a href="https://github.com/rivadeneiralan/nexo-qa-harness">GitHub ↗</a>
+        <a class="npm-link" href="https://www.npmjs.com/package/nexo-qa-harness">npm ↗</a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap docs-layout" id="documentacion">
+    <div class="doc-header">
+      <p class="doc-label">Nexo QA Harness · <span class="release-stage">Beta</span></p>
+      <h1>Documentación</h1>
+      <p>Consultá cómo configurar Nexo, trabajar una historia y utilizar sus capacidades. La guía resume la documentación del proyecto y enlaza al código y las guías completas en GitHub.</p>
+    </div>
+    <aside class="docs-sidebar">
+      <p class="docs-toc-title" id="indice">En esta página</p>
+      <nav class="docs-nav" aria-labelledby="indice">
+        <a href="#inicio">Instalación</a>
+        <a href="#proyectos">Proyectos y repositorios</a>
+        <a href="#integraciones">Integraciones</a>
+        <a href="#auditoria">Auditoría funcional</a>
+        <a href="#asistentes">Asistentes y subagentes</a>
+        <a href="#memoria">Memoria de conocimiento</a>
+        <a href="#plantillas">Plantillas</a>
+        <a href="#utilidades">Utilidades</a>
+        <a href="#mantenimiento">Estado y mantenimiento</a>
+        <a href="#colaboracion">Beta y colaboración</a>
+      </nav>
+    </aside>
+    <article class="doc-content">
+      <section class="doc-section" id="inicio">
+        <h2>Instalación y primeros pasos</h2>
+        <p>Necesitás una versión compatible de Node.js (20.19+ en la rama 20, 22.12+ en la rama 22 o 24+), npm y una sesión de Codex o Claude Code. Nexo requiere Engram 3.7.2 para guardar y recuperar conocimiento local. El configurador comprueba los requisitos y te guía si falta Engram. Git es necesario si vas a consultar repositorios del producto.</p>
+        <pre class="doc-code"><code>npm install -g nexo-qa-harness@beta
+nexo --version
+nexo init</code></pre>
+        <p>En un entorno de escritorio se abre el configurador en el navegador. Si preferís la terminal o no tenés escritorio, usá <code>nexo init --headless</code>. Elegí el asistente, el modo de trabajo, las integraciones y los repositorios que necesitás.</p>
+        <p>Al finalizar, entrá a la carpeta indicada, ejecutá <code>nexo doctor</code> y abrí <code>codex</code> o <code>claude</code>. Iniciá sesión con tu cuenta habitual y revisá las autorizaciones del proyecto antes de trabajar.</p>
+        <blockquote class="first-request">«Auditá QA-123»</blockquote>
+        <p class="doc-source"><a href="https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/README.md">README completo en GitHub ↗</a></p>
+      </section>
+
+      <section class="doc-section" id="proyectos">
+        <h2>Proyectos y repositorios</h2>
+        <h3>¿Cómo querés trabajar?</h3>
+        <table class="doc-table">
+          <thead><tr><th scope="col">Modo</th><th scope="col">Cuándo utilizarlo</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Utilizar una plantilla de automatización</th><td>Creá un proyecto con una de las plantillas incluidas en el paquete. Elegí la carpeta y seguí el README del framework para instalar sus dependencias.</td></tr>
+            <tr><th scope="row">Integrar un framework existente</th><td>Ejecutá <code>nexo init</code> en la raíz del proyecto. Nexo agrega sus recursos y releva las convenciones sin reemplazar tus pruebas.</td></tr>
+            <tr><th scope="row">Trabajar con QA funcional</th><td>Elegí o creá una carpeta de trabajo. Podés auditar, diseñar y validar historias sin inicializar Git ni instalar un framework.</td></tr>
+          </tbody>
+        </table>
+        <p>Si empezaste con QA funcional y más adelante incorporás automatización, podés volver a ejecutar <code>nexo init</code> para integrar el framework conservando tus notas.</p>
+        <h3>Discovery y etapas de validación</h3>
+        <p>Indicá uno o varios clones o las carpetas que los agrupan. Nexo indexa los repositorios y sus ramas, identifica las herramientas disponibles y, al auditar una historia, propone los componentes relevantes. Si falta un clon o una asociación no es clara, te consulta.</p>
+        <p>En la primera auditoría confirmá la referencia remota de validación inicial, una segunda etapa si corresponde y las excepciones por componente. Para avanzar de etapa, confirmá los commits desplegados. El análisis de una rama no demuestra que ese código esté desplegado.</p>
+        <pre class="doc-code"><code>nexo repos configure
+nexo repos
+nexo capabilities refresh
+nexo capabilities</code></pre>
+        <p>Nexo actualiza referencias mediante fetch autorizado, conservando la rama y los archivos de trabajo. Podés ajustar las raíces y el orden de validación desde <code>nexo setup</code>.</p>
+        <p class="doc-source"><a href="https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/docs/mantenimiento.md">Guía completa de proyectos y mantenimiento ↗</a></p>
+      </section>
+
+      <section class="doc-section" id="integraciones">
+        <h2>Integraciones de historias</h2>
+        <p>Elegí el origen de las historias en el configurador. Los accesos corresponden a tu cuenta y a los permisos de tu organización. Nexo no necesita una API key adicional de modelos, pero los conectores pueden requerir su propia autenticación.</p>
+        <h3>Jira Cloud</h3>
+        <p>En <code>nexo init</code> o <code>nexo jira configure</code>, ingresá la dirección del tablero o del sitio. Elegí MCP del asistente, ACLI o MCP con ACLI como alternativa cuando ambos métodos estén autorizados.</p>
+        <table class="doc-table">
+          <thead><tr><th scope="col">Método</th><th scope="col">Qué necesitás</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">MCP</th><td>Configurar el conector oficial de Atlassian y completar el consentimiento OAuth desde el asistente.</td></tr>
+            <tr><th scope="row">ACLI</th><td>La CLI oficial de Atlassian y una sesión válida para el sitio configurado. Si faltan credenciales, seguí el método autorizado por tu equipo.</td></tr>
+          </tbody>
+        </table>
+        <p>Si elegís MCP, configurá el conector desde tu terminal. Para Codex:</p>
+        <pre class="doc-code"><code>codex mcp add jira --url https://mcp.atlassian.com/v2/mcp
+codex mcp login jira</code></pre>
+        <p>Para Claude Code:</p>
+        <pre class="doc-code"><code>claude mcp add --transport http jira https://mcp.atlassian.com/v2/mcp</code></pre>
+        <p>Completá el consentimiento OAuth (en Claude Code, desde <code>/mcp</code>). Si utilizás ACLI, consultá el estado de su sesión con <code>acli jira auth status</code>.</p>
+        <pre class="doc-code"><code>nexo jira configure
+nexo doctor</code></pre>
+        <p>Cuando tu organización permite ACLI con API token y no hay una sesión válida, ejecutá <code>nexo jira login</code>. Nexo te guía para completar <code>JIRA_EMAIL</code> y <code>JIRA_API_TOKEN</code> en un archivo local protegido, sin pegar el token en el chat. El uso del perfil global de ACLI requiere confirmación.</p>
+        <p>La alternativa por ACLI está pensada para fallas técnicas de MCP cuando ambos métodos están autorizados. Si no tenés permiso para leer una historia, resolvé ese acceso con el responsable del proyecto.</p>
+        <h3>Azure DevOps</h3>
+        <p>Configurá la organización y el proyecto en <code>nexo init</code>. Utilizá el conector oficial de Azure DevOps compatible con tu asistente; los permisos de lectura de work items deben estar autorizados por tu organización.</p>
+        <p>El conector puede funcionar mediante el endpoint remoto <code>https://mcp.dev.azure.com/ORGANIZACION</code> o el servidor local <code>npx -y @azure-devops/mcp ORGANIZACION</code>. Consultá la <a href="https://github.com/microsoft/azure-devops-mcp/blob/main/docs/GETTINGSTARTED.md">guía oficial</a> para elegir la variante compatible con tu entorno.</p>
+        <h3>Markdown local</h3>
+        <p>Si querés probar Nexo sin Jira o Azure DevOps, guardá una historia en un archivo Markdown y pedile al asistente que la revise.</p>
+        <pre class="doc-code"><code># Buscar productos
+Como usuario, quiero buscar un producto por nombre.
+
+## Criterios de aceptación
+- Una búsqueda válida muestra productos coincidentes.
+- Si no hay coincidencias, se muestra un mensaje.</code></pre>
+        <p>También podés leer y registrar el archivo directamente:</p>
+        <pre class="doc-code"><code>nexo story local historia.md
+nexo work start local historia.md</code></pre>
+        <p class="doc-source"><a href="https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/docs/historias.md">Configuración completa de integraciones ↗</a></p>
+      </section>
+
+      <section class="doc-section" id="auditoria">
+        <h2>Auditoría y validación funcional</h2>
+        <p>Desde el proyecto configurado, pedile al asistente «Auditá QA-123». Antes de comenzar, Nexo comprueba la configuración, Engram y el origen de la historia. Si falta un requisito indispensable, te indica cómo resolverlo y podés retomar la misma clave.</p>
+        <ol>
+          <li>Leé la historia y confirmá los criterios que no sean claros. Acordá el plan y la matriz de pruebas.</li>
+          <li>Identificá los cambios y sus dependencias. Nexo también utiliza las claves de las subtareas para encontrar ramas y commits relacionados.</li>
+          <li>Contrastá los cambios con los criterios y las reglas funcionales vigentes. Ajustá la matriz según los riesgos encontrados.</li>
+          <li>Prepará los datos y ejecutá los casos acordados en el ambiente autorizado. Registrá esperado, observado y evidencia.</li>
+          <li>Revisá los resultados por criterio y la tabla de casos. Los hallazgos se separan por criticidad y tipo. Elegí qué revalidar, automatizar o reportar.</li>
+        </ol>
+        <div class="doc-note">
+          <strong>Un hallazgo de código no equivale a un FAIL.</strong>
+          <p>PASS y FAIL corresponden a resultados observados. Si un caso no pudo ejecutarse, queda pendiente o bloqueado con su motivo. Cuando falta confirmar un requisito, Nexo te consulta en lugar de asumir el esperado.</p>
+        </div>
+        <p>Podés continuar pruebas de frontend con Chrome visible, preparar un issue para tu aprobación o seleccionar casos para automatizar respetando tu framework. Al cerrar, Nexo propone revisar las reglas funcionales.</p>
+        <h3>Retomar y consultar resultados</h3>
+        <p>Para continuar desde otra sesión, abrí el asistente en la misma carpeta y pedile «Retomá QA-123 y mostrame qué quedó pendiente». Si cambió la historia, volvé a leerla: Nexo conserva las revisiones y no traslada automáticamente los resultados a nuevos criterios.</p>
+        <table class="doc-table">
+          <thead><tr><th scope="col">Comando</th><th scope="col">Uso</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>nexo work resume QA-123</code></th><td>Ver avances y cambios por repositorio.</td></tr>
+            <tr><th scope="row"><code>nexo work progress QA-123 --open</code></th><td>Consultar avances abiertos de la revisión vigente.</td></tr>
+            <tr><th scope="row"><code>nexo audit QA-123</code></th><td>Consultar repositorios y ramas candidatas.</td></tr>
+            <tr><th scope="row"><code>nexo audit QA-123 summary</code></th><td>Consultar el reporte de auditoría completo.</td></tr>
+            <tr><th scope="row"><code>nexo validate QA-123 --latest</code></th><td>Ver el último resultado registrado de cada caso vigente.</td></tr>
+            <tr><th scope="row"><code>nexo schema</code></th><td>Consultar los contratos de entrada y ejemplos para las acciones de registro.</td></tr>
+          </tbody>
+        </table>
+        <p class="doc-source"><a href="https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/docs/historias.md">Guía completa de historias, validación y comandos ↗</a></p>
+      </section>
+
+      <section class="doc-section" id="asistentes">
+        <h2>Asistentes y subagentes</h2>
+        <p>Nexo instala sus procedimientos en el proyecto y utiliza las capacidades nativas de Codex o Claude Code con tu sesión autenticada, sin incorporar un motor propio de LLM.</p>
+        <h3>Delegación de tareas</h3>
+        <p>Con la delegación automática habilitada, el coordinador puede repartir el análisis de repositorios o contratos y solicitar una revisión independiente de un hallazgo cuando el riesgo o la incertidumbre lo justifiquen.</p>
+        <ul>
+          <li>Nexo prepara el contexto pertinente de cada actividad y recomienda un modelo y esfuerzo.</li>
+          <li>El asistente puede ejecutar hasta tres subagentes en paralelo cuando su entorno lo permite.</li>
+          <li>El coordinador contrasta las conclusiones, consolida los resultados y conserva las autorizaciones. Las pruebas que requieren Chrome visible continúan en la sesión principal.</li>
+          <li>Si no hay subagentes disponibles, se continúa en la sesión principal y se informa la limitación. Un encargo preparado no demuestra que un subagente se haya ejecutado.</li>
+        </ul>
+        <pre class="doc-code"><code>nexo activities
+nexo activities automation-review
+nexo setup</code></pre>
+        <p>En <code>nexo setup</code> podés elegir la política de delegación automática. Los modelos disponibles, el esfuerzo y los permisos efectivos dependen de tu asistente. Las recomendaciones son provisionales.</p>
+        <p>El comando <code>nexo delegate functional-audit QA-123 --repo ID</code> prepara el contexto de un encargo de análisis por repositorio, pero no ejecuta al subagente. El asistente debe realizar la delegación con sus capacidades nativas.</p>
+        <h3>Preferencias del equipo</h3>
+        <p>Si tenés comandos propios para ejecutar pruebas, podés registrarlos en <code>.nexo/hosts/local.md</code>. Tanto Codex como Claude Code consultan ese archivo. Guardá las preferencias operativas, no credenciales.</p>
+        <p class="doc-source"><a href="https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/docs/asistentes.md">Guía completa de asistentes y agentes ↗</a></p>
+      </section>
+
+      <section class="doc-section" id="memoria">
+        <h2>Memoria de conocimiento</h2>
+        <p>Engram es obligatorio en los tres modos de Nexo. Conserva las reglas de negocio y decisiones aprobadas en el ámbito del proyecto. El estado de las historias, las matrices y los resultados permanece en Nexo; no se copian todas las conversaciones a Engram.</p>
+        <ol>
+          <li>Nexo recupera las reglas relacionadas con la historia que estás auditando.</li>
+          <li>Al finalizar, propone incorporar, actualizar o retirar reglas con su fuente, alcance y justificación.</li>
+          <li>El QA revisa cada propuesta y aprueba, corrige, rechaza o deja pendiente el cambio.</li>
+          <li>Las reglas aprobadas se recuperan en auditorías posteriores. Si dejaste la revisión pendiente, Nexo te recuerda retomarla.</li>
+        </ol>
+        <div class="doc-note">
+          <strong>Ejemplo ilustrativo</strong>
+          <p>Una historia confirma que no puede haber dos productos con el mismo identificador. Si otra historia permite editar productos sin mencionar esa condición, Nexo puede recuperar la regla y proponer una prueba de regresión. El código nuevo no modifica por sí solo la regla aprobada.</p>
+        </div>
+        <h3>Conexión y consultas</h3>
+        <p>Autorizá el conector local de Engram en tu asistente cuando corresponda. Comprobá con <code>mem_current_project</code> que el proyecto de memoria coincida con <code>memory.project</code> en <code>.nexo/config.yaml</code>. Si necesitás reparar la conexión, usá <code>nexo memory enable</code>; para consultar conocimiento, <code>nexo learning recall TEMA</code>.</p>
+        <h3>Posible evolución: memoria compartida</h3>
+        <p>Hoy la memoria es local por proyecto y la sincronización automática está desactivada. Una memoria compartida entre QAs y su uso desde CI/CD son una visión futura, sujeta a autorización del equipo. El QA conservaría el control de las reglas.</p>
+        <p class="doc-source"><a href="https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/docs/asistentes.md#memoria-local-con-engram">Memoria local con Engram</a> · <a href="https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/docs/memoria-compartida.md">Visión de memoria compartida ↗</a></p>
+      </section>
+
+      <section class="doc-section" id="plantillas">
+        <h2>Plantillas de automatización</h2>
+        <p>Las plantillas vienen dentro del paquete npm. Incluyen una estructura de proyecto, ejemplos verificables, convenciones de pruebas y su documentación. Después de crearlas, el equipo mantiene su propia copia.</p>
+        <h3>Backend QA · Python / Pytest</h3>
+        <p>Pruebas de APIs y microservicios con Requests, objetos de API, fixtures, datos aislados y limpieza. Incluye utilidades opcionales para una sesión AWS autorizada, DynamoDB, S3 y metadata de API Gateway.</p>
+        <p class="doc-source"><a href="https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/examples/nexo-qa-seeds/pytest/README.md">README de Backend QA ↗</a></p>
+        <h3>Full Stack QA · TypeScript / Playwright</h3>
+        <p>Permite trabajar sobre API, BFF y frontend, juntos o por separado. Incluye fixtures, datos y teardown, aserciones, contratos OpenAPI, reportes y utilidades opcionales para persistencia y servicios AWS.</p>
+        <p class="doc-source"><a href="https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/examples/nexo-qa-seeds/playwright/README.md">README de Full Stack QA ↗</a></p>
+        <h3>Mobile QA · TypeScript / WebdriverIO / Appium</h3>
+        <p>Configuración y ejemplos de pruebas móviles para Android e iOS según la plataforma. Requiere Node 24 y preparar los drivers y dispositivos o emuladores compatibles.</p>
+        <p class="doc-source"><a href="https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/examples/nexo-qa-seeds/mobile/README.md">README de Mobile QA ↗</a></p>
+      </section>
+
+      <section class="doc-section" id="utilidades">
+        <h2>Utilidades complementarias</h2>
+        <p>Nexo prioriza los fixtures, clientes, herramientas y frameworks que ya tenés. Consultá qué capacidades detectó y habilitá una utilidad solo si la necesitás.</p>
+        <pre class="doc-code"><code>nexo capabilities refresh
+nexo utilities
+nexo utilities for matrix</code></pre>
+        <table class="doc-table">
+          <thead><tr><th scope="col">Utilidad</th><th scope="col">Para qué sirve</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">PICT</th><td>Generar combinaciones de parámetros y restricciones confirmadas para matrices de prueba (pairwise), sin definir resultados esperados.</td></tr>
+            <tr><th scope="row">Faker.js</th><td>Generar datos sintéticos reproducibles mediante una semilla.</td></tr>
+            <tr><th scope="row">Playwright CLI / MCP</th><td>Validar casos web en un navegador autorizado cuando no tenés una capacidad equivalente. También podés usar el runner de tu proyecto en modo visible.</td></tr>
+            <tr><th scope="row">Mobile MCP</th><td>Validar escenarios en dispositivos o emuladores autorizados cuando falta esa capacidad. Requiere preparar el entorno móvil.</td></tr>
+          </tbody>
+        </table>
+        <h3>Ejemplos de uso</h3>
+        <p>Con PICT instalado y disponible, generá combinaciones a partir de un modelo de parámetros y restricciones:</p>
+        <pre class="doc-code"><code>nexo utilities enable pict
+nexo utilities matrix modelo.txt</code></pre>
+        <p>Con Faker.js disponible desde el proyecto, el siguiente ejemplo genera tres registros usando una semilla reproducible:</p>
+        <pre class="doc-code"><code>nexo utilities enable faker
+nexo utilities data 42 3</code></pre>
+        <p>Para web o mobile, consultá <code>nexo utilities for web</code> y <code>nexo utilities for mobile</code>. Las dependencias y los conectores se instalan o autorizan por separado; Nexo no instala SDKs ni inicia emuladores automáticamente.</p>
+        <p class="doc-source"><a href="https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/docs/utilidades.md">Configuración y ejemplos de utilidades ↗</a></p>
+      </section>
+
+      <section class="doc-section" id="mantenimiento">
+        <h2>Estado del proyecto y mantenimiento</h2>
+        <h3>Dónde se guarda la información</h3>
+        <table class="doc-table">
+          <thead><tr><th scope="col">Ubicación</th><th scope="col">Contenido</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>.nexo/config.yaml</code></th><td>Modo, asistentes, integraciones y configuración del proyecto.</td></tr>
+            <tr><th scope="row"><code>.nexo/context/</code></th><td>Convenciones, herramientas y contexto relevado.</td></tr>
+            <tr><th scope="row"><code>.nexo/local/</code></th><td>Rutas y preferencias locales o privadas.</td></tr>
+            <tr><th scope="row"><code>.nexo/stories/</code></th><td>Historias, revisiones, matrices, avances y resultados.</td></tr>
+            <tr><th scope="row"><code>.nexo/managed.json</code></th><td>Inventario de recursos gestionados por Nexo.</td></tr>
+          </tbody>
+        </table>
+        <p>Conservá la carpeta de trabajo para poder retomar una historia; las reglas aprobadas quedan en Engram. Revisá las exclusiones de Git y compartí solo el contexto autorizado, manteniendo locales las configuraciones privadas, credenciales y evidencias sensibles.</p>
+        <h3>Diagnóstico y actualización</h3>
+        <table class="doc-table">
+          <thead><tr><th scope="col">Comando</th><th scope="col">Uso</th></tr></thead>
+          <tbody>
+            <tr><th scope="row"><code>nexo doctor</code></th><td>Revisar dependencias, configuración y requisitos. Agregá <code>--json</code> para obtener un diagnóstico estructurado o <code>--verbose</code> para más detalle.</td></tr>
+            <tr><th scope="row"><code>nexo setup</code></th><td>Modificar las secciones de configuración. Revisá el plan antes de guardarlo.</td></tr>
+            <tr><th scope="row"><code>nexo update</code></th><td>Actualizar los recursos gestionados en el proyecto; los conflictos se informan antes de sobrescribir ediciones.</td></tr>
+          </tbody>
+        </table>
+        <pre class="doc-code"><code>npm install -g nexo-qa-harness@beta
+nexo update</code></pre>
+        <p>Ejecutá <code>nexo update</code> desde cada proyecto configurado después de actualizar el paquete. Tu framework, pruebas y configuración local se conservan.</p>
+        <p class="doc-source"><a href="https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/docs/mantenimiento.md">Guía completa de mantenimiento ↗</a></p>
+      </section>
+
+      <section class="doc-section" id="colaboracion">
+        <h2>Beta y colaboración</h2>
+        <p>Nexo está en beta. Si lo probás y encontrás errores o tenés ideas para mejorar una actividad, una plantilla o la documentación, podés colaborar.</p>
+        <p><a href="https://github.com/rivadeneiralan/nexo-qa-harness">GitHub de Nexo ↗</a> · <a href="https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/CONTRIBUTING.md">Cómo contribuir</a> · <a href="https://www.npmjs.com/package/nexo-qa-harness">Paquete npm ↗</a></p>
+        <h3>Desarrollo y pruebas</h3>
+        <p>El desarrollo se realiza en <code>develop</code> y las publicaciones se preparan desde <code>main</code>. Si tenés acceso al código fuente, instalá las dependencias y verificá los cambios:</p>
+        <pre class="doc-code"><code>npm ci
+npm run typecheck
+npm run build
+npm test</code></pre>
+        <p>Para comprobar la distribución, generá el paquete con <code>npm pack</code> y probalo en una carpeta limpia. Las pruebas locales normales no necesitan credenciales reales ni consumo de IA.</p>
+      </section>
+    </article>
+  </main>
+  <footer class="footer wrap">
+    <span><strong>Nexo QA Harness.</strong> Desarrollado por Alan Rivadeneira · MIT</span>
+    <span><a href="../index.html">Inicio</a> · <a href="https://github.com/rivadeneiralan/nexo-qa-harness">GitHub</a> · <a href="https://www.npmjs.com/package/nexo-qa-harness">npm ↗</a></span>
+  </footer>
+</body>
+</html>

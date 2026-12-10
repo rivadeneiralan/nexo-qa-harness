@@ -13,7 +13,7 @@
 
 Nexo registra el ID de la plantilla y la versión instalada de Nexo en `.nexo/config.yaml`. Instalá las dependencias del framework según su README. El equipo mantiene la copia desde ese momento.
 
-[Backend QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/pytest/README.md) · [Full Stack QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/playwright/README.md) · [Mobile QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/mobile/README.md)
+[Backend QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/examples/nexo-qa-seeds/pytest/README.md) · [Full Stack QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/examples/nexo-qa-seeds/playwright/README.md) · [Mobile QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/examples/nexo-qa-seeds/mobile/README.md)
 
 ## Integrar un proyecto existente
 
@@ -45,11 +45,11 @@ Durante el wizard, podés indicar un clon o una carpeta que agrupe varios. Por e
 
 | Desde dónde ejecutás Nexo | Ejemplo de carpeta |
 |---|---|
-| PowerShell en Windows | `C:/Users/Alan/Desktop/repositorios` |
-| PowerShell con clones en Ubuntu | `\\wsl.localhost\Ubuntu\home\alan\repositorios` |
-| Terminal dentro de Ubuntu | `/home/alan/repositorios` |
+| PowerShell en Windows | `C:/Users/usuario/Desktop/repositorios` |
+| PowerShell con clones en Ubuntu | `\\wsl.localhost\Ubuntu\home\usuario\repositorios` |
+| Terminal dentro de Ubuntu | `/home/usuario/repositorios` |
 
-En Windows, usá `wsl -l -q` para consultar el nombre de tu distribución y abrí la ruta en el Explorador para comprobar el acceso. Nexo usa el Git de esa distribución para consultar sus clones. También podés ejecutar Nexo desde Ubuntu con Node y Git instalados allí. Si tus clones están en `/home/alan/repositorios`, indicá esa carpeta completa.
+En Windows, usá `wsl -l -q` para consultar el nombre de tu distribución y abrí la ruta en el Explorador para comprobar el acceso. Nexo usa el Git de esa distribución para consultar sus clones. También podés ejecutar Nexo desde Ubuntu con Node y Git instalados allí. Si tus clones están en `/home/usuario/repositorios`, indicá esa carpeta completa.
 
 En la primera auditoría acordá con el asistente la referencia remota de validación inicial, la siguiente si corresponde y las excepciones por componente. Para avanzar de etapa confirmá los commits desplegados y autorizá el avance. Cada etapa conserva sus resultados.
 
@@ -127,5 +127,3 @@ Las configuraciones locales y los artefactos de historias se excluyen de Git. Re
 Esta sección es para quienes mantienen o contribuyen a Nexo; no es necesaria para utilizarlo. El desarrollo se realiza en `develop` y las publicaciones se preparan desde `main`.
 
 Desde el código fuente ejecutá `npm ci`, `npm run typecheck`, `npm run build` y `npm test`. Las pruebas normales utilizan temporales, fixtures sintéticas y Git local. Si necesitás comprobar un cambio antes de publicar, generá el paquete con `npm pack` e instalá el archivo tarball resultante en un entorno de prueba.
-
-[Benchmark de modelos y esfuerzo en el repositorio de desarrollo](https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/docs/benchmark.md).

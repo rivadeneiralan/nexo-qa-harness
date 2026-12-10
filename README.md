@@ -99,15 +99,15 @@ No usar headless ni capturar traces con credenciales.
 
 | Plantilla de referencia | Tecnologías | Uso |
 |---|---|---|
-| [Backend QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/pytest/README.md) | Python, Pytest, Requests | APIs y microservicios. |
-| [Full Stack QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/playwright/README.md) | TypeScript, Playwright | API, BFF y frontend, juntos o por separado. |
-| [Mobile QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/mobile/README.md) | TypeScript, WebdriverIO, Appium | Android e iOS, según la plataforma. |
+| [Backend QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/examples/nexo-qa-seeds/pytest/README.md) | Python, Pytest, Requests | APIs y microservicios. |
+| [Full Stack QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/examples/nexo-qa-seeds/playwright/README.md) | TypeScript, Playwright | API, BFF y frontend, juntos o por separado. |
+| [Mobile QA](https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/examples/nexo-qa-seeds/mobile/README.md) | TypeScript, WebdriverIO, Appium | Android e iOS, según la plataforma. |
 
 Full Stack QA admite las mismas versiones de Node.js que Nexo. La plantilla Mobile QA usa Node 24 para ejecutar sus pruebas TypeScript directamente.
 
 Las tres plantillas vienen incluidas con Nexo. Elegí una en el wizard, confirmá el destino y seguí el README del framework para instalar sus dependencias. El proyecto queda bajo control de tu equipo.
 
-[Mantener el catálogo oficial](docs/mantenimiento.md#catálogo-de-plantillas) · [Ver catálogo oficial](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/nexo-qa-seeds/catalog.yaml)
+[Mantener el catálogo oficial](docs/mantenimiento.md#catálogo-de-plantillas) · [Ver catálogo oficial](https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/examples/nexo-qa-seeds/catalog.yaml)
 
 ## Herramientas, memoria y agentes
 
@@ -178,6 +178,10 @@ Instalá el nuevo paquete con npm y ejecutá `nexo update` dentro de cada proyec
 | [Memoria de conocimiento y aprobación funcional](docs/memoria-compartida.md) | Próxima evolución: aprendizaje de las auditorías, revisión del QA y memoria compartida. |
 
 Las pruebas locales y los recorridos sintéticos están verificados. Las integraciones reales, sesiones autenticadas y dispositivos requieren acceso autorizado y herramientas disponibles. No se considera aprobada una prueba que no se ejecutó.
+
+## Colaborar
+
+Nexo está en beta. Si encontrás un problema o tenés una propuesta de mejora, consultá [cómo contribuir](https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/CONTRIBUTING.md) y el [repositorio de GitHub](https://github.com/rivadeneiralan/nexo-qa-harness). Para reportar un problema de seguridad, seguí la [guía de reporte responsable](https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/SECURITY.md).
 
 ## Licencia
 
