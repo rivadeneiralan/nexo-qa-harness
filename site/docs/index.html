@@ -124,6 +124,10 @@ nexo work start local historia.md</code></pre>
       <section class="doc-section" id="auditoria">
         <h2>Auditoría y validación funcional</h2>
         <p>Desde el proyecto configurado, pedile al asistente «Auditá QA-123». Antes de comenzar, Nexo comprueba la configuración, Engram y el origen de la historia. Si falta un requisito indispensable, te indica cómo resolverlo y podés retomar la misma clave.</p>
+        <div class="doc-note">
+          <strong>Acuerdo de equipo: ID de la historia en las ramas de desarrollo.</strong>
+          <p>Usá la clave exacta de la historia o subtarea en cada repositorio que implemente ese trabajo, por ejemplo <code>QA-123/buscar-producto</code> o <code>feature/QA-123-buscar-producto</code>. No importa el prefijo, sino conservar el ID. Nexo también busca commits y referencias de PR vinculadas; si no puede confirmar una relación, te pide el dato que falta. Las ramas de validación configuradas no necesitan incluir la clave.</p>
+        </div>
         <ol>
           <li>Leé la historia y confirmá los criterios que no sean claros. Acordá el plan y la matriz de pruebas.</li>
           <li>Identificá los cambios y sus dependencias. Nexo también utiliza las claves de las subtareas para encontrar ramas y commits relacionados.</li>

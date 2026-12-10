@@ -115,7 +115,11 @@ También podés pedir una sola actividad.
 | Resumir | «Mostrame PASS, FAIL, pendientes, bloqueados y hallazgos». |
 | Automatizar | «Incorporá los casos que seleccioné y revisá su cobertura». |
 
-La auditoría utiliza repositorios y referencias Git confirmadas. Si la relación entre la historia y una rama o PR no es clara, Nexo pide el dato que falta. La rama analizada no garantiza que ese commit esté desplegado.
+### Acuerdo de equipo para nombrar las ramas
+
+Para que Nexo pueda identificar los desarrollos de una historia entre repositorios, acordá con tu equipo que las ramas de desarrollo incluyan la clave exacta de la historia o subtarea correspondiente. Por ejemplo, para QA-123, usá `QA-123/buscar-producto` o `feature/QA-123-buscar-producto` en los repositorios que implementen ese trabajo. No es necesario imponer un prefijo o formato completo: lo importante es conservar el ID.
+
+Nexo busca también las claves en los mensajes de commit y las referencias de PR disponibles. Las relaciones entre componentes permiten considerar consumidores aunque no tengan una rama de esa historia. Si la asociación no es clara, Nexo pide el dato que falta. Las ramas de validación son las referencias Git confirmadas durante la configuración; no hay que renombrarlas por historia. El análisis de una rama no garantiza que ese commit esté desplegado.
 
 Si QA-100 tiene criterios y sus subtareas QA-101 y QA-102 identifican el trabajo de backend y frontend, pedí «Auditar QA-100». Nexo usa las claves directas de la historia guardada y busca ramas y commits en los clones autorizados. En cada fila de `scope`, `matchedKeys` identifica las claves encontradas. Cuando hay varias y hay commits, `commitKeys[i]` indica cuáles aparecen en el mensaje de `commits[i]`. Cada rama se identifica por su nombre en `candidates`. La matriz y el reporte corresponden a QA-100.
 
