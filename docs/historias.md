@@ -89,7 +89,7 @@ Como usuario, quiero buscar un producto por nombre.
 - Si no hay coincidencias, se muestra un mensaje.
 ```
 
-O copiá la [historia de ejemplo de GitHub](https://github.com/rivadeneiralan/nexo-qa-harness/blob/develop/examples/qa/historia.md). Pedile al asistente que revise el archivo o ejecutá:
+O copiá la [historia de ejemplo de GitHub](https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/examples/qa/historia.md). Pedile al asistente que revise el archivo o ejecutá:
 
 ```sh
 nexo story local historia.md

@@ -68,7 +68,7 @@ flowchart TD
 
 Si el modelo, esfuerzo o subagente recomendado no está disponible, el asistente debe informarlo y utilizar una alternativa compatible. Nexo no comprueba por sí mismo el modelo efectivo.
 
-Las recomendaciones son provisionales. Consultá el [benchmark del repositorio de desarrollo](https://github.com/rivadeneiralan/nexo-qa-harness/blob/main/docs/benchmark.md) para conocer cómo se evalúan.
+Las recomendaciones son provisionales.
 
 ### Comprobar agentes y permisos
 
