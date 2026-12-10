@@ -4,6 +4,8 @@ Este proyecto automatiza un catálogo de ejemplo con TypeScript estricto y Playw
 
 Para la primera auditoría, seguí la [guía de pruebas Full Stack](testing.md).
 
+El override de `minimatch` corrige la dependencia del parser de TypeScript y conserva el soporte de Node.js 22.12. Revisalo al actualizar `typescript-eslint`.
+
 ## Primer recorrido
 
 Desde la raíz, en PowerShell o en una terminal Linux, ejecutá:
