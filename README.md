@@ -49,6 +49,8 @@ Al terminar, el wizard te indica cómo entrar al proyecto, abrir el asistente qu
 
 Empezá con tu clave. En la primera auditoría el asistente completa el contexto del proyecto. Cuando retomás, revisa las fuentes que cambiaron.
 
+**Acuerdo de equipo para auditar con Git:** las ramas de desarrollo de cada repositorio donde se implemente la historia deben incluir su ID, por ejemplo `QA-123/buscar-producto`. Así Nexo puede relacionar los cambios con la historia y reconocer qué componentes revisar. Si no encuentra una asociación clara, te pide la referencia que falta.
+
 > Auditar QA-123
 
 Acordá los criterios y la matriz con el asistente. Nexo contrasta los cambios de los componentes seleccionados y registra lo observado en las pruebas autorizadas. Podés pedir «Retomá QA-123», elegir casos para automatizar, revisar un borrador de issue o seguir en Chrome si queda frontend. Si la sesión carece de navegador nativo, el asistente te ofrece el runner visible del proyecto con el comando concreto.
